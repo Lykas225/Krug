@@ -169,6 +169,31 @@ class SupabaseClient {
             }
         }
 
+    suspend fun requestPasswordReset(config: ServerConfig, email: String): ApiResult<Boolean> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject().put("email", email.trim())
+            val req = Request.Builder().url("${config.url}/auth/v1/recover?redirect_to=nexofamily://auth/reset")
+                .addHeader("apikey", config.anonKey).addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType)).build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось отправить письмо (${resp.code})"), resp.code) else ApiResult.Success(true)
+            }
+        } catch (e: Exception) { ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}") }
+    }
+
+    suspend fun updatePassword(config: ServerConfig, accessToken: String, newPassword: String): ApiResult<Boolean> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject().put("password", newPassword)
+            val req = Request.Builder().url("${config.url}/auth/v1/user")
+                .addHeader("apikey", config.anonKey).addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json").put(payload.toString().toRequestBody(jsonMediaType)).build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось изменить пароль (${resp.code})"), resp.code) else ApiResult.Success(true)
+            }
+        } catch (e: Exception) { ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}") }
+    }
     suspend fun signIn(config: ServerConfig, email: String, password: String): ApiResult<StoredSession> =
         withContext(Dispatchers.IO) {
             try {
