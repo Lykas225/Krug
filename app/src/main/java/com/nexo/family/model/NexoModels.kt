@@ -170,6 +170,7 @@ data class NexoUiState(
     val isLoading: Boolean = false,
     val authError: String? = null,
     val authNotice: String? = null,
+    val passwordRecoveryToken: String? = null,
     val supabaseUrl: String = "",
     val supabaseAnonKey: String = "",
     val isServerConfigured: Boolean = false,
