@@ -1,10 +1,12 @@
 package com.nexo.family.ui.components
 
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -106,9 +108,12 @@ fun NexoMediaPanel(
                             ) {
                                 items(photos, key = { it.id }) { m ->
                                     val bytes = mediaCache[m.id]
-                                    if (bytes != null) {
+                                    val bitmap = remember(bytes) {
+                                        bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
+                                    }
+                                    if (bitmap != null) {
                                         Image(
-                                            bitmap = bytes.asImageBitmap(),
+                                            bitmap = bitmap,
                                             contentDescription = null,
                                             contentScale = ContentScale.Crop,
                                             modifier = Modifier
