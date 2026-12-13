@@ -33,6 +33,7 @@ private enum class EventsSubTab(val label: String) {
     TOOLS("Инструменты")
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EventsScreen(
     events: List<FamilyEvent>,
