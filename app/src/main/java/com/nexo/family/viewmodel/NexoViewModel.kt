@@ -107,6 +107,34 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun requestPasswordReset(email: String) {
+        val config = storage.getServerConfig()
+        if (!config.isConfigured) { _uiState.update { it.copy(authError = "Сначала настройте подключение к серверу.") }; return }
+        if (email.isBlank()) { _uiState.update { it.copy(authError = "Введите email аккаунта.") }; return }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, authError = null, authNotice = null) }
+            when (val result = client.requestPasswordReset(config, email)) {
+                is ApiResult.Success -> _uiState.update { it.copy(isLoading = false, authNotice = "Письмо отправлено. Проверьте входящие и папку «Спам».") }
+                is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, authError = result.message) }
+            }
+        }
+    }
+
+    fun setPasswordRecoveryToken(token: String?) { _uiState.update { it.copy(passwordRecoveryToken = token, authError = null, authNotice = null) } }
+
+    fun completePasswordRecovery(newPassword: String) {
+        val config = storage.getServerConfig()
+        val token = _uiState.value.passwordRecoveryToken
+        if (!config.isConfigured || token.isNullOrBlank()) { _uiState.update { it.copy(authError = "Ссылка восстановления недействительна. Запросите письмо ещё раз.") }; return }
+        if (newPassword.length < 6) { _uiState.update { it.copy(authError = "Пароль должен содержать не менее 6 символов.") }; return }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, authError = null, authNotice = null) }
+            when (val result = client.updatePassword(config, token, newPassword)) {
+                is ApiResult.Success -> _uiState.update { it.copy(isLoading = false, passwordRecoveryToken = null, authNotice = "Пароль изменён. Войдите со старой почтой и новым паролем.") }
+                is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, authError = result.message) }
+            }
+        }
+    }
     fun signIn(email: String, password: String) {
         val config = storage.getServerConfig()
         if (!config.isConfigured) {
