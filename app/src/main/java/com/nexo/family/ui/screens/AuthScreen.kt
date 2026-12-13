@@ -260,7 +260,7 @@ fun AuthScreen(
                     onClick = {
                         when { isResetMode && !recoveryToken.isNullOrBlank() -> onCompletePasswordRecovery(password); isResetMode -> onRequestPasswordReset(email); isRegisterMode -> onSignUp(email, password); else -> onSignIn(email, password) }
                     },
-                    enabled = !isLoading && isServerConfigured && email.isNotBlank() && password.length >= 6,
+                    enabled = !isLoading && isServerConfigured && if (isResetMode) { if (recoveryToken.isNullOrBlank()) email.isNotBlank() else password.length >= 6 } else { email.isNotBlank() && password.length >= 6 },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp),
