@@ -1,0 +1,1227 @@
+package com.nexo.family.ui.screens
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Reply
+import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import com.nexo.family.data.MessagePayload
+import com.nexo.family.data.Translator
+import com.nexo.family.data.VoiceMediaHelper
+import com.nexo.family.model.ChatMessage
+import com.nexo.family.model.ChatPreview
+import com.nexo.family.model.FamilyMember
+import com.nexo.family.model.MessageKind
+import com.nexo.family.ui.components.AnimatedGifView
+import com.nexo.family.ui.components.LinkPreviewCard
+import com.nexo.family.ui.components.NexoAvatar
+import com.nexo.family.ui.components.NexoMediaPanel
+import com.nexo.family.ui.components.firstLinkIn
+import com.nexo.family.ui.components.imageAspect
+import com.nexo.family.ui.components.isGifBytes
+import com.nexo.family.ui.theme.ChatPrefs
+import com.nexo.family.ui.theme.NexoColors
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+@Composable
+fun ChatDetailScreen(
+    chat: ChatPreview,
+    messages: List<ChatMessage>,
+    mediaCache: Map<String, ByteArray>,
+    playingVoiceId: String?,
+    voicePlaybackSpeed: Float,
+    isUploadingMedia: Boolean,
+    voiceHelper: VoiceMediaHelper,
+    onBack: () -> Unit,
+    onSendMessage: (String, MessagePayload.Reply?) -> Unit,
+    onSendPhoto: (Uri) -> Unit,
+    onSendFile: (Uri) -> Unit,
+    onSendGif: (ByteArray) -> Unit = {},
+    onSendVoice: (ByteArray, String) -> Unit,
+    onToggleVoicePlay: (ChatMessage) -> Unit,
+    onCycleVoiceSpeed: () -> Unit,
+    onOpenFile: (ChatMessage) -> Unit,
+    onEditMessage: (messageId: String, newText: String) -> Unit = { _, _ -> },
+    onDeleteMessage: (messageId: String) -> Unit = {},
+    onCallClick: () -> Unit,
+    onVideoCallClick: () -> Unit,
+    chats: List<ChatPreview> = emptyList(),
+    members: List<FamilyMember> = emptyList(),
+    onForward: (String, List<ChatMessage>) -> Unit = { _, _ -> },
+    onToggleReaction: (String, String) -> Unit = { _, _ -> },
+    onTogglePin: (String) -> Unit = {}
+) {
+    val context = LocalContext.current
+    var draft by remember { mutableStateOf("") }
+    var showAttachDialog by remember { mutableStateOf(false) }
+    var showGifPicker by remember { mutableStateOf(false) }
+    var showGifHint by remember { mutableStateOf(false) }
+    var showInfo by remember { mutableStateOf(false) }
+    var showEmoji by remember { mutableStateOf(false) }
+    var showMediaPanel by remember { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+    var forwardList by remember { mutableStateOf<List<ChatMessage>?>(null) }
+    val seenIds = remember { mutableSetOf<String>() }
+    val enter = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { enter.animateTo(1f, tween(260)) }
+    var isRecording by remember { mutableStateOf(false) }
+    var menuMessage by remember { mutableStateOf<ChatMessage?>(null) }
+    var replyTo by remember { mutableStateOf<ChatMessage?>(null) }
+    var selectedIds by remember { mutableStateOf(setOf<String>()) }
+    var highlightId by remember { mutableStateOf<String?>(null) }
+    val selectionMode = selectedIds.isNotEmpty()
+    val clipboard = LocalClipboardManager.current
+    val scope = rememberCoroutineScope()
+    BackHandler(enabled = selectionMode) { selectedIds = emptySet() }
+    BackHandler(enabled = replyTo != null && !selectionMode) { replyTo = null }
+
+    var searchMode by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
+    var searchIndex by remember { mutableStateOf(0) }
+    val translations = remember { mutableStateMapOf<String, String>() }
+    val matches = remember(messages, searchQuery) {
+        if (searchQuery.trim().length < 2) emptyList()
+        else messages.filter { it.kind == MessageKind.TEXT && it.text.contains(searchQuery.trim(), ignoreCase = true) }.map { it.id }
+    }
+    val goToMatch: (Int) -> Unit = { i ->
+        val id = matches.getOrNull(i)
+        if (id != null) {
+            val idx = messages.indexOfFirst { it.id == id }
+            if (idx >= 0) {
+                highlightId = id
+                scope.launch { listState.animateScrollToItem(idx) }
+            }
+        }
+    }
+    LaunchedEffect(matches) {
+        if (matches.isNotEmpty()) {
+            searchIndex = matches.lastIndex
+            goToMatch(searchIndex)
+        } else {
+            highlightId = null
+        }
+    }
+    BackHandler(enabled = searchMode && !selectionMode) {
+        searchMode = false
+        searchQuery = ""
+        highlightId = null
+    }
+    var editingMessage by remember { mutableStateOf<ChatMessage?>(null) }
+    var recordSeconds by remember { mutableIntStateOf(0) }
+
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) onSendPhoto(uri)
+    }
+
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) onSendFile(uri)
+    }
+
+    val micPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            if (voiceHelper.startRecording()) {
+                recordSeconds = 0
+                isRecording = true
+            }
+        }
+    }
+
+    LaunchedEffect(isRecording) {
+        if (isRecording) {
+            while (isRecording) {
+                delay(1000)
+                recordSeconds += 1
+            }
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            if (isRecording) {
+                voiceHelper.stopRecording(deleteFile = true)
+            }
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                alpha = enter.value
+                translationX = (1f - enter.value) * 48.dp.toPx()
+            }
+            .background(NexoColors.DeepNavy)
+    ) {
+        // Chat Top Bar
+        Surface(color = NexoColors.SurfaceBar) {
+            Column {
+                if (searchMode) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(horizontal = 4.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = {
+                            searchMode = false
+                            searchQuery = ""
+                            highlightId = null
+                        }) {
+                            Icon(Icons.Rounded.Close, contentDescription = "Закрыть поиск", tint = NexoColors.TextPrimary)
+                        }
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            modifier = Modifier.weight(1f),
+                            singleLine = true,
+                            placeholder = { Text("Поиск по переписке", color = NexoColors.TextSecondary) },
+                            shape = RoundedCornerShape(24.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = NexoColors.GraphiteCard,
+                                unfocusedContainerColor = NexoColors.GraphiteCard,
+                                focusedBorderColor = NexoColors.Turquoise,
+                                unfocusedBorderColor = NexoColors.CardBorder,
+                                focusedTextColor = NexoColors.TextPrimary,
+                                unfocusedTextColor = NexoColors.TextPrimary
+                            )
+                        )
+                        Text(
+                            text = if (matches.isEmpty()) "0" else "${searchIndex + 1}/${matches.size}",
+                            color = NexoColors.TextSecondary,
+                            fontSize = 13.sp,
+                            modifier = Modifier.padding(horizontal = 6.dp)
+                        )
+                        IconButton(onClick = {
+                            if (matches.isNotEmpty()) {
+                                searchIndex = (searchIndex - 1 + matches.size) % matches.size
+                                goToMatch(searchIndex)
+                            }
+                        }) {
+                            Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Выше", tint = NexoColors.TextPrimary)
+                        }
+                        IconButton(onClick = {
+                            if (matches.isNotEmpty()) {
+                                searchIndex = (searchIndex + 1) % matches.size
+                                goToMatch(searchIndex)
+                            }
+                        }) {
+                            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Ниже", tint = NexoColors.TextPrimary)
+                        }
+                    }
+                } else if (selectionMode) {
+                    val picked = messages.filter { it.id in selectedIds }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(horizontal = 8.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = { selectedIds = emptySet() }) {
+                            Icon(Icons.Rounded.Close, contentDescription = "Отменить выбор", tint = NexoColors.TextPrimary)
+                        }
+                        Text(
+                            text = "Выбрано: ${selectedIds.size}",
+                            color = NexoColors.TextPrimary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 17.sp,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(onClick = {
+                            val text = picked.filter { it.kind == MessageKind.TEXT }.joinToString("\n") { it.text }
+                            if (text.isNotBlank()) {
+                                clipboard.setText(AnnotatedString(text))
+                                Toast.makeText(context, "Скопировано", Toast.LENGTH_SHORT).show()
+                            }
+                            selectedIds = emptySet()
+                        }) {
+                            Icon(Icons.Rounded.ContentCopy, contentDescription = "Копировать", tint = NexoColors.TextPrimary)
+                        }
+                        IconButton(onClick = { forwardList = picked }) {
+                            Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Переслать", tint = NexoColors.TextPrimary)
+                        }
+                        if (picked.isNotEmpty() && picked.all { it.isMine }) {
+                            IconButton(onClick = {
+                                picked.forEach { onDeleteMessage(it.id) }
+                                selectedIds = emptySet()
+                            }) {
+                                Icon(Icons.Rounded.Delete, contentDescription = "Удалить", tint = NexoColors.DangerRed)
+                            }
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(horizontal = 8.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = "Назад",
+                                tint = NexoColors.TextPrimary
+                            )
+                        }
+                        NexoAvatar(
+                            initials = chat.initials,
+                            accentColor = chat.accentColor,
+                            size = 42.dp,
+                            isOnline = chat.isOnline
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f).clickable { showInfo = true }) {
+                            Text(
+                                text = chat.title,
+                                color = NexoColors.TextPrimary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = if (chat.isFamilyChat) "Общий семейный чат" else "Личная переписка",
+                                color = if (chat.isOnline) NexoColors.SuccessGreen else NexoColors.TextSecondary,
+                                fontSize = 12.sp
+                            )
+                        }
+                        IconButton(onClick = { searchMode = true }) {
+                            Icon(Icons.Rounded.Search, contentDescription = "Поиск по переписке", tint = NexoColors.TextSecondary)
+                        }
+                        IconButton(onClick = { showMediaPanel = true }) {
+                            Icon(Icons.Rounded.PhotoLibrary, contentDescription = "Медиа", tint = NexoColors.TextSecondary)
+                        }
+                        IconButton(onClick = onCallClick) {
+                            Icon(Icons.Rounded.Call, contentDescription = "Аудиозвонок", tint = NexoColors.Turquoise)
+                        }
+                        IconButton(onClick = onVideoCallClick) {
+                            Icon(Icons.Rounded.Videocam, contentDescription = "Видеозвонок", tint = NexoColors.Purple)
+                        }
+                    }
+                }
+                HorizontalDivider(color = NexoColors.CardBorder.copy(alpha = 0.55f))
+            }
+        }
+
+        if (isUploadingMedia) {
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth(),
+                color = NexoColors.Turquoise,
+                trackColor = NexoColors.GraphiteCard
+            )
+        }
+
+        var initialScrolled by remember { mutableStateOf(false) }
+        LaunchedEffect(messages.size) {
+            if (messages.isEmpty()) return@LaunchedEffect
+            if (!initialScrolled) {
+                listState.scrollToItem(messages.size - 1)
+                initialScrolled = true
+                return@LaunchedEffect
+            }
+            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+            if (lastVisible >= messages.size - 3 || messages.last().isMine) {
+                listState.animateScrollToItem(messages.size - 1)
+            }
+        }
+        val showDown by remember { derivedStateOf { listState.canScrollForward } }
+
+        val jumpToMessage: (String) -> Unit = { id ->
+            val idx = messages.indexOfFirst { it.id == id }
+            if (idx >= 0) {
+                scope.launch {
+                    listState.animateScrollToItem(idx)
+                    highlightId = id
+                    delay(1100)
+                    highlightId = null
+                }
+            }
+        }
+
+        val pinnedMsgs = messages.filter { it.isPinned }
+        if (pinnedMsgs.isNotEmpty()) {
+            PinnedBanner(
+                count = pinnedMsgs.size,
+                snippet = replySnippet(pinnedMsgs.last()),
+                onClick = { jumpToMessage(pinnedMsgs.last().id) }
+            )
+        }
+
+        // Messages list
+        if (messages.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Сообщений пока нет. Напишите первым!",
+                    color = NexoColors.TextSecondary,
+                    fontSize = 14.sp
+                )
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            ) {
+                ChatWallpaper(chat.id, Modifier.matchParentSize())
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
+                ) {
+                    itemsIndexed(messages, key = { _, m -> m.id }) { index, msg ->
+                        val prev = messages.getOrNull(index - 1)
+                        val next = messages.getOrNull(index + 1)
+                        val newDay = prev == null || prev.dateLabel != msg.dateLabel
+                        val isFirstInGroup = newDay || prev == null ||
+                            prev.isMine != msg.isMine || prev.senderName != msg.senderName
+                        val isLastInGroup = next == null || next.dateLabel != msg.dateLabel ||
+                            next.isMine != msg.isMine || next.senderName != msg.senderName
+                        val firstTime = remember(msg.id) { seenIds.add(msg.id) }
+                        Column(Modifier.animateItem()) {
+                            if (newDay && msg.dateLabel.isNotBlank()) DateChip(msg.dateLabel)
+                            MessageBubbleItem(
+                                modifier = Modifier.padding(top = if (isFirstInGroup && !newDay) 8.dp else 2.dp),
+                                animateIn = firstTime,
+                                msg = msg,
+                                showSender = chat.isFamilyChat && !msg.isMine,
+                                isFirstInGroup = isFirstInGroup,
+                                isLastInGroup = isLastInGroup,
+                                selectionMode = selectionMode,
+                                selected = msg.id in selectedIds,
+                                highlighted = highlightId == msg.id,
+                                cachedBytes = msg.mediaPath?.let { mediaCache[it] },
+                                isPlayingVoice = playingVoiceId == msg.id,
+                                playbackSpeed = voicePlaybackSpeed,
+                                onToggleVoicePlay = { onToggleVoicePlay(msg) },
+                                onCycleVoiceSpeed = onCycleVoiceSpeed,
+                                onOpenFile = { onOpenFile(msg) },
+                                onClick = {
+                                    if (selectionMode) {
+                                        selectedIds = if (msg.id in selectedIds) selectedIds - msg.id else selectedIds + msg.id
+                                    }
+                                },
+                                onLongPress = {
+                                    if (selectionMode) {
+                                        selectedIds = if (msg.id in selectedIds) selectedIds - msg.id else selectedIds + msg.id
+                                    } else {
+                                        menuMessage = msg
+                                    }
+                                },
+                                onSwipeReply = { replyTo = msg },
+                                onReplyClick = jumpToMessage,
+                                onReact = { emoji -> onToggleReaction(msg.id, emoji) },
+                                translation = translations[msg.id]
+                            )
+                        }
+                    }
+                }
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = showDown,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(14.dp),
+                    enter = fadeIn() + scaleIn(),
+                    exit = fadeOut() + scaleOut()
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(NexoColors.GraphiteCard)
+                            .border(1.dp, NexoColors.CardBorder, CircleShape)
+                            .clickable { scope.launch { listState.animateScrollToItem(messages.size - 1) } },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Вниз", tint = NexoColors.Turquoise)
+                    }
+                }
+            }
+        }
+
+        // Input Bar or Voice Recording Bar
+        Surface(color = NexoColors.SurfaceBar) {
+            Column {
+                HorizontalDivider(color = NexoColors.CardBorder.copy(alpha = 0.55f))
+                if (isRecording) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(12.dp)
+                                    .clip(CircleShape)
+                                    .background(NexoColors.DangerRed)
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                text = "Запись: %d:%02d".format(recordSeconds / 60, recordSeconds % 60),
+                                color = NexoColors.TextPrimary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = {
+                                isRecording = false
+                                voiceHelper.stopRecording(deleteFile = true)
+                            }) {
+                                Text("Отмена", color = NexoColors.DangerRed)
+                            }
+                            Button(
+                                onClick = {
+                                    isRecording = false
+                                    val result = voiceHelper.stopRecording(deleteFile = false)
+                                    if (result != null) {
+                                        onSendVoice(result.first, result.second)
+                                    }
+                                },
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = NexoColors.Turquoise,
+                                    contentColor = NexoColors.OnAccent
+                                )
+                            ) {
+                                Text("Отправить", fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                } else {
+                    replyTo?.let { r ->
+                        ReplyBar(
+                            name = r.senderName,
+                            snippet = replySnippet(r),
+                            onClose = { replyTo = null }
+                        )
+                    }
+                    if (showEmoji) {
+                        EmojiPanel(
+                            onPick = { e -> draft += e },
+                            onSendSticker = { e ->
+                                onSendMessage(e, null)
+                                showEmoji = false
+                            }
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .imePadding()
+                            .padding(horizontal = 10.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = { showAttachDialog = true }) {
+                            Icon(Icons.Rounded.AttachFile, contentDescription = "Вложение", tint = NexoColors.TextSecondary)
+                        }
+                        OutlinedTextField(
+                            value = draft,
+                            onValueChange = { draft = it },
+                            modifier = Modifier.weight(1f),
+                            placeholder = { Text("Сообщение…", color = NexoColors.TextSecondary, fontSize = 14.sp) },
+                            shape = RoundedCornerShape(24.dp),
+                            maxLines = 4,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = NexoColors.GraphiteCard,
+                                unfocusedContainerColor = NexoColors.GraphiteCard,
+                                focusedBorderColor = NexoColors.Turquoise,
+                                unfocusedBorderColor = NexoColors.CardBorder,
+                                focusedTextColor = NexoColors.TextPrimary,
+                                unfocusedTextColor = NexoColors.TextPrimary
+                            )
+                        )
+                        IconButton(onClick = { showEmoji = !showEmoji }) {
+                            Icon(
+                                Icons.Rounded.EmojiEmotions,
+                                contentDescription = "Эмодзи и стикеры",
+                                tint = if (showEmoji) NexoColors.Turquoise else NexoColors.TextSecondary
+                            )
+                        }
+                        Spacer(Modifier.width(4.dp))
+                        AnimatedContent(
+                            targetState = draft.isBlank(),
+                            transitionSpec = {
+                                (fadeIn(tween(160)) + scaleIn(initialScale = 0.6f)) togetherWith
+                                    (fadeOut(tween(110)) + scaleOut(targetScale = 0.6f))
+                            },
+                            label = "SendMicSwap"
+                        ) { isEmptyDraft ->
+                            if (isEmptyDraft) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(46.dp)
+                                        .clip(CircleShape)
+                                        .background(NexoColors.PurpleDim),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    IconButton(onClick = {
+                                        val hasPerm = ContextCompat.checkSelfPermission(
+                                            context,
+                                            Manifest.permission.RECORD_AUDIO
+                                        ) == PackageManager.PERMISSION_GRANTED
+                                        if (hasPerm) {
+                                            if (voiceHelper.startRecording()) {
+                                                recordSeconds = 0
+                                                isRecording = true
+                                            }
+                                        } else {
+                                            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                        }
+                                    }) {
+                                        Icon(Icons.Rounded.Mic, contentDescription = "Голосовое", tint = NexoColors.Purple)
+                                    }
+                                }
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .size(46.dp)
+                                        .clip(CircleShape)
+                                        .background(NexoColors.Turquoise),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    IconButton(onClick = {
+                                        val quoted = replyTo?.let { MessagePayload.Reply(it.id, it.senderName, replySnippet(it)) }
+                                        onSendMessage(draft, quoted)
+                                        draft = ""
+                                        replyTo = null
+                                    }) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Rounded.Send,
+                                            contentDescription = "Отправить",
+                                            tint = NexoColors.OnAccent
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    menuMessage?.let { target ->
+        MessageActionsDialog(
+            msg = target,
+            canReply = !target.id.startsWith("temp_"),
+            onDismiss = { menuMessage = null },
+            onReply = {
+                replyTo = target
+                menuMessage = null
+            },
+            onCopy = {
+                clipboard.setText(AnnotatedString(target.text))
+                Toast.makeText(context, "Скопировано", Toast.LENGTH_SHORT).show()
+                menuMessage = null
+            },
+            onEdit = {
+                editingMessage = target
+                menuMessage = null
+            },
+            onDelete = {
+                menuMessage = null
+                onDeleteMessage(target.id)
+            },
+            onSelect = {
+                selectedIds = setOf(target.id)
+                menuMessage = null
+            },
+            onForward = {
+                forwardList = listOf(target)
+                menuMessage = null
+            },
+            onTogglePin = {
+                onTogglePin(target.id)
+                menuMessage = null
+            },
+            onReact = { emoji ->
+                onToggleReaction(target.id, emoji)
+                menuMessage = null
+            },
+            isTranslated = translations.containsKey(target.id),
+            onTranslate = {
+                menuMessage = null
+                if (translations.containsKey(target.id)) {
+                    translations.remove(target.id)
+                } else {
+                    scope.launch {
+                        val result = Translator.translate(target.text)
+                        if (result.isNullOrBlank()) {
+                            Toast.makeText(context, "Не удалось перевести (нужен интернет)", Toast.LENGTH_SHORT).show()
+                        } else {
+                            translations[target.id] = result
+                        }
+                    }
+                }
+            }
+        )
+    }
+
+    forwardList?.let { list ->
+        ForwardDialog(
+            chats = chats,
+            onPick = { targetId ->
+                onForward(targetId, list)
+                forwardList = null
+                selectedIds = emptySet()
+            },
+            onDismiss = { forwardList = null }
+        )
+    }
+
+    if (showInfo) {
+        ChatInfoDialog(
+            chat = chat,
+            members = members,
+            messages = messages,
+            mediaCache = mediaCache,
+            muted = ChatPrefs.mutedChats.contains(chat.id),
+            onMutedChange = { ChatPrefs.updateChatMuted(chat.id, it) },
+            onJump = { id ->
+                val idx = messages.indexOfFirst { it.id == id }
+                if (idx >= 0) scope.launch { listState.animateScrollToItem(idx) }
+            },
+            onOpenFile = onOpenFile,
+            onCall = onCallClick,
+            onVideo = onVideoCallClick,
+            wallpaper = ChatPrefs.wallpapers[chat.id],
+            onWallpaper = { spec ->
+                if (spec == null) com.nexo.family.data.WallpaperStore.delete(context, chat.id)
+                ChatPrefs.updateWallpaper(chat.id, spec)
+            },
+            onWallpaperPhoto = { uri ->
+                scope.launch {
+                    val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        com.nexo.family.data.WallpaperStore.saveFromUri(context, chat.id, uri)
+                    }
+                    if (ok) {
+                        ChatPrefs.updateWallpaper(chat.id, "f:" + System.currentTimeMillis())
+                    } else {
+                        Toast.makeText(context, "Не удалось открыть фото", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            },
+            onDismiss = { showInfo = false }
+        )
+    }
+
+    if (showMediaPanel) {
+        NexoMediaPanel(
+            messages = messages,
+            mediaCache = mediaCache,
+            onOpenFile = onOpenFile,
+            onClose = { showMediaPanel = false }
+        )
+    }
+
+    if (editingMessage != null) {
+        val target = editingMessage!!
+        var editDraft by remember(target.id) { mutableStateOf(target.text) }
+        AlertDialog(
+            onDismissRequest = { editingMessage = null },
+            containerColor = NexoColors.GraphiteCard,
+            shape = RoundedCornerShape(22.dp),
+            title = { Text("Редактировать сообщение", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+            text = {
+                OutlinedTextField(
+                    value = editDraft,
+                    onValueChange = { editDraft = it },
+                    singleLine = false,
+                    maxLines = 4,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val idToEdit = target.id
+                        val textToSave = editDraft
+                        editingMessage = null
+                        onEditMessage(idToEdit, textToSave)
+                    },
+                    enabled = editDraft.isNotBlank(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = NexoColors.Turquoise,
+                        contentColor = NexoColors.OnAccent
+                    )
+                ) {
+                    Text("Сохранить", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { editingMessage = null }) {
+                    Text("Отмена", color = NexoColors.TextSecondary)
+                }
+            }
+        )
+    }
+
+    if (showAttachDialog) {
+        AlertDialog(
+            onDismissRequest = { showAttachDialog = false },
+            containerColor = NexoColors.GraphiteCard,
+            shape = RoundedCornerShape(22.dp),
+            title = {
+                Text("Отправить вложение", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(
+                        onClick = {
+                            showAttachDialog = false
+                            photoPicker.launch("image/*")
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = NexoColors.Turquoise,
+                            contentColor = NexoColors.OnAccent
+                        )
+                    ) {
+                        Icon(Icons.Rounded.Image, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Фото из галереи", fontWeight = FontWeight.Bold)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            showAttachDialog = false
+                            if (ChatPrefs.giphyKey.isBlank()) showGifHint = true else showGifPicker = true
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Icon(Icons.Rounded.Gif, contentDescription = null, tint = NexoColors.Turquoise, modifier = Modifier.size(22.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("GIF (поиск)", color = NexoColors.TextPrimary)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            showAttachDialog = false
+                            filePicker.launch("*/*")
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Icon(Icons.Rounded.Description, contentDescription = null, tint = NexoColors.Purple, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Файл (PDF, документ, архив)", color = NexoColors.TextPrimary)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showAttachDialog = false }) {
+                    Text("Отмена", color = NexoColors.TextSecondary)
+                }
+            }
+        )
+    }
+
+    if (showGifPicker) {
+        GifPickerDialog(
+            apiKey = ChatPrefs.giphyKey,
+            onDismiss = { showGifPicker = false },
+            onPick = { bytes -> onSendGif(bytes) }
+        )
+    }
+
+    if (showGifHint) {
+        AlertDialog(
+            onDismissRequest = { showGifHint = false },
+            containerColor = NexoColors.GraphiteCard,
+            shape = RoundedCornerShape(22.dp),
+            title = { Text("Поиск GIF", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp) },
+            text = {
+                Text(
+                    "Чтобы искать гифки, добавьте бесплатный ключ GIPHY: Профиль → Оформление и чаты → «Ключ GIPHY». " +
+                        "Ключ получают на developers.giphy.com за пару минут.\n\n" +
+                        "А пока можно отправить свою гифку: «Фото из галереи» и выберите файл .gif — она будет анимированной.",
+                    color = NexoColors.TextSecondary, fontSize = 13.sp
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { showGifHint = false }) {
+                    Text("Понятно", color = NexoColors.Turquoise, fontWeight = FontWeight.Bold)
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun MessageBubbleItem(
+    modifier: Modifier = Modifier,
+    animateIn: Boolean = false,
+    msg: ChatMessage,
+    showSender: Boolean,
+    isFirstInGroup: Boolean,
+    isLastInGroup: Boolean,
+    selectionMode: Boolean,
+    selected: Boolean,
+    highlighted: Boolean,
+    cachedBytes: ByteArray?,
+    isPlayingVoice: Boolean,
+    playbackSpeed: Float,
+    onToggleVoicePlay: () -> Unit,
+    onCycleVoiceSpeed: () -> Unit,
+    onOpenFile: () -> Unit,
+    onClick: () -> Unit,
+    onLongPress: () -> Unit,
+    onSwipeReply: () -> Unit,
+    onReplyClick: (String) -> Unit,
+    onReact: (String) -> Unit,
+    translation: String? = null
+) {
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val triggerPx = with(density) { 56.dp.toPx() }
+    val maxDragPx = with(density) { 80.dp.toPx() }
+    val dragX = remember { Animatable(0f) }
+
+    val baseColor = if (msg.isMine) NexoColors.BubbleMine else NexoColors.BubbleOther
+    val bubbleColor by animateColorAsState(
+        targetValue = when {
+            selected -> lerp(baseColor, NexoColors.Turquoise, 0.35f)
+            highlighted -> lerp(baseColor, NexoColors.Turquoise, 0.5f)
+            else -> baseColor
+        },
+        animationSpec = tween(250),
+        label = "bubbleColor"
+    )
+    val appear = remember { Animatable(if (animateIn) 0f else 1f) }
+    LaunchedEffect(Unit) {
+        if (appear.value < 1f) appear.animateTo(1f, spring(dampingRatio = 0.8f, stiffness = 380f))
+    }
+
+    val big = 16.dp
+    val tail = if (isLastInGroup) 4.dp else big
+    val bubbleShape = RoundedCornerShape(
+        topStart = big,
+        topEnd = big,
+        bottomStart = if (msg.isMine) big else tail,
+        bottomEnd = if (msg.isMine) tail else big
+    )
+    val maxBubble = (LocalConfiguration.current.screenWidthDp * 0.8f).dp
+    val canSwipe = !selectionMode && !msg.id.startsWith("temp_")
+    val quoteAccent = if (msg.isMine) NexoColors.Turquoise else NexoColors.Purple
+    val stickerLike = msg.kind == MessageKind.TEXT && msg.replyToId == null && isEmojiOnly(msg.text)
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (selectionMode) Modifier.clickable { onClick() } else Modifier)
+    ) {
+        val progress = (dragX.value / triggerPx).coerceIn(0f, 1f)
+        if (progress > 0f) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.Reply,
+                contentDescription = null,
+                tint = NexoColors.Turquoise.copy(alpha = progress),
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = 10.dp)
+                    .size(22.dp)
+                    .graphicsLayer {
+                        scaleX = 0.6f + 0.4f * progress
+                        scaleY = 0.6f + 0.4f * progress
+                    }
+            )
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .offset { IntOffset(dragX.value.roundToInt(), 0) }
+                .graphicsLayer {
+                    alpha = appear.value.coerceIn(0f, 1f)
+                    val sc = 0.92f + 0.08f * appear.value
+                    scaleX = sc
+                    scaleY = sc
+                    transformOrigin = TransformOrigin(if (msg.isMine) 1f else 0f, 1f)
+                    translationY = (1f - appear.value) * 18.dp.toPx()
+                }
+                .pointerInput(msg.id, canSwipe) {
+                    if (canSwipe) {
+                        detectHorizontalDragGestures(
+                            onDragEnd = {
+                                scope.launch {
+                                    if (dragX.value >= triggerPx) onSwipeReply()
+                                    dragX.animateTo(0f, spring())
+                                }
+                            },
+                            onDragCancel = { scope.launch { dragX.animateTo(0f, spring()) } },
+                            onHorizontalDrag = { change, amount ->
+                                change.consume()
+                                scope.launch { dragX.snapTo((dragX.value + amount).coerceIn(0f, maxDragPx)) }
+                            }
+                        )
+                    }
+                },
+            verticalAlignment = Alignment.Bottom
+        ) {
+            if (selectionMode) {
+                SelectDot(selected, Modifier.padding(end = 8.dp, bottom = 8.dp))
+            }
+            if (msg.isMine) Spacer(Modifier.weight(1f))
+            Column(
+                modifier = Modifier
+                    .widthIn(max = maxBubble)
+                    .animateContentSize()
+                    .clip(bubbleShape)
+                    .background(if (stickerLike && !selected && !highlighted) Color.Transparent else bubbleColor)
+                    .pointerInput(msg.id, selectionMode) {
+                        detectTapGestures(
+                            onTap = { onClick() },
+                            onLongPress = { onLongPress() }
+                        )
+                    }
+                    .padding(horizontal = 11.dp, vertical = 6.dp)
+            ) {
+                if (showSender && isFirstInGroup) {
+                    Text(
+                        text = msg.senderName,
+                        color = NexoColors.Turquoise,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(Modifier.height(2.dp))
+                }
+
+                if (stickerLike) {
+                    Text(msg.text.trim(), fontSize = 44.sp, lineHeight = 52.sp)
+                    Box(Modifier.align(Alignment.End)) { MessageMeta(msg) }
+                } else when (msg.kind) {
+                    MessageKind.PHOTO -> {
+                        if (cachedBytes != null && isGifBytes(cachedBytes)) {
+                            val aspect = remember(cachedBytes) { (imageAspect(cachedBytes) ?: 1f).coerceIn(0.8f, 2.0f) }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(aspect)
+                                    .clip(RoundedCornerShape(12.dp))
+                            ) {
+                                AnimatedGifView(bytes = cachedBytes, modifier = Modifier.fillMaxSize())
+                                Text(
+                                    text = "GIF",
+                                    color = NexoColors.OnAccent,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier
+                                        .padding(6.dp)
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(NexoColors.Turquoise.copy(alpha = 0.9f))
+                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                        } else {
+                            val bitmap = remember(cachedBytes) {
+                                cachedBytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
+                            }
+                            if (bitmap != null) {
+                                Image(
+                                    bitmap = bitmap,
+                                    contentDescription = msg.mediaName ?: "Фото",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 140.dp, max = 240.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                )
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .size(220.dp, 140.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(NexoColors.GraphiteElevated),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator(modifier = Modifier.size(24.dp), color = NexoColors.Turquoise, strokeWidth = 2.dp)
+                                }
+                            }
+                        }
+                    }
+
+                    MessageKind.FILE -> {
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(NexoColors.GraphiteElevated.copy(alpha = 0.65f))
+                                .clickable { onOpenFile() }
+                                .padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Rounded.Description, contentDescription = null, tint = NexoColors.Turquoise, modifier = Modifier.size(28.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f, fill = false)) {
+                                Text(
+                                    text = msg.mediaName ?: "Документ",
+                                    color = NexoColors.TextPrimary,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text("Нажмите, чтобы открыть", color = NexoColors.Turquoise, fontSize = 11.sp)
+                            }
+                        }
+                    }
+
+                    MessageKind.VOICE -> {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(CircleShape)
+                                    .background(NexoColors.Purple.copy(alpha = 0.25f))
+                                    .clickable { onToggleVoicePlay() },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = if (isPlayingVoice) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                    contentDescription = "Воспроизвести",
+                                    tint = NexoColors.Purple
+                                )
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Column {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = NexoColors.Turquoise, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = msg.voiceDuration ?: "0:05",
+                                        color = NexoColors.TextPrimary,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    Spacer(Modifier.width(10.dp))
+                                    Surface(
+                                        color = NexoColors.GraphiteElevated,
+                                        shape = RoundedCornerShape(8.dp),
+                                        modifier = Modifier.clickable { onCycleVoiceSpeed() }
+                                    ) {
+                                        val speedLabel = if (playbackSpeed == 1.0f) "1×" else if (playbackSpeed == 1.5f) "1.5×" else "2×"
+                                        Text(
+                                            text = speedLabel,
+                                            color = NexoColors.Turquoise,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = if (isPlayingVoice) "Воспроизводится…" else "Голосовое сообщение",
+                                    color = NexoColors.TextSecondary,
+                                    fontSize = 10.sp
+                                )
+                            }
+                        }
+                    }
+
+                    MessageKind.TEXT -> {
+                        TextWithQuoteAndMeta(
+                            msg = msg,
+                            quoteAccent = quoteAccent,
+                            onQuoteClick = { msg.replyToId?.let(onReplyClick) }
+                        )
+                        if (translation != null) {
+                            Spacer(Modifier.height(4.dp))
+                            HorizontalDivider(color = NexoColors.Turquoise.copy(alpha = 0.35f))
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = translation,
+                                color = NexoColors.TextPrimary.copy(alpha = 0.88f),
+                                fontSize = 14.sp,
+                                fontStyle = FontStyle.Italic
+                            )
+                        }
+                        if (ChatPrefs.linkPreviews) {
+                            val link = remember(msg.text) { firstLinkIn(msg.text) }
+                            if (link != null) {
+                                Spacer(Modifier.height(6.dp))
+                                LinkPreviewCard(link)
+                            }
+                        }
+                    }
+                }
+
+                if (msg.reactions.isNotEmpty()) {
+                    ReactionChips(msg.reactions, onReact)
+                }
+
+                if (!stickerLike && msg.kind != MessageKind.TEXT) {
+                    Spacer(Modifier.height(2.dp))
+                    Box(Modifier.align(Alignment.End)) { MessageMeta(msg) }
+                }
+            }
+            if (!msg.isMine) Spacer(Modifier.weight(1f))
+        }
+    }
+}

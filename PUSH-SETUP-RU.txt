@@ -1,0 +1,33 @@
+NEXO FAMILY — PUSH-УВЕДОМЛЕНИЯ ПРИ ЗАКРЫТОМ ПРИЛОЖЕНИИ (v1.0.3)
+
+ШАГ 1. Firebase (console.firebase.google.com)
+ 1. Создайте проект (Google Analytics можно отключить).
+ 2. Добавьте Android-приложение, имя пакета: com.nexo.family
+ 3. Скачайте google-services.json.
+ 4. Настройки проекта -> Cloud Messaging: убедитесь, что включён "Firebase Cloud Messaging API (V1)".
+ 5. Настройки проекта -> Service accounts -> "Generate new private key" -> скачается JSON.
+
+ШАГ 2. GitHub: Settings -> Secrets and variables -> Actions -> New repository secret
+   GOOGLE_SERVICES_JSON = весь текст файла google-services.json
+   (остальные секреты SIGNING_* / SUPABASE_* остаются как были)
+ Файл .github/workflows/build.yml из этого архива положите в репозиторий вместо старого.
+
+ШАГ 3. Supabase
+ 1. SQL Editor: выполните backend/supabase/migrations/202611230007_push_notifications.sql
+ 2. Edge Function push-notify: создайте функцию с именем push-notify и вставьте код из
+    backend/supabase/functions/push-notify/index.ts. ОТКЛЮЧИТЕ "Verify JWT" у этой функции.
+ 3. Edge Functions -> Secrets добавьте:
+      PUSH_SECRET         = любой длинный секрет (придумайте сами)
+      FCM_SERVICE_ACCOUNT = весь текст JSON сервисного аккаунта из шага 1.5
+ 4. SQL Editor, один раз (подставьте свой project ref и тот же секрет):
+      insert into public.push_settings(id, function_url, secret)
+      values (1, 'https://ВАШ_PROJECT_REF.supabase.co/functions/v1/push-notify', 'ВАШ_PUSH_SECRET')
+      on conflict (id) do update set function_url = excluded.function_url, secret = excluded.secret;
+
+ШАГ 4. Соберите v1.0.3, обновите приложение, откройте его один раз и войдите в аккаунт
+ (так телефон зарегистрирует свой токен). Разрешите уведомления.
+
+ПРИМЕЧАНИЯ
+ - Текст сообщений шифруется на телефонах, поэтому в push показывается "Имя: новое сообщение", а не сам текст.
+ - Пока приложение открыто, пуш не показывается (работают обычные уведомления приложения).
+ - Если GOOGLE_SERVICES_JSON не задан, приложение собирается как раньше, просто без push.

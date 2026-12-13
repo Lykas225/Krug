@@ -1,0 +1,300 @@
+package com.nexo.family.ui.screens
+
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.nexo.family.model.ChatMessage
+import com.nexo.family.model.ChatPreview
+import com.nexo.family.model.FamilyMember
+import com.nexo.family.model.MessageKind
+import com.nexo.family.ui.components.AnimatedGifView
+import com.nexo.family.ui.components.LinkOpener
+import com.nexo.family.ui.components.NexoAvatar
+import com.nexo.family.ui.components.isGifBytes
+import com.nexo.family.ui.components.linksIn
+import com.nexo.family.ui.theme.NexoColors
+
+/** Информация о чате: участники, фото, файлы, ссылки, закрепы, уведомления. */
+@Composable
+fun ChatInfoDialog(
+    chat: ChatPreview,
+    members: List<FamilyMember>,
+    messages: List<ChatMessage>,
+    mediaCache: Map<String, ByteArray>,
+    muted: Boolean,
+    onMutedChange: (Boolean) -> Unit,
+    onJump: (String) -> Unit,
+    onOpenFile: (ChatMessage) -> Unit,
+    onCall: () -> Unit,
+    onVideo: () -> Unit,
+    wallpaper: String?,
+    onWallpaper: (String?) -> Unit,
+    onWallpaperPhoto: (android.net.Uri) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val photoPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.GetContent()
+    ) { uri -> if (uri != null) onWallpaperPhoto(uri) }
+    val context = LocalContext.current
+    val tabs = buildList {
+        if (chat.isFamilyChat) add("Участники")
+        add("Фото")
+        add("Файлы")
+        add("Ссылки")
+        add("Закрепы")
+    }
+    var tab by remember { mutableStateOf(0) }
+    val photos = messages.filter { it.kind == MessageKind.PHOTO }
+    val files = messages.filter { it.kind == MessageKind.FILE }
+    val links = messages.filter { it.kind == MessageKind.TEXT }
+        .flatMap { m -> linksIn(m.text).map { it to m.senderName } }
+        .distinctBy { it.first }
+    val pins = messages.filter { it.isPinned }
+
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(color = NexoColors.DeepNavy, modifier = Modifier.fillMaxSize()) {
+            Column(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад", tint = NexoColors.TextPrimary)
+                    }
+                    Text("Информация о чате", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                }
+                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    NexoAvatar(initials = chat.initials, accentColor = chat.accentColor, size = 64.dp, isOnline = chat.isOnline)
+                    Spacer(Modifier.height(10.dp))
+                    Text(chat.title, color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                    Text(
+                        if (chat.isFamilyChat) "Общий семейный чат • ${members.size} уч." else "Личная переписка",
+                        color = NexoColors.TextSecondary, fontSize = 13.sp
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                        CallRoundButton(Icons.Rounded.Call, "Звонок", { onDismiss(); onCall() }, size = 52.dp)
+                        CallRoundButton(Icons.Rounded.Videocam, "Видео", { onDismiss(); onVideo() }, size = 52.dp)
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Уведомления", color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                        Text(if (muted) "Выключены для этого чата" else "Включены", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                    }
+                    Switch(
+                        checked = !muted,
+                        onCheckedChange = { onMutedChange(!it) },
+                        colors = SwitchDefaults.colors(checkedThumbColor = NexoColors.OnAccent, checkedTrackColor = NexoColors.Turquoise)
+                    )
+                }
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+                    Text("Фон чата", color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        WALLPAPER_PRESETS.forEachIndexed { i, (_, colors) ->
+                            val on = wallpaper == "p$i"
+                            Box(
+                                Modifier
+                                    .size(44.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(colors))
+                                    .border(if (on) 2.dp else 1.dp, if (on) NexoColors.Turquoise else NexoColors.CardBorder, RoundedCornerShape(12.dp))
+                                    .clickable { onWallpaper("p$i") }
+                            )
+                        }
+                        Box(
+                            Modifier
+                                .size(44.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(NexoColors.GraphiteCard)
+                                .border(
+                                    if (wallpaper?.startsWith("f:") == true) 2.dp else 1.dp,
+                                    if (wallpaper?.startsWith("f:") == true) NexoColors.Turquoise else NexoColors.CardBorder,
+                                    RoundedCornerShape(12.dp)
+                                )
+                                .clickable { photoPicker.launch("image/*") },
+                            contentAlignment = Alignment.Center
+                        ) { Text("Фото", color = NexoColors.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
+                        if (wallpaper != null) {
+                            Text(
+                                "Сбросить",
+                                color = NexoColors.Turquoise,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable { onWallpaper(null) }
+                                    .padding(horizontal = 10.dp, vertical = 12.dp)
+                            )
+                        }
+                    }
+                }
+                ScrollableTabRow(
+                    selectedTabIndex = tab.coerceIn(0, tabs.lastIndex),
+                    containerColor = NexoColors.DeepNavy,
+                    contentColor = NexoColors.Turquoise,
+                    edgePadding = 8.dp
+                ) {
+                    tabs.forEachIndexed { i, title ->
+                        val shown = when (title) {
+                            "Фото" -> "Фото (${photos.size})"
+                            "Файлы" -> "Файлы (${files.size})"
+                            "Ссылки" -> "Ссылки (${links.size})"
+                            "Закрепы" -> "Закрепы (${pins.size})"
+                            else -> title
+                        }
+                        Tab(
+                            selected = tab == i,
+                            onClick = { tab = i },
+                            text = {
+                                Text(
+                                    shown,
+                                    color = if (tab == i) NexoColors.Turquoise else NexoColors.TextSecondary,
+                                    fontWeight = FontWeight.SemiBold, fontSize = 14.sp
+                                )
+                            }
+                        )
+                    }
+                }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    when (tabs.getOrNull(tab)) {
+                        "Участники" -> LazyColumn(contentPadding = PaddingValues(12.dp)) {
+                            items(members, key = { it.id }) { m ->
+                                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    NexoAvatar(initials = m.initials, accentColor = m.avatarColor, size = 40.dp, isOnline = m.isOnline)
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(
+                                            m.name + if (m.isCurrentUser) " (вы)" else "",
+                                            color = NexoColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium
+                                        )
+                                        Text(m.status, color = NexoColors.TextSecondary, fontSize = 12.sp)
+                                    }
+                                }
+                            }
+                        }
+                        "Фото" -> if (photos.isEmpty()) EmptyTab("Фото пока нет") else LazyVerticalGrid(
+                            columns = GridCells.Fixed(3),
+                            contentPadding = PaddingValues(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            items(photos, key = { it.id }) { m ->
+                                val bytes = m.mediaPath?.let { mediaCache[it] }
+                                Box(
+                                    Modifier.aspectRatio(1f).clip(RoundedCornerShape(8.dp))
+                                        .background(NexoColors.GraphiteCard)
+                                        .clickable { onDismiss(); onJump(m.id) },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (bytes != null && isGifBytes(bytes)) {
+                                        AnimatedGifView(bytes = bytes, modifier = Modifier.fillMaxSize())
+                                    } else if (bytes != null) {
+                                        val bmp = remember(bytes) {
+                                            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+                                        }
+                                        if (bmp != null) {
+                                            Image(bmp, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        "Файлы" -> if (files.isEmpty()) EmptyTab("Файлов пока нет") else LazyColumn(contentPadding = PaddingValues(12.dp)) {
+                            items(files, key = { it.id }) { m ->
+                                Row(
+                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                        .clickable { onOpenFile(m) }.padding(vertical = 10.dp, horizontal = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Rounded.Description, null, tint = NexoColors.Turquoise)
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(m.mediaName ?: "Документ", color = NexoColors.TextPrimary, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text("${m.senderName} • ${m.dateLabel} ${m.time}", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                                    }
+                                }
+                            }
+                        }
+                        "Ссылки" -> if (links.isEmpty()) EmptyTab("Ссылок пока нет") else LazyColumn(contentPadding = PaddingValues(12.dp)) {
+                            items(links, key = { it.first }) { (url, who) ->
+                                Row(
+                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                        .clickable { LinkOpener.open(context, url) }.padding(vertical = 10.dp, horizontal = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Rounded.Link, null, tint = NexoColors.Turquoise)
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(url, color = NexoColors.Turquoise, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(who, color = NexoColors.TextSecondary, fontSize = 12.sp)
+                                    }
+                                }
+                            }
+                        }
+                        else -> if (pins.isEmpty()) EmptyTab("Закреплённых сообщений нет") else LazyColumn(contentPadding = PaddingValues(12.dp)) {
+                            items(pins, key = { it.id }) { m ->
+                                Row(
+                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                        .clickable { onDismiss(); onJump(m.id) }.padding(vertical = 10.dp, horizontal = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Rounded.PushPin, null, tint = NexoColors.Turquoise)
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(m.senderName, color = NexoColors.Turquoise, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                        Text(replySnippet(m), color = NexoColors.TextPrimary, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyTab(text: String) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text(text, color = NexoColors.TextSecondary, fontSize = 14.sp)
+    }
+}

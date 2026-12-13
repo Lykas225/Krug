@@ -1,0 +1,7 @@
+project_id = "nexo-family"
+
+[functions.create-family]
+verify_jwt = true
+
+[functions.push-notify]
+verify_jwt = false

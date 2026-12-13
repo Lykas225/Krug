@@ -1,0 +1,436 @@
+package com.nexo.family.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.nexo.family.model.FamilyEvent
+import com.nexo.family.model.FamilyTask
+import com.nexo.family.model.ShoppingItem
+import com.nexo.family.ui.components.NexoCard
+import com.nexo.family.ui.components.NexoEmptyState
+import com.nexo.family.ui.components.SectionLabel
+import com.nexo.family.ui.theme.NexoColors
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+private enum class EventsSubTab(val label: String) {
+    CALENDAR("Календарь"),
+    SHOPPING("Покупки"),
+    TASKS("Задачи"),
+    TOOLS("Инструменты")
+}
+
+@Composable
+fun EventsScreen(
+    events: List<FamilyEvent>,
+    shoppingList: List<ShoppingItem>,
+    tasks: List<FamilyTask>,
+    locationSharingEnabled: Boolean,
+    onAddEvent: (title: String, date: String, time: String, location: String) -> Unit,
+    onToggleEventConfirm: (String) -> Unit,
+    onToggleShopping: (String) -> Unit,
+    onAddShopping: (String) -> Unit,
+    onDeleteShopping: (String) -> Unit,
+    onAddTask: (title: String, assignee: String, deadline: String) -> Unit,
+    onToggleTask: (String) -> Unit,
+    onDeleteTask: (String) -> Unit,
+    onToggleLocationSharing: (Boolean) -> Unit,
+    onRefresh: () -> Unit
+) {
+    var activeSubTab by remember { mutableStateOf(EventsSubTab.CALENDAR) }
+    var newProductText by remember { mutableStateOf("") }
+    var newTaskText by remember { mutableStateOf("") }
+    var showAddEventDialog by remember { mutableStateOf(false) }
+    var isRefreshing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    PullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = {
+            scope.launch {
+                isRefreshing = true
+                onRefresh()
+                delay(600)
+                isRefreshing = false
+            }
+        },
+        modifier = Modifier.fillMaxSize()
+    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                LazyRow(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(EventsSubTab.entries) { subTab ->
+                        val selected = activeSubTab == subTab
+                        FilterChip(
+                            selected = selected,
+                            onClick = { activeSubTab = subTab },
+                            label = {
+                                Text(
+                                    text = subTab.label,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                                )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = NexoColors.TurquoiseDim,
+                                selectedLabelColor = NexoColors.Turquoise,
+                                containerColor = NexoColors.GraphiteCard,
+                                labelColor = NexoColors.TextSecondary
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = selected,
+                                borderColor = NexoColors.CardBorder,
+                                selectedBorderColor = NexoColors.Turquoise
+                            )
+                        )
+                    }
+                }
+                IconButton(onClick = onRefresh) {
+                    Icon(Icons.Rounded.Refresh, contentDescription = "Обновить", tint = NexoColors.Turquoise)
+                }
+            }
+        }
+
+        when (activeSubTab) {
+            EventsSubTab.CALENDAR -> {
+                item {
+                    Button(
+                        onClick = { showAddEventDialog = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = NexoColors.Turquoise,
+                            contentColor = NexoColors.OnAccent
+                        )
+                    ) {
+                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Добавить семейное событие", fontWeight = FontWeight.Bold)
+                    }
+                }
+                item { SectionLabel("Ближайшие события", "${events.size}") }
+                if (events.isEmpty()) {
+                    item {
+                        Text("Событий пока нет. Создайте первое!", color = NexoColors.TextSecondary, fontSize = 13.sp)
+                    }
+                }
+                items(events, key = { it.id }) { event ->
+                    NexoCard {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.CalendarMonth, contentDescription = null, tint = NexoColors.Turquoise)
+                                Spacer(Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(event.title, color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                    Text("${event.dateLabel} • ${event.timeLabel}", color = NexoColors.Turquoise, fontSize = 12.sp)
+                                }
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            Text("Место: ${event.location}", color = NexoColors.TextSecondary, fontSize = 13.sp)
+                            Text("Организатор: ${event.organizer} • Идут: ${event.confirmedCount}", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                            Spacer(Modifier.height(12.dp))
+                            Button(
+                                onClick = { onToggleEventConfirm(event.id) },
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (event.isConfirmedByMe) NexoColors.SuccessGreen.copy(alpha = 0.2f) else NexoColors.GraphiteElevated,
+                                    contentColor = if (event.isConfirmedByMe) NexoColors.SuccessGreen else NexoColors.TextPrimary
+                                )
+                            ) {
+                                Icon(
+                                    imageVector = if (event.isConfirmedByMe) Icons.Rounded.CheckCircle else Icons.Rounded.Add,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(if (event.isConfirmedByMe) "Участие подтверждено" else "Подтвердить участие", fontSize = 13.sp)
+                            }
+                        }
+                    }
+                }
+            }
+
+            EventsSubTab.SHOPPING -> {
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            value = newProductText,
+                            onValueChange = { newProductText = it },
+                            modifier = Modifier.weight(1f),
+                            placeholder = { Text("Добавить в список покупок…", color = NexoColors.TextSecondary, fontSize = 14.sp) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(16.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = NexoColors.GraphiteCard,
+                                unfocusedContainerColor = NexoColors.GraphiteCard,
+                                focusedBorderColor = NexoColors.Turquoise,
+                                unfocusedBorderColor = NexoColors.CardBorder,
+                                focusedTextColor = NexoColors.TextPrimary,
+                                unfocusedTextColor = NexoColors.TextPrimary
+                            )
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        FilledIconButton(
+                            onClick = {
+                                onAddShopping(newProductText)
+                                newProductText = ""
+                            },
+                            colors = IconButtonDefaults.filledIconButtonColors(
+                                containerColor = NexoColors.Turquoise,
+                                contentColor = NexoColors.OnAccent
+                            )
+                        ) {
+                            Icon(Icons.Rounded.Add, contentDescription = "Добавить")
+                        }
+                    }
+                }
+                item { SectionLabel("Общий список покупок", "${shoppingList.count { !it.isBought }} осталось") }
+                items(shoppingList, key = { it.id }) { item ->
+                    NexoCard(onClick = { onToggleShopping(item.id) }) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = item.isBought,
+                                onCheckedChange = { onToggleShopping(item.id) },
+                                colors = CheckboxDefaults.colors(
+                                    checkedColor = NexoColors.SuccessGreen,
+                                    checkmarkColor = NexoColors.OnAccent
+                                )
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = item.title,
+                                    color = if (item.isBought) NexoColors.TextSecondary else NexoColors.TextPrimary,
+                                    textDecoration = if (item.isBought) TextDecoration.LineThrough else TextDecoration.None,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(item.category, color = NexoColors.TextSecondary, fontSize = 11.sp)
+                            }
+                            IconButton(onClick = { onDeleteShopping(item.id) }) {
+                                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Удалить", tint = NexoColors.TextSecondary)
+                            }
+                        }
+                    }
+                }
+            }
+
+            EventsSubTab.TASKS -> {
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            value = newTaskText,
+                            onValueChange = { newTaskText = it },
+                            modifier = Modifier.weight(1f),
+                            placeholder = { Text("Новая семейная задача…", color = NexoColors.TextSecondary, fontSize = 14.sp) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(16.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = NexoColors.GraphiteCard,
+                                unfocusedContainerColor = NexoColors.GraphiteCard,
+                                focusedBorderColor = NexoColors.Turquoise,
+                                unfocusedBorderColor = NexoColors.CardBorder,
+                                focusedTextColor = NexoColors.TextPrimary,
+                                unfocusedTextColor = NexoColors.TextPrimary
+                            )
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        FilledIconButton(
+                            onClick = {
+                                onAddTask(newTaskText, "Семья", "На этой неделе")
+                                newTaskText = ""
+                            },
+                            colors = IconButtonDefaults.filledIconButtonColors(
+                                containerColor = NexoColors.Turquoise,
+                                contentColor = NexoColors.OnAccent
+                            )
+                        ) {
+                            Icon(Icons.Rounded.Add, contentDescription = "Добавить")
+                        }
+                    }
+                }
+                item { SectionLabel("Семейные задачи", "${tasks.count { !it.isDone }} в работе") }
+                items(tasks, key = { it.id }) { task ->
+                    NexoCard(onClick = { onToggleTask(task.id) }) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = if (task.isDone) Icons.Rounded.TaskAlt else Icons.Rounded.CheckCircle,
+                                contentDescription = null,
+                                tint = if (task.isDone) NexoColors.SuccessGreen else NexoColors.TextSecondary
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = task.title,
+                                    color = if (task.isDone) NexoColors.TextSecondary else NexoColors.TextPrimary,
+                                    textDecoration = if (task.isDone) TextDecoration.LineThrough else TextDecoration.None,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 15.sp
+                                )
+                                Text("Ответственный: ${task.assignee} • ${task.deadline}", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                            }
+                            IconButton(onClick = { onDeleteTask(task.id) }) {
+                                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Удалить", tint = NexoColors.TextSecondary)
+                            }
+                        }
+                    }
+                }
+            }
+
+            EventsSubTab.TOOLS -> {
+                item { SectionLabel("Семейные объявления") }
+                item {
+                    NexoCard(borderColor = NexoColors.Purple.copy(alpha = 0.45f)) {
+                        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Campaign, contentDescription = null, tint = NexoColors.Purple, modifier = Modifier.size(26.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Column {
+                                Text("Синхронизация активна", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                Spacer(Modifier.height(4.dp))
+                                Text("Календарь, список покупок и задачи синхронизируются между всеми участниками семьи через Supabase.", color = NexoColors.TextSecondary, fontSize = 13.sp)
+                            }
+                        }
+                    }
+                }
+                item { SectionLabel("Добровольная геолокация") }
+                item {
+                    NexoCard {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = NexoColors.Turquoise, modifier = Modifier.size(26.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Делиться местоположением", color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                                Text("Только по вашему желанию, можно отключить в любой момент", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                            }
+                            Switch(
+                                checked = locationSharingEnabled,
+                                onCheckedChange = onToggleLocationSharing,
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = NexoColors.OnAccent,
+                                    checkedTrackColor = NexoColors.Turquoise
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (events.isEmpty() && shoppingList.isEmpty() && tasks.isEmpty()) {
+            item {
+                NexoEmptyState(
+                    icon = Icons.Rounded.Event,
+                    title = "Пока нет событий",
+                    subtitle = "Создайте первое семейное событие"
+                )
+            }
+        }
+    }
+    }
+
+    if (showAddEventDialog) {
+        var title by remember { mutableStateOf("") }
+        var date by remember { mutableStateOf("Воскресенье") }
+        var time by remember { mutableStateOf("18:00") }
+        var location by remember { mutableStateOf("Дом") }
+
+        AlertDialog(
+            onDismissRequest = { showAddEventDialog = false },
+            containerColor = NexoColors.GraphiteCard,
+            shape = RoundedCornerShape(22.dp),
+            title = { Text("Новое событие", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = title,
+                        onValueChange = { title = it },
+                        label = { Text("Название") },
+                        placeholder = { Text("Например: Семейный ужин") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = date,
+                        onValueChange = { date = it },
+                        label = { Text("Дата") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = time,
+                        onValueChange = { time = it },
+                        label = { Text("Время") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = location,
+                        onValueChange = { location = it },
+                        label = { Text("Место") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onAddEvent(title, date, time, location)
+                        showAddEventDialog = false
+                    },
+                    enabled = title.isNotBlank(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = NexoColors.Turquoise,
+                        contentColor = NexoColors.OnAccent
+                    )
+                ) {
+                    Text("Создать", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddEventDialog = false }) {
+                    Text("Отмена", color = NexoColors.TextSecondary)
+                }
+            }
+        )
+    }
+}

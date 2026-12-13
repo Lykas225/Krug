@@ -1,0 +1,55 @@
+package com.nexo.family.ui.screens
+
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import com.nexo.family.data.WallpaperStore
+import com.nexo.family.ui.theme.ChatPrefs
+
+/** Готовые фоны чата: название и цвета градиента (сверху вниз). */
+val WALLPAPER_PRESETS: List<Pair<String, List<Color>>> = listOf(
+    "Океан" to listOf(Color(0xFF0B1F3A), Color(0xFF0E4A5A)),
+    "Лес" to listOf(Color(0xFF08150F), Color(0xFF1B4332)),
+    "Закат" to listOf(Color(0xFF2B0F1E), Color(0xFF7B2D26)),
+    "Сирень" to listOf(Color(0xFF160F2B), Color(0xFF3B2A6B)),
+    "Графит" to listOf(Color(0xFF0F1115), Color(0xFF2A2F3A)),
+    "Ночь" to listOf(Color(0xFF05070D), Color(0xFF111A33))
+)
+
+/** Фон за списком сообщений: «p0».."p5" — готовый градиент, «f:…» — своё фото. */
+@Composable
+fun ChatWallpaper(chatId: String, modifier: Modifier = Modifier) {
+    val spec = ChatPrefs.wallpapers[chatId] ?: return
+    val context = LocalContext.current
+    when {
+        spec.startsWith("p") -> {
+            val colors = WALLPAPER_PRESETS.getOrNull(spec.drop(1).toIntOrNull() ?: -1)?.second ?: return
+            Box(modifier.background(Brush.verticalGradient(colors)))
+        }
+        spec.startsWith("f:") -> {
+            val bmp = remember(chatId, spec) {
+                try {
+                    BitmapFactory.decodeFile(WallpaperStore.file(context, chatId).absolutePath)?.asImageBitmap()
+                } catch (_: Throwable) {
+                    null
+                }
+            }
+            if (bmp != null) {
+                Box(modifier) {
+                    Image(bmp, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
+                }
+            }
+        }
+    }
+}
