@@ -151,6 +151,7 @@ class MainActivity : FragmentActivity() {
 @Composable
 fun NexoFamilyApp(activity: MainActivity, vm: NexoViewModel = viewModel()) {
     val state by vm.uiState.collectAsState()
+    LaunchedEffect(activity.intent?.data) { val fragment = activity.intent?.data?.fragment.orEmpty(); val token = fragment.split('&').firstOrNull { it.startsWith("access_token=") }?.substringAfter('='); val type = fragment.split('&').firstOrNull { it.startsWith("type=") }?.substringAfter('='); if (!token.isNullOrBlank() && type == "recovery") vm.setPasswordRecoveryToken(Uri.decode(token)) }
     val context = LocalContext.current
     var otaUpdate by remember { mutableStateOf<OtaUpdateInfo?>(null) }
     var otaBusy by remember { mutableStateOf(false) }
@@ -281,7 +282,10 @@ fun NexoFamilyApp(activity: MainActivity, vm: NexoViewModel = viewModel()) {
                     noticeMessage = state.authNotice,
                     onSaveServerConfig = { url, key -> vm.saveServerConfig(url, key) },
                     onSignIn = { email, pass -> vm.signIn(email, pass) },
-                    onSignUp = { email, pass -> vm.signUp(email, pass) }
+                    onSignUp = { email, pass -> vm.signUp(email, pass) },
+                    onRequestPasswordReset = { email -> vm.requestPasswordReset(email) },
+                    recoveryToken = state.passwordRecoveryToken,
+                    onCompletePasswordRecovery = { pass -> vm.completePasswordRecovery(pass) }
                 )
             }
 
