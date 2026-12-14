@@ -114,7 +114,8 @@ fun ChatDetailScreen(
     onToggleReaction: (String, String) -> Unit = { _, _ -> },
     onTogglePin: (String) -> Unit = {},
     onRenameChat: (String, String) -> Unit = { _, _ -> },
-    onSetChatAvatar: (String, Uri) -> Unit = { _, _ -> }
+    onSetChatAvatar: (String, Uri) -> Unit = { _, _ -> },
+    onSaveChatBubbleColor: (String, String?) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
     var draft by remember { mutableStateOf("") }
@@ -826,7 +827,7 @@ fun ChatDetailScreen(
             onChatAvatar = { uri -> onSetChatAvatar(chat.id, uri) },
             wallpaper = ChatPrefs.wallpapers[chat.id],
             bubbleColorHex = ChatPrefs.bubbleColors[chat.id],
-            onBubbleColor = { hex -> ChatPrefs.updateChatBubbleColor(chat.id, hex) },
+            onBubbleColor = { hex -> onSaveChatBubbleColor(chat.id, hex) },
             onWallpaper = { spec ->
                 if (spec == null) com.nexo.family.data.WallpaperStore.delete(context, chat.id)
                 ChatPrefs.updateWallpaper(chat.id, spec)
