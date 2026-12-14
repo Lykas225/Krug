@@ -43,7 +43,9 @@ data class ChatPreview(
     val isFamilyChat: Boolean = false,
     val isPinned: Boolean = false,
     val isOnline: Boolean = false,
-    val hasMissedCall: Boolean = false
+    val hasMissedCall: Boolean = false,
+    val avatarPath: String? = null,
+    val avatarBytes: ByteArray? = null
 )
 
 data class ChatMessage(
