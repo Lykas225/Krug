@@ -155,6 +155,8 @@ object ChatPrefs {
         private set
     var wallpapers by mutableStateOf(mapOf<String, String>())
         private set
+    var bubbleColors by mutableStateOf(mapOf<String, String>())
+        private set
     var folders by mutableStateOf(listOf<ChatFolder>())
         private set
     var mutedChats by mutableStateOf(setOf<String>())
@@ -177,6 +179,10 @@ object ChatPrefs {
         archivedChats = p.getStringSet("archivedChats", emptySet())?.toSet() ?: emptySet()
         wallpapers = try {
             val o = org.json.JSONObject(p.getString("wallpapers", "{}") ?: "{}")
+            o.keys().asSequence().associateWith { o.optString(it) }
+        } catch (_: Exception) { emptyMap() }
+        bubbleColors = try {
+            val o = org.json.JSONObject(p.getString("bubbleColors", "{}") ?: "{}")
             o.keys().asSequence().associateWith { o.optString(it) }
         } catch (_: Exception) { emptyMap() }
         folders = loadFolders(p.getString("folders", "") ?: "")
@@ -232,6 +238,12 @@ object ChatPrefs {
         val o = org.json.JSONObject()
         wallpapers.forEach { (k, v) -> o.put(k, v) }
         prefs?.edit()?.putString("wallpapers", o.toString())?.apply()
+    }
+    fun updateChatBubbleColor(chatId: String, colorHex: String?) {
+        bubbleColors = if (colorHex == null) bubbleColors - chatId else bubbleColors + (chatId to colorHex)
+        val o = org.json.JSONObject()
+        bubbleColors.forEach { (k, v) -> o.put(k, v) }
+        prefs?.edit()?.putString("bubbleColors", o.toString())?.apply()
     }
     fun isChatMuted(chatId: String): Boolean = chatId in mutedChats
     fun updateChatMuted(chatId: String, muted: Boolean) {
