@@ -127,7 +127,6 @@ fun NexoTopBar(
                     initials = userDisplayName.trim().take(2).uppercase().ifEmpty { "?" },
                     accentColor = NexoColors.Turquoise,
                     size = 42.dp,
-                    isOnline = true,
                     modifier = Modifier.clickable { onProfileClick() }
                 )
             }

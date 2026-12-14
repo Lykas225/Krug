@@ -87,7 +87,6 @@ fun ProfileScreen(
                             initials = initials,
                             accentColor = NexoColors.Turquoise,
                             size = 68.dp,
-                            isOnline = true
                         )
                         Spacer(Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
