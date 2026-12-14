@@ -79,21 +79,67 @@ fun ProfileScreen(
         ) {
             item {
                 NexoCard {
-                    Row(
-                        modifier = Modifier.padding(18.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        NexoAvatar(
-                            initials = initials,
-                            accentColor = NexoColors.Turquoise,
-                            size = 68.dp,
-                        )
-                        Spacer(Modifier.width(16.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(displayName, color = NexoColors.TextPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.height(2.dp))
-                            Text(email.ifEmpty { "Аккаунт Supabase" }, color = NexoColors.Turquoise, fontSize = 13.sp)
-                            Text("Роль: ${role.label} • Версия ${BuildConfig.VERSION_NAME}", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                    Column(modifier = Modifier.padding(18.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                "МОЙ ПРОФИЛЬ",
+                                color = NexoColors.TextSecondary,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.2.sp
+                            )
+                            Spacer(Modifier.weight(1f))
+                            Surface(
+                                color = NexoColors.TurquoiseDim,
+                                shape = RoundedCornerShape(50)
+                            ) {
+                                Text(
+                                    "v${BuildConfig.VERSION_NAME}",
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    color = NexoColors.Turquoise,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(16.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            NexoAvatar(
+                                initials = initials,
+                                accentColor = NexoColors.Turquoise,
+                                size = 68.dp,
+                            )
+                            Spacer(Modifier.width(16.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    displayName,
+                                    color = NexoColors.TextPrimary,
+                                    fontSize = 19.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Spacer(Modifier.height(3.dp))
+                                Text(
+                                    email.ifEmpty { "Аккаунт Supabase" },
+                                    color = NexoColors.Turquoise,
+                                    fontSize = 13.sp
+                                )
+                                Spacer(Modifier.height(8.dp))
+                                Surface(
+                                    color = NexoColors.GraphiteElevated,
+                                    shape = RoundedCornerShape(8.dp)
+                                ) {
+                                    Text(
+                                        "Роль: ${role.label}",
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                        color = NexoColors.TextSecondary,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+                            }
                         }
                     }
                 }
