@@ -143,7 +143,7 @@ object LinkPreviewLoader {
         .replace("&lt;", "<").replace("&gt;", ">").replace("&nbsp;", " ")
 }
 
-/** Поиск GIF через GIPHY (нужен бесплатный ключ в Профиль → Оформление). */
+/** Поиск GIF через GIPHY. API key is supplied by the release build configuration. */
 object GiphyClient {
     data class Gif(val id: String, val previewUrl: String, val sendUrl: String)
 
@@ -153,6 +153,7 @@ object GiphyClient {
 
     suspend fun search(apiKey: String, query: String): Result<List<Gif>> = withContext(Dispatchers.IO) {
         runCatching {
+            require(apiKey.isNotBlank()) { "Поиск GIF временно недоступен" }
             val key = Uri.encode(apiKey)
             val url = if (query.isBlank()) {
                 "https://api.giphy.com/v1/gifs/trending?api_key=$key&limit=30&rating=g"
@@ -163,8 +164,7 @@ object GiphyClient {
             webHttp.newCall(req).execute().use { resp ->
                 val raw = resp.body?.string().orEmpty()
                 if (!resp.isSuccessful) {
-                    val hint = if (resp.code == 401 || resp.code == 403) " — проверьте ключ GIPHY" else ""
-                    throw IllegalStateException("GIPHY: ошибка ${resp.code}$hint")
+                    throw IllegalStateException("Поиск GIF временно недоступен (ошибка ${resp.code})")
                 }
                 val arr = JSONObject(raw).optJSONArray("data") ?: return@use emptyList<Gif>()
                 val list = mutableListOf<Gif>()

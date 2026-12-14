@@ -116,7 +116,6 @@ fun ChatDetailScreen(
     var draft by remember { mutableStateOf("") }
     var showAttachDialog by remember { mutableStateOf(false) }
     var showGifPicker by remember { mutableStateOf(false) }
-    var showGifHint by remember { mutableStateOf(false) }
     var showInfo by remember { mutableStateOf(false) }
     var showEmoji by remember { mutableStateOf(false) }
     var showMediaPanel by remember { mutableStateOf(false) }
@@ -886,7 +885,7 @@ fun ChatDetailScreen(
                     OutlinedButton(
                         onClick = {
                             showAttachDialog = false
-                            if (ChatPrefs.giphyKey.isBlank()) showGifHint = true else showGifPicker = true
+                            showGifPicker = true
                         },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp)
@@ -919,33 +918,12 @@ fun ChatDetailScreen(
 
     if (showGifPicker) {
         GifPickerDialog(
-            apiKey = ChatPrefs.giphyKey,
+            apiKey = com.nexo.family.BuildConfig.GIPHY_API_KEY,
             onDismiss = { showGifPicker = false },
             onPick = { bytes -> onSendGif(bytes) }
         )
     }
 
-    if (showGifHint) {
-        AlertDialog(
-            onDismissRequest = { showGifHint = false },
-            containerColor = NexoColors.GraphiteCard,
-            shape = RoundedCornerShape(22.dp),
-            title = { Text("Поиск GIF", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp) },
-            text = {
-                Text(
-                    "Чтобы искать гифки, добавьте бесплатный ключ GIPHY: Профиль → Оформление и чаты → «Ключ GIPHY». " +
-                        "Ключ получают на developers.giphy.com за пару минут.\n\n" +
-                        "А пока можно отправить свою гифку: «Фото из галереи» и выберите файл .gif — она будет анимированной.",
-                    color = NexoColors.TextSecondary, fontSize = 13.sp
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { showGifHint = false }) {
-                    Text("Понятно", color = NexoColors.Turquoise, fontWeight = FontWeight.Bold)
-                }
-            }
-        )
-    }
 }
 
 @Composable

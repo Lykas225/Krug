@@ -245,37 +245,7 @@ fun AppearanceScreen(onBack: () -> Unit) {
                 }
             }
 
-            item { SectionLabel("GIF") }
-            item {
-                NexoCard {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Ключ GIPHY для поиска гифок", color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                        Text(
-                            "Бесплатный ключ выдают на developers.giphy.com (раздел Create an App → API). После ввода в чате появится «GIF (поиск)». " +
-                                "Свои .gif-файлы отправляются и без ключа: «Фото из галереи».",
-                            color = NexoColors.TextSecondary, fontSize = 12.sp
-                        )
-                        var keyDraft by remember { mutableStateOf(ChatPrefs.giphyKey) }
-                        OutlinedTextField(
-                            value = keyDraft,
-                            onValueChange = {
-                                keyDraft = it
-                                ChatPrefs.updateGiphyKey(it)
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            placeholder = { Text("Вставьте ключ", color = NexoColors.TextSecondary) },
-                            shape = RoundedCornerShape(14.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = NexoColors.TextPrimary,
-                                unfocusedTextColor = NexoColors.TextPrimary,
-                                focusedBorderColor = NexoColors.Turquoise,
-                                unfocusedBorderColor = NexoColors.CardBorder
-                            )
-                        )
-                    }
-                }
-            }
+
         }
     }
 

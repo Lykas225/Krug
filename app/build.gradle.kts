@@ -6,6 +6,7 @@ plugins {
 
 val supabaseUrlEnv = System.getenv("SUPABASE_URL") ?: ""
 val supabaseAnonKeyEnv = System.getenv("SUPABASE_ANON_KEY") ?: ""
+val giphyApiKeyEnv = System.getenv("GIPHY_API_KEY") ?: ""
 val githubRepoEnv = System.getenv("GITHUB_REPOSITORY") ?: ""
 val fbProjectIdEnv = System.getenv("FIREBASE_PROJECT_ID") ?: ""
 val fbAppIdEnv = System.getenv("FIREBASE_APP_ID") ?: ""
@@ -39,6 +40,7 @@ android {
 
         buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrlEnv\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKeyEnv\"")
+        buildConfigField("String", "GIPHY_API_KEY", "\"$giphyApiKeyEnv\"")
         buildConfigField("String", "GITHUB_REPO", "\"$githubRepoEnv\"")
         buildConfigField("String", "FIREBASE_PROJECT_ID", "\"$fbProjectIdEnv\"")
         buildConfigField("String", "FIREBASE_APP_ID", "\"$fbAppIdEnv\"")
