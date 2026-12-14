@@ -28,6 +28,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nexo.family.model.ChatPreview
@@ -387,6 +392,17 @@ private fun ChatRowCard(
                 .fillMaxWidth()
                 .pointerInput(chat.id) {
                     detectTapGestures(onTap = { onClick() }, onLongPress = { onLongPress() })
+                }
+                .semantics {
+                    role = Role.Button
+                    onClick(label = "Открыть чат") {
+                        onClick()
+                        true
+                    }
+                    onLongClick(label = "Действия чата") {
+                        onLongPress()
+                        true
+                    }
                 }
                 .padding(horizontal = 13.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically
