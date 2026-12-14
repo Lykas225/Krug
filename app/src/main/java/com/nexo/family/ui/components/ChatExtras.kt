@@ -213,7 +213,7 @@ fun NexoMediaPanel(
                         MediaTab.VIDEOS -> {
                             if (videos.isEmpty()) MediaEmpty(if (query.isBlank()) "Видео пока нет" else "Видео не найдены", Icons.Rounded.Videocam)
                             else LazyVerticalGrid(
-                                columns = GridCells.Fixed(3),
+                                columns = GridCells.Adaptive(minSize = 108.dp),
                                 contentPadding = PaddingValues(6.dp),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
