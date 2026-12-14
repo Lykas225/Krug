@@ -3,6 +3,8 @@ package com.nexo.family.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -15,6 +17,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import com.nexo.family.ui.theme.NexoColors
 
 private val EMOJI_CATEGORIES: List<Pair<String, List<String>>> = listOf(
@@ -45,14 +52,21 @@ private val EMOJI_CATEGORIES: List<Pair<String, List<String>>> = listOf(
     )
 )
 
-/** Панель эмодзи над полем ввода. Нажатие вставляет эмодзи в текст, «Стикеры» отправляют крупный эмодзи сразу. */
+/** Панель эмодзи: недавние элементы, тематические категории и быстрые стикеры. */
 @Composable
 fun EmojiPanel(
     onPick: (String) -> Unit,
     onSendSticker: (String) -> Unit
 ) {
     var tab by remember { mutableStateOf(0) }
-    val stickersTab = EMOJI_CATEGORIES.size
+    var recentEmojis by remember { mutableStateOf<List<String>>(emptyList()) }
+    val stickersTab = EMOJI_CATEGORIES.size + 1
+    val stickers = remember { EMOJI_CATEGORIES.flatMap { it.second }.distinct().take(40) }
+
+    fun rememberEmoji(emoji: String) {
+        recentEmojis = (listOf(emoji) + recentEmojis.filterNot { it == emoji }).take(24)
+    }
+
     Column(
         Modifier
             .fillMaxWidth()
@@ -60,60 +74,104 @@ fun EmojiPanel(
             .background(NexoColors.SurfaceBar)
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 8.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val recentSelected = tab == 0
+            Text(
+                text = "🕘 Недавние",
+                color = if (recentSelected) NexoColors.OnAccent else NexoColors.TextPrimary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (recentSelected) NexoColors.Turquoise else NexoColors.GraphiteCard)
+                    .clickable { tab = 0 }
+                    .semantics {
+                        contentDescription = "Недавние эмодзи"
+                        role = Role.Button
+                        selected = recentSelected
+                    }
+                    .padding(horizontal = 9.dp, vertical = 7.dp)
+            )
             EMOJI_CATEGORIES.forEachIndexed { i, (icon, _) ->
+                val selectedTab = tab == i + 1
                 Text(
                     text = icon,
                     fontSize = 20.sp,
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
-                        .background(if (tab == i) NexoColors.GraphiteElevated else NexoColors.SurfaceBar)
-                        .clickable { tab = i }
+                        .background(if (selectedTab) NexoColors.GraphiteElevated else NexoColors.SurfaceBar)
+                        .clickable { tab = i + 1 }
+                        .semantics {
+                            contentDescription = "Категория эмодзи $icon"
+                            role = Role.Button
+                            selected = selectedTab
+                        }
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 )
             }
-            Spacer(Modifier.weight(1f))
+            val stickersSelected = tab == stickersTab
             Text(
                 text = "Стикеры",
-                color = if (tab == stickersTab) NexoColors.OnAccent else NexoColors.TextPrimary,
+                color = if (stickersSelected) NexoColors.OnAccent else NexoColors.TextPrimary,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
-                    .background(if (tab == stickersTab) NexoColors.Turquoise else NexoColors.GraphiteCard)
+                    .background(if (stickersSelected) NexoColors.Turquoise else NexoColors.GraphiteCard)
                     .clickable { tab = stickersTab }
+                    .semantics {
+                        contentDescription = "Стикеры"
+                        role = Role.Button
+                        selected = stickersSelected
+                    }
                     .padding(horizontal = 10.dp, vertical = 6.dp)
             )
         }
-        if (tab == stickersTab) {
-            val stickers = EMOJI_CATEGORIES.flatMap { it.second }.distinct().take(40)
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(5),
-                contentPadding = PaddingValues(8.dp),
-                modifier = Modifier.fillMaxSize()
-            ) {
-                items(stickers) { e ->
-                    Box(
-                        Modifier.aspectRatio(1f).clip(RoundedCornerShape(12.dp)).clickable { onSendSticker(e) },
-                        contentAlignment = Alignment.Center
-                    ) { Text(e, fontSize = 36.sp) }
-                }
+
+        val isStickerTab = tab == stickersTab
+        val currentList = when {
+            isStickerTab -> stickers
+            tab == 0 -> recentEmojis
+            else -> EMOJI_CATEGORIES[(tab - 1).coerceIn(0, EMOJI_CATEGORIES.lastIndex)].second
+        }
+
+        if (tab == 0 && recentEmojis.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(
+                    "Здесь появятся недавно использованные эмодзи",
+                    color = NexoColors.TextSecondary,
+                    fontSize = 12.sp
+                )
             }
         } else {
-            val list = EMOJI_CATEGORIES[tab.coerceIn(0, EMOJI_CATEGORIES.lastIndex)].second
             LazyVerticalGrid(
-                columns = GridCells.Fixed(8),
+                columns = GridCells.Fixed(if (isStickerTab) 5 else 8),
                 contentPadding = PaddingValues(6.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
-                items(list) { e ->
+                items(currentList, key = { it }) { emoji ->
                     Box(
-                        Modifier.aspectRatio(1f).clip(RoundedCornerShape(8.dp)).clickable { onPick(e) },
+                        Modifier
+                            .aspectRatio(1f)
+                            .clip(RoundedCornerShape(if (isStickerTab) 12.dp else 8.dp))
+                            .clickable {
+                                rememberEmoji(emoji)
+                                if (isStickerTab) onSendSticker(emoji) else onPick(emoji)
+                            }
+                            .semantics {
+                                contentDescription = if (isStickerTab) "Стикер $emoji" else "Эмодзи $emoji"
+                                role = Role.Button
+                            },
                         contentAlignment = Alignment.Center
-                    ) { Text(e, fontSize = 24.sp) }
+                    ) {
+                        Text(emoji, fontSize = if (isStickerTab) 36.sp else 24.sp)
+                    }
                 }
             }
         }
