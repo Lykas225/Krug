@@ -39,129 +39,70 @@ fun NexoTopBar(
     onNotificationsClick: () -> Unit,
     onProfileClick: () -> Unit
 ) {
-    Surface(
-        color = NexoColors.SurfaceBar,
-        tonalElevation = 0.dp
-    ) {
+    Surface(color = NexoColors.DeepNavy, tonalElevation = 0.dp) {
         Column {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                modifier = Modifier.fillMaxWidth().statusBarsPadding()
+                    .padding(horizontal = 18.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // NEXO Emblem
                 Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(
-                            Brush.linearGradient(
-                                listOf(NexoColors.Turquoise, NexoColors.Purple)
-                            )
-                        ),
+                    modifier = Modifier.size(46.dp).clip(RoundedCornerShape(16.dp))
+                        .background(Brush.linearGradient(listOf(NexoColors.Turquoise, NexoColors.Purple))),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = "N",
-                        color = NexoColors.OnAccent,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Black
-                    )
+                    Text("К", color = NexoColors.OnAccent, fontSize = 25.sp, fontWeight = FontWeight.Black)
                 }
-
                 Spacer(Modifier.width(12.dp))
-
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = familyName,
-                        color = NexoColors.TextPrimary,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(Modifier.height(2.dp))
+                    Text("Круг", color = NexoColors.TextPrimary, fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.4).sp)
+                    Spacer(Modifier.height(3.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(NexoColors.SuccessGreen)
-                        )
+                        Box(Modifier.size(7.dp).clip(CircleShape).background(NexoColors.SuccessGreen))
                         Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = "$onlineCount в сети • Закрытая группа",
-                            color = NexoColors.TextSecondary,
-                            fontSize = 11.sp,
-                            maxLines = 1
-                        )
+                        Text("$familyName  ·  $onlineCount в сети", color = NexoColors.TextSecondary,
+                            fontSize = 11.sp, maxLines = 1)
                     }
                 }
-
-                // Notifications button
                 Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(NexoColors.GraphiteCard)
-                        .clickable { onNotificationsClick() },
+                    modifier = Modifier.size(42.dp).clip(RoundedCornerShape(14.dp))
+                        .background(NexoColors.GraphiteCard).clickable { onNotificationsClick() },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Notifications,
-                        contentDescription = "Уведомления",
-                        tint = NexoColors.TextPrimary,
-                        modifier = Modifier.size(21.dp)
-                    )
+                    Icon(Icons.Rounded.NotificationsNone, contentDescription = "Уведомления",
+                        tint = NexoColors.TextPrimary, modifier = Modifier.size(21.dp))
                     if (unreadNotifications > 0) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(top = 6.dp, end = 7.dp)
-                                .size(9.dp)
-                                .clip(CircleShape)
-                                .background(NexoColors.Turquoise)
-                        )
+                        Box(Modifier.align(Alignment.TopEnd).padding(top = 7.dp, end = 7.dp)
+                            .size(8.dp).clip(CircleShape).background(NexoColors.DangerRed))
                     }
                 }
-
                 Spacer(Modifier.width(10.dp))
-
-                // User Avatar -> Profile & Settings
                 NexoAvatar(
                     initials = userDisplayName.trim().take(2).uppercase().ifEmpty { "?" },
-                    accentColor = NexoColors.Turquoise,
-                    size = 42.dp,
+                    accentColor = NexoColors.Turquoise, size = 42.dp,
                     modifier = Modifier.clickable { onProfileClick() }
                 )
             }
-            HorizontalDivider(color = NexoColors.CardBorder.copy(alpha = 0.55f), thickness = 1.dp)
+            HorizontalDivider(color = NexoColors.CardBorder.copy(alpha = 0.35f), thickness = 1.dp)
         }
     }
 }
 
 @Composable
-fun NexoBottomBar(
-    currentTab: NexoTab,
-    onTabSelected: (NexoTab) -> Unit
-) {
-    Surface(
-        color = NexoColors.SurfaceBar,
-        tonalElevation = 0.dp
-    ) {
+fun NexoBottomBar(currentTab: NexoTab, onTabSelected: (NexoTab) -> Unit) {
+    Surface(color = NexoColors.SurfaceBar, tonalElevation = 8.dp) {
         Column {
-            HorizontalDivider(color = NexoColors.CardBorder.copy(alpha = 0.55f), thickness = 1.dp)
+            HorizontalDivider(color = NexoColors.CardBorder.copy(alpha = 0.45f), thickness = 1.dp)
             NavigationBar(
                 containerColor = NexoColors.SurfaceBar,
                 tonalElevation = 0.dp,
-                modifier = Modifier
-                    .navigationBarsPadding()
-                    .height(84.dp)
+                modifier = Modifier.navigationBarsPadding().height(76.dp)
             ) {
                 val items: List<Pair<NexoTab, ImageVector>> = listOf(
-                    NexoTab.CHATS to Icons.Rounded.ChatBubble,
+                    NexoTab.CHATS to Icons.Rounded.ChatBubbleOutline,
                     NexoTab.FAMILY to Icons.Rounded.Groups,
-                    NexoTab.EVENTS to Icons.Rounded.Event,
+                    NexoTab.EVENTS to Icons.Rounded.CalendarMonth,
                     NexoTab.GALLERY to Icons.Rounded.PhotoLibrary,
                     NexoTab.AI to Icons.Rounded.AutoAwesome
                 )
@@ -170,38 +111,19 @@ fun NexoBottomBar(
                     val activeColor = if (tab == NexoTab.AI) NexoColors.Purple else NexoColors.Turquoise
                     val indicatorColor = if (tab == NexoTab.AI) NexoColors.PurpleDim else NexoColors.TurquoiseDim
                     NavigationBarItem(
-                        selected = selected,
-                        onClick = { onTabSelected(tab) },
-                        icon = {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = tab.title,
-                                modifier = Modifier.size(23.dp)
-                            )
-                        },
+                        selected = selected, onClick = { onTabSelected(tab) },
+                        icon = { Icon(icon, contentDescription = tab.title,
+                            modifier = Modifier.size(if (selected) 24.dp else 22.dp)) },
                         label = {
-                            val barDensity = androidx.compose.ui.platform.LocalDensity.current
-                            androidx.compose.runtime.CompositionLocalProvider(
-                                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(
-                                    barDensity.density,
-                                    minOf(barDensity.fontScale, 1.0f)
-                                )
-                            ) {
-                            Text(
-                                text = tab.title,
-                                fontSize = 10.sp,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                            }
+                            Text(tab.title, fontSize = 10.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1, softWrap = false)
                         },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = activeColor,
-                            selectedTextColor = activeColor,
+                            selectedIconColor = activeColor, selectedTextColor = activeColor,
                             indicatorColor = indicatorColor,
-                            unselectedIconColor = NexoColors.TextSecondary,
-                            unselectedTextColor = NexoColors.TextSecondary
+                            unselectedIconColor = NexoColors.TextSecondary.copy(alpha = 0.78f),
+                            unselectedTextColor = NexoColors.TextSecondary.copy(alpha = 0.78f)
                         )
                     )
                 }
