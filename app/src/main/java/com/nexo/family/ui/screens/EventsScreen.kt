@@ -220,7 +220,14 @@ fun EventsScreen(
                     }
                 }
                 if (events.isNotEmpty() && visibleEvents.isEmpty()) {
-                    item { Text("По вашему запросу ничего не найдено", color = NexoColors.TextSecondary, fontSize = 13.sp) }
+                    item {
+                        Column {
+                            Text("По вашему запросу ничего не найдено", color = NexoColors.TextSecondary, fontSize = 13.sp)
+                            TextButton(onClick = { eventSearch = "" }) {
+                                Text("Сбросить поиск", color = NexoColors.Turquoise)
+                            }
+                        }
+                    }
                 }
                 items(visibleEvents, key = { it.id }) { event ->
                     NexoCard {
@@ -331,7 +338,17 @@ fun EventsScreen(
                     }
                 }
                 if (shoppingList.isNotEmpty() && visibleShoppingList.isEmpty()) {
-                    item { Text("В этой категории пока нет покупок", color = NexoColors.TextSecondary, fontSize = 13.sp) }
+                    item {
+                        Column {
+                            Text("В этой категории пока нет покупок", color = NexoColors.TextSecondary, fontSize = 13.sp)
+                            TextButton(onClick = {
+                                shoppingSearch = ""
+                                shoppingFilter = "Все"
+                            }) {
+                                Text("Сбросить поиск и фильтр", color = NexoColors.Turquoise)
+                            }
+                        }
+                    }
                 }
                 items(visibleShoppingList, key = { it.id }) { item ->
                     NexoCard(onClick = { onToggleShopping(item.id) }) {
@@ -441,7 +458,17 @@ fun EventsScreen(
                     }
                 }
                 if (tasks.isNotEmpty() && visibleTasks.isEmpty()) {
-                    item { Text("В этой категории пока нет задач", color = NexoColors.TextSecondary, fontSize = 13.sp) }
+                    item {
+                        Column {
+                            Text("В этой категории пока нет задач", color = NexoColors.TextSecondary, fontSize = 13.sp)
+                            TextButton(onClick = {
+                                taskSearch = ""
+                                taskFilter = "Все"
+                            }) {
+                                Text("Сбросить поиск и фильтр", color = NexoColors.Turquoise)
+                            }
+                        }
+                    }
                 }
                 items(visibleTasks, key = { it.id }) { task ->
                     NexoCard(onClick = { onToggleTask(task.id) }) {
