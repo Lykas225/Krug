@@ -847,15 +847,21 @@ fun ChatDetailScreen(
                 )
             },
             text = {
-                val pinnedMessages = messages.filter { it.isPinned }.asReversed()
-                Column(
+                LazyColumn(
                     modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
+                    contentPadding = PaddingValues(vertical = 2.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    if (pinnedMessages.isEmpty()) {
-                        Text("Закреплённых сообщений нет", color = NexoColors.TextSecondary)
+                    if (pinnedItems.isEmpty()) {
+                        item(key = "empty_pinned") {
+                            Text(
+                                "Закреплённых сообщений нет",
+                                color = NexoColors.TextSecondary,
+                                modifier = Modifier.padding(vertical = 8.dp)
+                            )
+                        }
                     }
-                    pinnedMessages.forEach { pinned ->
+                    itemsIndexed(pinnedItems, key = { _, message -> "pinned_${message.id}" }) { _, pinned ->
                         Row(
                             modifier = Modifier.fillMaxWidth()
                                 .clip(RoundedCornerShape(14.dp))
@@ -873,21 +879,36 @@ fun ChatDetailScreen(
                                 .padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Rounded.PushPin, contentDescription = null,
-                                tint = NexoColors.Turquoise, modifier = Modifier.size(18.dp))
+                            Icon(
+                                Icons.Rounded.PushPin,
+                                contentDescription = null,
+                                tint = NexoColors.Turquoise,
+                                modifier = Modifier.size(18.dp)
+                            )
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(if (pinned.isMine) "Вы" else chat.title,
-                                    color = NexoColors.Turquoise, fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold, maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis)
-                                Text(replySnippet(pinned), color = NexoColors.TextPrimary,
-                                    fontSize = 14.sp, maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    if (pinned.isMine) "Вы" else pinned.senderName,
+                                    color = NexoColors.Turquoise,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    replySnippet(pinned),
+                                    color = NexoColors.TextPrimary,
+                                    fontSize = 14.sp,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                             IconButton(onClick = { onTogglePin(pinned.id) }) {
-                                Icon(Icons.Rounded.PushPin, contentDescription = "Открепить",
-                                    tint = NexoColors.TextSecondary)
+                                Icon(
+                                    Icons.Rounded.PushPin,
+                                    contentDescription = "Открепить",
+                                    tint = NexoColors.TextSecondary
+                                )
                             }
                         }
                     }
