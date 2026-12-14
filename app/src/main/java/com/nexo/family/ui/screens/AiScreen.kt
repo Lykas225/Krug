@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.sp
 import com.nexo.family.model.AiChatItem
 import com.nexo.family.model.AiTool
 import com.nexo.family.ui.components.NexoCard
+import com.nexo.family.ui.components.NexoEmptyState
 import com.nexo.family.ui.components.SectionLabel
 import com.nexo.family.ui.theme.NexoColors
 
@@ -42,6 +43,14 @@ fun AiScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            item {
+                Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                    Text("Семейный помощник", color = NexoColors.TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp))
+                    Text("Идеи, планы и полезные ответы для вашей семьи", color = NexoColors.TextSecondary, fontSize = 13.sp)
+                }
+            }
+
             item {
                 NexoCard(
                     borderColor = NexoColors.Purple.copy(alpha = 0.5f),
@@ -100,6 +109,15 @@ fun AiScreen(
             }
 
             item { SectionLabel("Диалог с помощником") }
+            if (messages.isEmpty() && !isThinking) {
+                item {
+                    NexoEmptyState(
+                        icon = Icons.Rounded.AutoAwesome,
+                        title = "Начните диалог",
+                        subtitle = "Выберите быстрый сценарий или задайте свой вопрос"
+                    )
+                }
+            }
             if (isThinking) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
