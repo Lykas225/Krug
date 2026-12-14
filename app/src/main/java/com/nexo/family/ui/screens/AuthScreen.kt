@@ -60,20 +60,43 @@ fun AuthScreen(
         Spacer(Modifier.height(8.dp))
 
         // Brand Header
-        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            Box(
+        NexoCard(borderColor = NexoColors.Turquoise.copy(alpha = 0.28f)) {
+            Column(
                 modifier = Modifier
-                    .size(54.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(Brush.linearGradient(listOf(NexoColors.Turquoise, NexoColors.Purple))),
-                contentAlignment = Alignment.Center
+                    .fillMaxWidth()
+                    .background(
+                        Brush.linearGradient(
+                            listOf(
+                                NexoColors.Turquoise.copy(alpha = 0.10f),
+                                NexoColors.Purple.copy(alpha = 0.08f)
+                            )
+                        )
+                    )
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Icon(Icons.Rounded.Groups, contentDescription = "Круг", tint = NexoColors.OnAccent, modifier = Modifier.size(30.dp))
-            }
-            Spacer(Modifier.width(14.dp))
-            Column {
-                Text("Круг", color = NexoColors.TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Text("Связь семьи. Общие моменты. Личное пространство.", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(Brush.linearGradient(listOf(NexoColors.Turquoise, NexoColors.Purple))),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Rounded.Groups, contentDescription = "Круг", tint = NexoColors.OnAccent, modifier = Modifier.size(30.dp))
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column {
+                        Text("КРУГ", color = NexoColors.Turquoise, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                        Text("Ваша семья ближе", color = NexoColors.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Text(
+                    "Общайтесь, делитесь моментами и планируйте вместе — в одном защищённом пространстве.",
+                    color = NexoColors.TextSecondary,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp
+                )
             }
         }
 
