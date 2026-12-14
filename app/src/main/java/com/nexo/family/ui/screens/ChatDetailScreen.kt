@@ -159,8 +159,16 @@ fun ChatDetailScreen(
     var searchIndex by remember { mutableStateOf(0) }
     val translations = remember { mutableStateMapOf<String, String>() }
     val matches = remember(messages, searchQuery) {
-        if (searchQuery.trim().length < 2) emptyList()
-        else messages.filter { it.kind == MessageKind.TEXT && it.text.contains(searchQuery.trim(), ignoreCase = true) }.map { it.id }
+        val query = searchQuery.trim()
+        if (query.length < 2) {
+            emptyList()
+        } else {
+            messages.filter { message ->
+                message.text.contains(query, ignoreCase = true) ||
+                    message.senderName.contains(query, ignoreCase = true) ||
+                    (message.mediaName?.contains(query, ignoreCase = true) == true)
+            }.map { it.id }
+        }
     }
     val goToMatch: (Int) -> Unit = { i ->
         val id = matches.getOrNull(i)
@@ -270,7 +278,7 @@ fun ChatDetailScreen(
                             onValueChange = { searchQuery = it },
                             modifier = Modifier.weight(1f),
                             singleLine = true,
-                            placeholder = { Text("Поиск по переписке", color = NexoColors.TextSecondary) },
+                            placeholder = { Text("Текст, имя или название файла", color = NexoColors.TextSecondary) },
                             shape = RoundedCornerShape(24.dp),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedContainerColor = NexoColors.GraphiteCard,
