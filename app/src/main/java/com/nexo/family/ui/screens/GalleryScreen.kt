@@ -81,8 +81,8 @@ fun GalleryScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Семейная галерея", color = NexoColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Text("Общие фотоальбомы в облаке", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                    Text("Семейная галерея", color = NexoColors.TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                    Text("Общие фотоальбомы и семейные воспоминания", color = NexoColors.TextSecondary, fontSize = 13.sp)
                 }
                 IconButton(onClick = onRefresh) {
                     Icon(Icons.Rounded.Refresh, contentDescription = "Обновить", tint = NexoColors.Turquoise)
@@ -105,11 +105,14 @@ fun GalleryScreen(
 
         if (isUploading) {
             item {
-                LinearProgressIndicator(
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Загружаем фотографию…", color = NexoColors.Turquoise, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    LinearProgressIndicator(
                     modifier = Modifier.fillMaxWidth(),
                     color = NexoColors.Turquoise,
                     trackColor = NexoColors.GraphiteCard
-                )
+                    )
+                }
             }
         }
 

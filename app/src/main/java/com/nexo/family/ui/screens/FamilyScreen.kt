@@ -76,6 +76,22 @@ fun FamilyScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
         item {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = "Семья",
+                    color = NexoColors.TextPrimary,
+                    fontSize = 25.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "Участники, роли и приглашения в вашу группу",
+                    color = NexoColors.TextSecondary,
+                    fontSize = 13.sp
+                )
+            }
+        }
+        item {
             NexoCard(borderColor = NexoColors.Turquoise.copy(alpha = 0.4f)) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
