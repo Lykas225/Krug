@@ -58,6 +58,8 @@ fun FamilyScreen(
     val clipboard = LocalClipboardManager.current
     var copiedNotice by remember { mutableStateOf(false) }
     var memberPendingRemoval by remember { mutableStateOf<FamilyMember?>(null) }
+    var memberPendingRoleChange by remember { mutableStateOf<FamilyMember?>(null) }
+    var invitePendingRevocation by remember { mutableStateOf<FamilyInvite?>(null) }
     var isRefreshing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var memberSearch by remember { mutableStateOf("") }
@@ -348,7 +350,7 @@ fun FamilyScreen(
                                         },
                                         onClick = {
                                             menuExpanded = false
-                                            onToggleAdminRole(member)
+                                            memberPendingRoleChange = member
                                         }
                                     )
                                 }
@@ -562,7 +564,7 @@ fun FamilyScreen(
                                         )
                                     }
                                     if (inv.isActive) {
-                                        TextButton(onClick = { onRevokeInvite(inv.id) }) {
+                                        TextButton(onClick = { invitePendingRevocation = inv }) {
                                             Text(
                                                 "Отозвать",
                                                 color = NexoColors.DangerRed,
@@ -584,6 +586,72 @@ fun FamilyScreen(
                     onCloseInviteDialog()
                 }) {
                     Text("Закрыть", color = NexoColors.Turquoise, fontWeight = FontWeight.Bold)
+                }
+            }
+        )
+    }
+
+    memberPendingRoleChange?.let { member ->
+        val promote = member.role == MemberRole.MEMBER
+        AlertDialog(
+            onDismissRequest = { memberPendingRoleChange = null },
+            containerColor = NexoColors.GraphiteCard,
+            shape = RoundedCornerShape(22.dp),
+            title = {
+                Text(
+                    if (promote) "Назначить администратором?" else "Снять права администратора?",
+                    color = NexoColors.TextPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    if (promote) "Участник «${member.name}» получит права администратора семьи. Продолжить?"
+                    else "Участник «${member.name}» потеряет права администратора. Продолжить?",
+                    color = NexoColors.TextSecondary
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    memberPendingRoleChange = null
+                    onToggleAdminRole(member)
+                }) {
+                    Text("Подтвердить", color = NexoColors.Turquoise, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { memberPendingRoleChange = null }) {
+                    Text("Отмена", color = NexoColors.TextSecondary)
+                }
+            }
+        )
+    }
+
+    invitePendingRevocation?.let { invite ->
+        AlertDialog(
+            onDismissRequest = { invitePendingRevocation = null },
+            containerColor = NexoColors.GraphiteCard,
+            shape = RoundedCornerShape(22.dp),
+            title = {
+                Text("Отозвать приглашение?", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold)
+            },
+            text = {
+                Text(
+                    "Код будет деактивирован. Использований: ${invite.uses} из ${invite.maxUses}. Это действие нельзя отменить.",
+                    color = NexoColors.TextSecondary
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    invitePendingRevocation = null
+                    onRevokeInvite(invite.id)
+                }) {
+                    Text("Отозвать", color = NexoColors.DangerRed, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { invitePendingRevocation = null }) {
+                    Text("Отмена", color = NexoColors.Turquoise)
                 }
             }
         )
