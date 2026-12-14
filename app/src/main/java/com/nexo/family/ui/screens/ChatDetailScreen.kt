@@ -23,6 +23,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -134,6 +136,18 @@ fun ChatDetailScreen(
     val selectionMode = selectedIds.isNotEmpty()
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
+    val pinnedMsgs = messages.filter { it.isPinned }
+    val jumpToMessage: (String) -> Unit = { id ->
+        val idx = messages.indexOfFirst { it.id == id }
+        if (idx >= 0) {
+            scope.launch {
+                listState.animateScrollToItem(idx)
+                highlightId = id
+                delay(1100)
+                highlightId = null
+            }
+        }
+    }
     BackHandler(enabled = selectionMode) { selectedIds = emptySet() }
     BackHandler(enabled = replyTo != null && !selectionMode) { replyTo = null }
 
@@ -413,19 +427,6 @@ fun ChatDetailScreen(
         }
         val showDown by remember { derivedStateOf { listState.canScrollForward } }
 
-        val jumpToMessage: (String) -> Unit = { id ->
-            val idx = messages.indexOfFirst { it.id == id }
-            if (idx >= 0) {
-                scope.launch {
-                    listState.animateScrollToItem(idx)
-                    highlightId = id
-                    delay(1100)
-                    highlightId = null
-                }
-            }
-        }
-
-        val pinnedMsgs = messages.filter { it.isPinned }
         if (pinnedMsgs.isNotEmpty()) {
             PinnedBanner(
                 count = pinnedMsgs.size,
@@ -849,7 +850,7 @@ fun ChatDetailScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 420.dp)
-                        .verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                        .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     if (pinnedMsgs.isEmpty()) {
