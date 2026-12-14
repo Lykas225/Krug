@@ -20,8 +20,8 @@ android {
         applicationId = "com.nexo.family"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1000024
-        versionName = "1.0.24"
+        versionCode = 1000025
+        versionName = "1.0.25"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
