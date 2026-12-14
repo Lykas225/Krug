@@ -57,6 +57,7 @@ fun ChatInfoDialog(
     muted: Boolean,
     onMutedChange: (Boolean) -> Unit,
     onJump: (String) -> Unit,
+    onTogglePin: (String) -> Unit,
     onOpenFile: (ChatMessage) -> Unit,
     onCall: () -> Unit,
     onVideo: () -> Unit,
@@ -292,18 +293,36 @@ fun ChatInfoDialog(
                                 }
                             }
                         }
-                        else -> if (pins.isEmpty()) EmptyTab("Закреплённых сообщений нет") else LazyColumn(contentPadding = PaddingValues(12.dp)) {
+                        else -> if (pins.isEmpty()) EmptyTab("Закреплённых сообщений нет") else LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(pins, key = { it.id }) { m ->
                                 Row(
-                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                                        .clickable { onDismiss(); onJump(m.id) }.padding(vertical = 10.dp, horizontal = 6.dp),
+                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                        .background(NexoColors.GraphiteCard)
+                                        .clickable { onDismiss(); onJump(m.id) }
+                                        .padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Icon(Icons.Rounded.PushPin, null, tint = NexoColors.Turquoise)
-                                    Spacer(Modifier.width(12.dp))
+                                    Spacer(Modifier.width(10.dp))
                                     Column(Modifier.weight(1f)) {
                                         Text(m.senderName, color = NexoColors.Turquoise, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                        Text(replySnippet(m), color = NexoColors.TextPrimary, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        Text(
+                                            when (m.kind) {
+                                                MessageKind.TEXT -> replySnippet(m)
+                                                MessageKind.PHOTO -> "📷 Фото"
+                                                MessageKind.VOICE -> "🎤 Голосовое сообщение"
+                                                MessageKind.FILE -> "📎 " + (m.mediaName ?: "Файл")
+                                            },
+                                            color = NexoColors.TextPrimary, fontSize = 14.sp,
+                                            maxLines = 2, overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            listOf(m.dateLabel, m.time).filter { it.isNotBlank() }.joinToString(" • "),
+                                            color = NexoColors.TextSecondary, fontSize = 11.sp
+                                        )
+                                    }
+                                    IconButton(onClick = { onTogglePin(m.id) }) {
+                                        Icon(Icons.Rounded.Close, contentDescription = "Открепить", tint = NexoColors.TextSecondary)
                                     }
                                 }
                             }
