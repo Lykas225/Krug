@@ -364,6 +364,7 @@ fun NexoFamilyApp(activity: MainActivity, vm: NexoViewModel = viewModel()) {
                             topBar = {
                                 NexoTopBar(
                                     familyName = state.familyName,
+                                    userDisplayName = state.currentUserDisplayName,
                                     onlineCount = state.onlineCount,
                                     unreadNotifications = state.unreadNotificationsCount,
                                     onNotificationsClick = {
