@@ -22,6 +22,11 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -288,6 +293,14 @@ fun GalleryScreen(
                                             .fillMaxWidth()
                                             .height(150.dp)
                                             .clickable { selectedPhoto = photo }
+                                            .semantics {
+                                                contentDescription = photo.caption.ifBlank { photo.albumName }
+                                                role = Role.Button
+                                                onClick(label = "Открыть фото") {
+                                                    selectedPhoto = photo
+                                                    true
+                                                }
+                                            }
                                     )
                                 } else {
                                     Box(
