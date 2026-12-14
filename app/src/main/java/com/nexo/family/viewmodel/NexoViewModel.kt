@@ -865,7 +865,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         }
         val config = storage.getServerConfig()
         val session = storage.getSession() ?: return
-        val oldTitle = _uiState.value.chats.firstOrNull { it.id == chatId }?.title ?: return
+        if (_uiState.value.chats.none { it.id == chatId && it.isFamilyChat }) return
         viewModelScope.launch {
             when (val result = client.renameFamilyChat(config, session.accessToken, chatId, title)) {
                 is ApiResult.Success -> {
