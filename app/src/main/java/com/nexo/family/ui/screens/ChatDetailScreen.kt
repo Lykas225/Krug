@@ -1046,10 +1046,14 @@ private fun MessageBubbleItem(
             ) {
                 if (showSender && isFirstInGroup) {
                     Text(
-                        text = msg.senderName,
+                        text = msg.senderName.trim(),
+                        modifier = Modifier.fillMaxWidth(),
                         color = NexoColors.Turquoise,
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Spacer(Modifier.height(2.dp))
                 }
