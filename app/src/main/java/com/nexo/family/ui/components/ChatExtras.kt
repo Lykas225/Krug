@@ -3,6 +3,7 @@ package com.nexo.family.ui.components
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -158,7 +159,7 @@ fun NexoMediaPanel(
                         MediaTab.PHOTOS -> {
                             if (photos.isEmpty()) MediaEmpty(if (query.isBlank()) "Фото пока нет" else "Фото не найдены", Icons.Rounded.Photo)
                             else LazyVerticalGrid(
-                                columns = GridCells.Fixed(3),
+                                columns = GridCells.Adaptive(minSize = 108.dp),
                                 contentPadding = PaddingValues(6.dp),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -171,8 +172,9 @@ fun NexoMediaPanel(
                                     Column {
                                         Box(
                                             Modifier.fillMaxWidth().aspectRatio(1f)
-                                                .clip(RoundedCornerShape(9.dp))
+                                                .clip(RoundedCornerShape(13.dp))
                                                 .background(NexoColors.GraphiteCard)
+                                                .border(1.dp, NexoColors.CardBorder, RoundedCornerShape(13.dp))
                                                 .clickable { onOpenFile(message) },
                                             contentAlignment = Alignment.Center
                                         ) {
@@ -184,7 +186,11 @@ fun NexoMediaPanel(
                                                     modifier = Modifier.fillMaxSize()
                                                 )
                                             } else {
-                                                Icon(Icons.Rounded.Image, contentDescription = null, tint = NexoColors.TextSecondary)
+                                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                                    Icon(Icons.Rounded.Image, contentDescription = null, tint = NexoColors.Turquoise, modifier = Modifier.size(26.dp))
+                                                    Spacer(Modifier.height(4.dp))
+                                                    Text("Предпросмотр недоступен", color = NexoColors.TextSecondary, fontSize = 9.sp, maxLines = 1)
+                                                }
                                             }
                                         }
                                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -216,12 +222,17 @@ fun NexoMediaPanel(
                                     Column {
                                         Box(
                                             Modifier.fillMaxWidth().aspectRatio(1f)
-                                                .clip(RoundedCornerShape(9.dp))
+                                                .clip(RoundedCornerShape(13.dp))
                                                 .background(NexoColors.GraphiteCard)
+                                                .border(1.dp, NexoColors.CardBorder, RoundedCornerShape(13.dp))
                                                 .clickable { onOpenFile(message) },
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Icon(Icons.Rounded.PlayCircle, contentDescription = "Открыть видео", tint = NexoColors.Turquoise, modifier = Modifier.size(40.dp))
+                                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                                Icon(Icons.Rounded.PlayCircle, contentDescription = "Открыть видео", tint = NexoColors.Turquoise, modifier = Modifier.size(42.dp))
+                                                Spacer(Modifier.height(3.dp))
+                                                Text("ВИДЕО", color = NexoColors.TextSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                            }
                                         }
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Text(message.mediaName ?: "Видео", color = NexoColors.TextSecondary, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
@@ -239,8 +250,9 @@ fun NexoMediaPanel(
                                 items(docs, key = { it.id }) { message ->
                                     Row(
                                         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                                            .background(NexoColors.GraphiteCard.copy(alpha = 0.45f))
-                                            .clickable { onOpenFile(message) }.padding(10.dp),
+                                            .background(NexoColors.GraphiteCard.copy(alpha = 0.62f))
+                                            .border(1.dp, NexoColors.CardBorder, RoundedCornerShape(12.dp))
+                                            .clickable { onOpenFile(message) }.padding(12.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(NexoColors.GraphiteCard), contentAlignment = Alignment.Center) {
