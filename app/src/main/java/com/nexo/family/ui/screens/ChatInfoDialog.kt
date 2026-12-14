@@ -28,6 +28,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -66,6 +67,8 @@ fun ChatInfoDialog(
     onChatAvatar: (android.net.Uri) -> Unit,
     wallpaper: String?,
     onWallpaper: (String?) -> Unit,
+    bubbleColorHex: String?,
+    onBubbleColor: (String?) -> Unit,
     onWallpaperPhoto: (android.net.Uri) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -185,6 +188,27 @@ fun ChatInfoDialog(
                                     .padding(horizontal = 10.dp, vertical = 12.dp)
                             )
                         }
+                    }
+                }
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+                    Text("Цвет моих сообщений", color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        BUBBLE_COLOR_PRESETS.forEach { hex ->
+                            val selected = bubbleColorHex == hex
+                            Box(
+                                Modifier.size(32.dp).clip(CircleShape)
+                                    .background(Color(android.graphics.Color.parseColor(hex)))
+                                    .border(if (selected) 3.dp else 1.dp, if (selected) NexoColors.Turquoise else NexoColors.CardBorder, CircleShape)
+                                    .clickable { onBubbleColor(hex) }
+                            )
+                        }
+                        Text(
+                            "Сброс",
+                            color = NexoColors.Turquoise,
+                            fontSize = 12.sp,
+                            modifier = Modifier.clickable { onBubbleColor(null) }.padding(6.dp)
+                        )
                     }
                 }
                 ScrollableTabRow(
