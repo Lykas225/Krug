@@ -55,6 +55,7 @@ fun FamilyScreen(
     val progress = (members.size.toFloat() / memberLimit.coerceAtLeast(1)).coerceIn(0f, 1f)
     val clipboard = LocalClipboardManager.current
     var copiedNotice by remember { mutableStateOf(false) }
+    var memberPendingRemoval by remember { mutableStateOf<FamilyMember?>(null) }
     var isRefreshing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
@@ -255,7 +256,7 @@ fun FamilyScreen(
                                     text = { Text("Удалить из семьи", color = NexoColors.DangerRed) },
                                     onClick = {
                                         menuExpanded = false
-                                        onRemoveMember(member)
+                                        memberPendingRemoval = member
                                     }
                                 )
                             }
@@ -389,6 +390,39 @@ fun FamilyScreen(
             }
         )
     }
+
+    memberPendingRemoval?.let { member ->
+        AlertDialog(
+            onDismissRequest = { memberPendingRemoval = null },
+            containerColor = NexoColors.GraphiteCard,
+            shape = RoundedCornerShape(22.dp),
+            title = {
+                Text("Удалить участника?", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold)
+            },
+            text = {
+                Text(
+                    "Участник «${member.name}» потеряет доступ к семейной группе и её общему чату. Это действие нельзя отменить автоматически.",
+                    color = NexoColors.TextSecondary
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        memberPendingRemoval = null
+                        onRemoveMember(member)
+                    }
+                ) {
+                    Text("Удалить", color = NexoColors.DangerRed, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { memberPendingRemoval = null }) {
+                    Text("Отмена", color = NexoColors.Turquoise)
+                }
+            }
+        )
+    }
+
 }
 
 @Composable
