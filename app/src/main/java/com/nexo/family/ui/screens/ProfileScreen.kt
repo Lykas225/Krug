@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nexo.family.BuildConfig
 import com.nexo.family.model.MemberRole
 import com.nexo.family.ui.components.NexoAvatar
 import com.nexo.family.ui.components.NexoCard
@@ -93,7 +94,7 @@ fun ProfileScreen(
                             Text(displayName, color = NexoColors.TextPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(2.dp))
                             Text(email.ifEmpty { "Аккаунт Supabase" }, color = NexoColors.Turquoise, fontSize = 13.sp)
-                            Text("Роль: ${role.label} • Версия 1.0.0 (Релиз)", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                            Text("Роль: ${role.label} • Версия ${BuildConfig.VERSION_NAME}", color = NexoColors.TextSecondary, fontSize = 12.sp)
                         }
                     }
                 }
@@ -154,7 +155,7 @@ fun ProfileScreen(
                         SettingActionRow(
                             icon = Icons.Rounded.SystemUpdate,
                             title = "Проверить обновления",
-                            subtitle = "Текущая сборка v1.0.0",
+                            subtitle = "Текущая сборка v${BuildConfig.VERSION_NAME}",
                             onClick = onCheckUpdate
                         )
                         HorizontalDivider(color = NexoColors.CardBorder.copy(alpha = 0.5f), modifier = Modifier.padding(horizontal = 16.dp))
