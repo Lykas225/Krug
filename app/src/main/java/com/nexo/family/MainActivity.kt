@@ -331,6 +331,7 @@ fun NexoFamilyApp(activity: MainActivity, vm: NexoViewModel = viewModel()) {
                             onOpenFile = { msg -> vm.openFileAttachment(msg) },
                             onEditMessage = { id, newTxt -> vm.editMessage(activeChat.id, id, newTxt) },
                             onDeleteMessage = { id -> vm.deleteMessage(activeChat.id, id) },
+                            onRetryMessage = { id -> vm.retryMessage(activeChat.id, id) },
                             onCallClick = { vm.startCall(activeChat.id, activeChat.title, isVideo = false) },
                             onVideoCallClick = { vm.startCall(activeChat.id, activeChat.title, isVideo = true) },
                             chats = state.chats,
