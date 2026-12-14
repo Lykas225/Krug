@@ -860,7 +860,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Загрузить аватар общего чата. Право изменения подтверждается серверной RPC-функцией. */
     fun setFamilyChatAvatar(chatId: String, uri: Uri) {
-        val chat = _uiState.value.chats.firstOrNull { it.id == chatId && it.isFamilyChat } ?: return
+        if (_uiState.value.chats.none { it.id == chatId && it.isFamilyChat }) return
         val config = storage.getServerConfig()
         val session = storage.getSession() ?: return
         val resolver = getApplication<Application>().contentResolver
@@ -870,7 +870,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                 val bytes = withContext(kotlinx.coroutines.Dispatchers.IO) {
                     resolver.openInputStream(uri)?.use { it.readBytes() }
                 }
-                if (bytes.isNullOrEmpty() || bytes.size > 5 * 1024 * 1024) {
+                if (bytes == null || bytes.isEmpty() || bytes.size > 5 * 1024 * 1024) {
                     showInfoDialog("Аватар чата", "Не удалось прочитать изображение или файл превышает 5 МБ.")
                     return@launch
                 }
