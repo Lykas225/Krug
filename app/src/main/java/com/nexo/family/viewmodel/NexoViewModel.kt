@@ -604,8 +604,8 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private suspend fun loadMessagesOnce(config: ServerConfig, session: StoredSession, chatId: String) {
-        when (val res = client.listChatMessages(config, session.accessToken, chatId)) {
+    private suspend fun loadMessagesOnce(config: ServerConfig, session: StoredSession, chatId: String, before: ChatMessage? = null) {
+        when (val res = client.listChatMessages(config, session.accessToken, chatId, before?.createdAtIso, before?.id)) {
             is ApiResult.Success -> {
                 val uiMsgs = res.data.map { m ->
                     val kind = when (m.messageType) {
@@ -660,6 +660,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                         mediaMime = mediaMime,
                         isEdited = !m.editedAt.isNullOrBlank(),
                         dateLabel = com.nexo.family.data.TimeFormat.dateLabel(m.createdAt),
+                        createdAtIso = m.createdAt,
                         replyToId = replyRef?.id?.ifEmpty { null },
                         replyName = replyRef?.name,
                         replyText = replyRef?.text
@@ -680,20 +681,43 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                     msg.copy(reactions = groups, isPinned = msg.id in pinnedIds)
                 }
                 _uiState.update { state ->
-                    val updatedMap = state.messagesByChat.toMutableMap().apply {
-                        put(chatId, mergedMsgs)
-                    }
-                    val pendingLocal = state.messagesByChat[chatId].orEmpty().filter { it.id.startsWith("temp_") && it.deliveryStatus != com.nexo.family.model.MessageDeliveryStatus.SENT }
-                    updatedMap[chatId] = mergedMsgs + pendingLocal
-                    state.copy(messagesByChat = updatedMap)
+                    val updatedMap = state.messagesByChat.toMutableMap()
+                    val existing = state.messagesByChat[chatId].orEmpty()
+                    val combined = if (before == null) mergedMsgs else mergedMsgs + existing
+                    val uniqueMessages = combined.distinctBy { it.id }.sortedWith(
+                        compareBy<ChatMessage> { it.createdAtIso.orEmpty() }.thenBy { it.id }
+                    )
+                    val pendingLocal = existing.filter { it.id.startsWith("temp_") && it.deliveryStatus != com.nexo.family.model.MessageDeliveryStatus.SENT }
+                    updatedMap[chatId] = (uniqueMessages + pendingLocal).distinctBy { it.id }
+                    state.copy(
+                        messagesByChat = updatedMap,
+                        hasOlderMessagesByChat = state.hasOlderMessagesByChat.toMutableMap().apply { put(chatId, res.data.size == 100) },
+                        loadingOlderChatIds = state.loadingOlderChatIds - chatId
+                    )
                 }
                 // Pre-download photos that aren't cached yet
                 uiMsgs.filter { it.kind == MessageKind.PHOTO && !it.mediaPath.isNullOrBlank() }.forEach { msg ->
                     ensureMediaLoaded(msg.mediaPath!!)
                 }
             }
-            is ApiResult.Error -> Unit
+            is ApiResult.Error -> {
+                if (before != null) {
+                    _uiState.update { it.copy(loadingOlderChatIds = it.loadingOlderChatIds - chatId) }
+                    showInfoDialog("История сообщений", res.message)
+                }
+            }
         }
+    }
+
+    fun loadOlderMessages(chatId: String) {
+        val state = _uiState.value
+        if (chatId in state.loadingOlderChatIds || state.hasOlderMessagesByChat[chatId] == false) return
+        val oldest = state.messagesByChat[chatId].orEmpty().firstOrNull { !it.id.startsWith("temp_") } ?: return
+        if (oldest.createdAtIso.isNullOrBlank()) return
+        val config = storage.getServerConfig()
+        val session = storage.getSession() ?: return
+        _uiState.update { it.copy(loadingOlderChatIds = it.loadingOlderChatIds + chatId) }
+        viewModelScope.launch { loadMessagesOnce(config, session, chatId, oldest) }
     }
 
     fun ensureMediaLoaded(path: String) {

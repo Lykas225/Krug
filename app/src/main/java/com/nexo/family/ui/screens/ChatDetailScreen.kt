@@ -101,6 +101,9 @@ fun ChatDetailScreen(
     onEditMessage: (messageId: String, newText: String) -> Unit = { _, _ -> },
     onDeleteMessage: (messageId: String) -> Unit = {},
     onRetryMessage: (messageId: String) -> Unit = {},
+    hasOlderMessages: Boolean = false,
+    isLoadingOlderMessages: Boolean = false,
+    onLoadOlderMessages: () -> Unit = {},
     onCallClick: () -> Unit,
     onVideoCallClick: () -> Unit,
     chats: List<ChatPreview> = emptyList(),
@@ -384,6 +387,14 @@ fun ChatDetailScreen(
                 listState.animateScrollToItem(messages.size - 1)
             }
         }
+        var olderLoadArmed by remember { mutableStateOf(true) }
+        LaunchedEffect(listState.firstVisibleItemIndex, messages.size, hasOlderMessages, isLoadingOlderMessages) {
+            if (listState.firstVisibleItemIndex > 1) olderLoadArmed = true
+            if (listState.firstVisibleItemIndex <= 1 && olderLoadArmed && hasOlderMessages && !isLoadingOlderMessages) {
+                olderLoadArmed = false
+                onLoadOlderMessages()
+            }
+        }
         val showDown by remember { derivedStateOf { listState.canScrollForward } }
 
         val jumpToMessage: (String) -> Unit = { id ->
@@ -433,6 +444,13 @@ fun ChatDetailScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
                 ) {
+                    if (isLoadingOlderMessages) {
+                        item(key = "older_loading") {
+                            Box(Modifier.fillMaxWidth().padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(modifier = Modifier.size(20.dp), color = NexoColors.Turquoise, strokeWidth = 2.dp)
+                            }
+                        }
+                    }
                     itemsIndexed(messages, key = { _, m -> m.id }) { index, msg ->
                         val prev = messages.getOrNull(index - 1)
                         val next = messages.getOrNull(index + 1)

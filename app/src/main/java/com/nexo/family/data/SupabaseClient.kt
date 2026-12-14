@@ -547,12 +547,16 @@ class SupabaseClient {
     suspend fun listChatMessages(
         config: ServerConfig,
         accessToken: String,
-        chatId: String
+        chatId: String,
+        beforeCreatedAt: String? = null,
+        beforeId: String? = null
     ): ApiResult<List<RemoteMessage>> = withContext(Dispatchers.IO) {
         try {
             val payload = JSONObject()
                 .put("p_chat_id", chatId)
                 .put("p_limit", 100)
+                .put("p_before_created_at", beforeCreatedAt)
+                .put("p_before_id", beforeId)
             val req = Request.Builder()
                 .url("${config.url}/rest/v1/rpc/list_chat_messages")
                 .addHeader("apikey", config.anonKey)
