@@ -63,6 +63,7 @@ fun ChatInfoDialog(
     onCall: () -> Unit,
     onVideo: () -> Unit,
     onRename: (String) -> Unit,
+    onChatAvatar: (android.net.Uri) -> Unit,
     wallpaper: String?,
     onWallpaper: (String?) -> Unit,
     onWallpaperPhoto: (android.net.Uri) -> Unit,
@@ -71,6 +72,9 @@ fun ChatInfoDialog(
     val photoPicker = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.GetContent()
     ) { uri -> if (uri != null) onWallpaperPhoto(uri) }
+    val avatarPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.GetContent()
+    ) { uri -> if (uri != null) onChatAvatar(uri) }
     val context = LocalContext.current
     val tabs = buildList {
         if (chat.isFamilyChat) add("Участники")
@@ -100,10 +104,13 @@ fun ChatInfoDialog(
                     Text("Информация о чате", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 }
                 Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    NexoAvatar(initials = chat.initials, accentColor = chat.accentColor, size = 64.dp, isOnline = chat.isOnline)
+                    NexoAvatar(initials = chat.initials, accentColor = chat.accentColor, size = 64.dp, isOnline = chat.isOnline, avatarBytes = chat.avatarBytes)
                     Spacer(Modifier.height(10.dp))
                     Text(chat.title, color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 20.sp)
                     if (canRename) {
+                        TextButton(onClick = { avatarPicker.launch("image/*") }) {
+                            Text("Изменить аватар", color = NexoColors.Turquoise)
+                        }
                         TextButton(onClick = { titleDraft = chat.title; showRenameDialog = true }) {
                             Icon(Icons.Rounded.Edit, contentDescription = null, tint = NexoColors.Turquoise, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
