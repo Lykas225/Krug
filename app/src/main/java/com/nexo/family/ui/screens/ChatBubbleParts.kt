@@ -117,22 +117,18 @@ fun SelectDot(selected: Boolean, modifier: Modifier = Modifier) {
 @Composable
 fun MessageMeta(msg: ChatMessage) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        if (msg.isEdited) {
-            Text("изм. ", color = NexoColors.TextSecondary, fontSize = 10.sp)
-        }
+        if (msg.isEdited) Text("изм. ", color = NexoColors.TextSecondary, fontSize = 10.sp)
         Text(msg.time, color = NexoColors.TextSecondary, fontSize = 10.sp)
         if (msg.isMine) {
             Spacer(Modifier.width(3.dp))
-            Icon(
-                imageVector = if (msg.isRead) Icons.Rounded.DoneAll else Icons.Rounded.CheckCircle,
-                contentDescription = null,
-                tint = if (msg.isRead) NexoColors.SuccessGreen else NexoColors.TextSecondary,
-                modifier = Modifier.size(12.dp)
-            )
+            when (msg.deliveryStatus) {
+                com.nexo.family.model.MessageDeliveryStatus.SENDING -> Icon(Icons.Rounded.Schedule, contentDescription = "Отправка", tint = NexoColors.TextSecondary, modifier = Modifier.size(12.dp))
+                com.nexo.family.model.MessageDeliveryStatus.FAILED -> Icon(Icons.Rounded.ErrorOutline, contentDescription = "Не отправлено", tint = NexoColors.DangerRed, modifier = Modifier.size(12.dp))
+                com.nexo.family.model.MessageDeliveryStatus.SENT -> Icon(Icons.Rounded.Check, contentDescription = "Отправлено", tint = NexoColors.TextSecondary, modifier = Modifier.size(13.dp))
+            }
         }
     }
 }
-
 /**
  * Текст сообщения с цитатой и временем в одной строке, если оно помещается (как в Telegram).
  * Если сообщение короткое, пузырь по ширине совпадает с текстом.
