@@ -430,6 +430,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                     if (myRoleEnum == MemberRole.OWNER || myRoleEnum == MemberRole.ADMIN) {
                         loadInvitesFromServer()
                     }
+                    refreshChatAvatars(config, session)
                     startChatListPolling()
                     refreshFamilyHubData()
                     registerPushToken()
@@ -856,6 +857,93 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Загрузить аватар общего чата. Право изменения подтверждается серверной RPC-функцией. */
+    fun setFamilyChatAvatar(chatId: String, uri: Uri) {
+        val chat = _uiState.value.chats.firstOrNull { it.id == chatId && it.isFamilyChat } ?: return
+        val config = storage.getServerConfig()
+        val session = storage.getSession() ?: return
+        val resolver = getApplication<Application>().contentResolver
+        viewModelScope.launch {
+            _uiState.update { it.copy(isUploadingMedia = true) }
+            try {
+                val bytes = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    resolver.openInputStream(uri)?.use { it.readBytes() }
+                }
+                if (bytes.isNullOrEmpty() || bytes.size > 5 * 1024 * 1024) {
+                    showInfoDialog("Аватар чата", "Не удалось прочитать изображение или файл превышает 5 МБ.")
+                    return@launch
+                }
+                val mime = resolver.getType(uri)?.takeIf { it.startsWith("image/") } ?: "image/jpeg"
+                val extension = when (mime.lowercase()) {
+                    "image/png" -> "png"
+                    "image/webp" -> "webp"
+                    "image/gif" -> "gif"
+                    else -> "jpg"
+                }
+                when (val uploaded = client.uploadChatMedia(
+                    config, session.accessToken, chatId,
+                    "chat_avatar.$extension", mime, bytes
+                )) {
+                    is ApiResult.Success -> {
+                        val path = uploaded.data
+                        when (val saved = client.setFamilyChatAvatar(config, session.accessToken, chatId, path)) {
+                            is ApiResult.Success -> {
+                                if (saved.data) {
+                                    _uiState.update { state ->
+                                        val cache = state.mediaCache.toMutableMap().apply { put(path, bytes) }
+                                        state.copy(
+                                            mediaCache = cache,
+                                            chats = state.chats.map {
+                                                if (it.id == chatId) it.copy(avatarPath = path, avatarBytes = bytes) else it
+                                            }
+                                        )
+                                    }
+                                    showInfoDialog("Аватар обновлён", "Изображение семейного чата сохранено.")
+                                } else {
+                                    showInfoDialog("Аватар чата", "Сервер не подтвердил сохранение изображения.")
+                                }
+                            }
+                            is ApiResult.Error -> showInfoDialog("Не удалось сохранить аватар", saved.message)
+                        }
+                    }
+                    is ApiResult.Error -> showInfoDialog("Не удалось загрузить аватар", uploaded.message)
+                }
+            } catch (e: Exception) {
+                showInfoDialog("Аватар чата", "Ошибка чтения изображения: ${e.localizedMessage ?: "неизвестная ошибка"}")
+            } finally {
+                _uiState.update { it.copy(isUploadingMedia = false) }
+            }
+        }
+    }
+
+    private suspend fun refreshChatAvatars(config: ServerConfig, session: StoredSession) {
+        val result = client.listMyChatAvatars(config, session.accessToken)
+        if (result !is ApiResult.Success) return
+        val downloaded = mutableMapOf<String, Pair<String, ByteArray>>()
+        for (avatar in result.data) {
+            val cached = _uiState.value.mediaCache[avatar.storagePath]
+            val bytes = cached ?: when (val file = client.downloadChatMedia(config, session.accessToken, avatar.storagePath)) {
+                is ApiResult.Success -> file.data
+                is ApiResult.Error -> null
+            }
+            if (bytes != null) downloaded[avatar.chatId] = avatar.storagePath to bytes
+        }
+        _uiState.update { state ->
+            val cache = state.mediaCache.toMutableMap()
+            downloaded.values.forEach { (path, bytes) -> cache[path] = bytes }
+            state.copy(
+                mediaCache = cache,
+                chats = state.chats.map { chat ->
+                    val avatar = downloaded[chat.id]
+                    if (avatar != null) chat.copy(avatarPath = avatar.first, avatarBytes = avatar.second)
+                    else if (chat.isFamilyChat && chat.avatarPath != null &&
+                        result.data.none { it.chatId == chat.id }) chat.copy(avatarPath = null, avatarBytes = null)
+                    else chat
+                }
+            )
+        }
+    }
+
     /** Изменить название общего семейного чата. Права повторно проверяются на сервере. */
     fun renameFamilyChat(chatId: String, rawTitle: String) {
         val title = rawTitle.trim()
@@ -1215,6 +1303,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
                 _uiState.update { it.copy(chats = uiChats) }
+                refreshChatAvatars(config, session)
             }
             is ApiResult.Error -> Unit
         }
