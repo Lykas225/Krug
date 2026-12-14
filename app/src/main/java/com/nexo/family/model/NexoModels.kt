@@ -68,7 +68,9 @@ data class ChatMessage(
     val reactions: List<ReactionGroup> = emptyList(),
     val isPinned: Boolean = false,
     val deliveryStatus: MessageDeliveryStatus = MessageDeliveryStatus.SENT,
-    val deliveryError: String? = null
+    val deliveryError: String? = null,
+    val readByCount: Int = 0,
+    val readRecipientCount: Int = 0
 )
 
 data class ReactionGroup(val emoji: String, val count: Int, val mine: Boolean)

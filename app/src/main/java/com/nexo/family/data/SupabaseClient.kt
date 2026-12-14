@@ -36,6 +36,8 @@ data class RemoteChat(
     val lastSenderId: String = ""
 )
 
+data class RemoteReadStatus(val messageId: String, val readCount: Int, val recipientCount: Int, val allRead: Boolean)
+
 data class RemoteMessage(
     val id: String,
     val chatId: String,
@@ -1465,6 +1467,37 @@ class SupabaseClient {
 
     // --- v1.0.0: Edit / Delete Messages & OTA Release Check ---
 
+    suspend fun markChatRead(config: ServerConfig, accessToken: String, chatId: String): ApiResult<Int> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject().put("p_chat_id", chatId)
+            val req = Request.Builder().url("${config.url}/rest/v1/rpc/mark_chat_read")
+                .addHeader("apikey", config.anonKey).addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json").post(payload.toString().toRequestBody(jsonMediaType)).build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось отметить сообщения прочитанными"), resp.code)
+                else ApiResult.Success(raw.trim().toIntOrNull() ?: 0)
+            }
+        } catch (e: Exception) { ApiResult.Error("Ошибка сети") }
+    }
+
+    suspend fun fetchMyMessageReadStatus(config: ServerConfig, accessToken: String, chatId: String): ApiResult<List<RemoteReadStatus>> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject().put("p_chat_id", chatId)
+            val req = Request.Builder().url("${config.url}/rest/v1/rpc/list_my_message_read_status")
+                .addHeader("apikey", config.anonKey).addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json").post(payload.toString().toRequestBody(jsonMediaType)).build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) return@withContext ApiResult.Error(parseError(raw, "Не удалось получить статусы прочтения"), resp.code)
+                val arr = JSONArray(raw)
+                ApiResult.Success((0 until arr.length()).map { i ->
+                    val o = arr.getJSONObject(i)
+                    RemoteReadStatus(o.optString("message_id", ""), o.optInt("read_count"), o.optInt("recipient_count"), o.optBoolean("all_read"))
+                })
+            }
+        } catch (e: Exception) { ApiResult.Error("Ошибка сети") }
+    }
     suspend fun fetchReactions(
         config: ServerConfig,
         accessToken: String,

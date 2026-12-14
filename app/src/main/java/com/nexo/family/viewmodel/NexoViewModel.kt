@@ -476,6 +476,9 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
             state.copy(selectedChatId = chatId, chats = updatedChats)
         }
         startChatPolling(chatId)
+        val config = storage.getServerConfig()
+        val session = storage.getSession()
+        if (session != null) viewModelScope.launch { client.markChatRead(config, session.accessToken, chatId) }
     }
 
     fun closeChat() {
@@ -581,6 +584,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         val session = storage.getSession() ?: return
         chatPollingJob = viewModelScope.launch {
             while (isActive) {
+                client.markChatRead(config, session.accessToken, chatId)
                 loadMessagesOnce(config, session, chatId)
                 delay(3000)
             }
@@ -666,6 +670,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                         replyText = replyRef?.text
                     )
                 }
+                val readStatuses = (client.fetchMyMessageReadStatus(config, session.accessToken, chatId) as? ApiResult.Success)?.data.orEmpty().associateBy { it.messageId }
                 val reactionList = (client.fetchReactions(config, session.accessToken, chatId) as? ApiResult.Success)?.data.orEmpty()
                 val pinnedIds = (client.fetchPins(config, session.accessToken, chatId) as? ApiResult.Success)?.data.orEmpty()
                     .map { it.messageId }.toSet()
@@ -678,7 +683,8 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                         }
                         ?.sortedByDescending { it.count }
                         .orEmpty()
-                    msg.copy(reactions = groups, isPinned = msg.id in pinnedIds)
+                    val receipt = readStatuses[msg.id]
+                    msg.copy(reactions = groups, isPinned = msg.id in pinnedIds, isRead = receipt?.allRead == true, readByCount = receipt?.readCount ?: 0, readRecipientCount = receipt?.recipientCount ?: 0)
                 }
                 _uiState.update { state ->
                     val updatedMap = state.messagesByChat.toMutableMap()

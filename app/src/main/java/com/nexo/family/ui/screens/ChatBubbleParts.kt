@@ -124,7 +124,14 @@ fun MessageMeta(msg: ChatMessage) {
             when (msg.deliveryStatus) {
                 com.nexo.family.model.MessageDeliveryStatus.SENDING -> Icon(Icons.Rounded.CheckCircle, contentDescription = "Отправка", tint = NexoColors.TextSecondary, modifier = Modifier.size(12.dp))
                 com.nexo.family.model.MessageDeliveryStatus.FAILED -> Icon(Icons.Rounded.Close, contentDescription = "Не отправлено", tint = NexoColors.DangerRed, modifier = Modifier.size(12.dp))
-                com.nexo.family.model.MessageDeliveryStatus.SENT -> Icon(Icons.Rounded.Check, contentDescription = "Отправлено", tint = NexoColors.TextSecondary, modifier = Modifier.size(13.dp))
+                com.nexo.family.model.MessageDeliveryStatus.SENT -> {
+                    if (msg.readByCount > 0) {
+                        Icon(Icons.Rounded.DoneAll, contentDescription = if (msg.isRead) "Прочитано всеми" else "Прочитано частью участников", tint = if (msg.isRead) NexoColors.Turquoise else NexoColors.TextSecondary, modifier = Modifier.size(14.dp))
+                        if (msg.readRecipientCount > 1) Text("${msg.readByCount}/${msg.readRecipientCount}", color = NexoColors.TextSecondary, fontSize = 9.sp)
+                    } else {
+                        Icon(Icons.Rounded.Check, contentDescription = "Отправлено", tint = NexoColors.TextSecondary, modifier = Modifier.size(13.dp))
+                    }
+                }
             }
         }
     }
