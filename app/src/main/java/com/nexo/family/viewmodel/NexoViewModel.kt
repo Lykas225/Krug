@@ -856,6 +856,34 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Изменить название общего семейного чата. Права повторно проверяются на сервере. */
+    fun renameFamilyChat(chatId: String, rawTitle: String) {
+        val title = rawTitle.trim()
+        if (title.isEmpty() || title.length > 60) {
+            showInfoDialog("Название чата", "Введите название длиной от 1 до 60 символов.")
+            return
+        }
+        val config = storage.getServerConfig()
+        val session = storage.getSession() ?: return
+        val oldTitle = _uiState.value.chats.firstOrNull { it.id == chatId }?.title ?: return
+        viewModelScope.launch {
+            when (val result = client.renameFamilyChat(config, session.accessToken, chatId, title)) {
+                is ApiResult.Success -> {
+                    if (!result.data) {
+                        showInfoDialog("Название чата", "Сервер не подтвердил изменение названия.")
+                        return@launch
+                    }
+                    _uiState.update { state ->
+                        state.copy(chats = state.chats.map { if (it.id == chatId) it.copy(title = title, initials = title.take(2).uppercase()) else it })
+                    }
+                    refreshChatsOnlySuspend(config, session)
+                    showInfoDialog("Название изменено", "Новое название: $title")
+                }
+                is ApiResult.Error -> showInfoDialog("Не удалось изменить название", result.message)
+            }
+        }
+    }
+
     /** Закрепить или открепить сообщение. */
     fun togglePin(chatId: String, messageId: String) {
         if (messageId.startsWith("temp_")) return
