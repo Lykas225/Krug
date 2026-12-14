@@ -23,6 +23,8 @@ enum class MemberRole(val label: String) {
     MEMBER("Участник")
 }
 
+enum class MessageDeliveryStatus { SENDING, SENT, FAILED }
+
 enum class MessageKind {
     TEXT,
     VOICE,
@@ -63,7 +65,9 @@ data class ChatMessage(
     val replyName: String? = null,
     val replyText: String? = null,
     val reactions: List<ReactionGroup> = emptyList(),
-    val isPinned: Boolean = false
+    val isPinned: Boolean = false,
+    val deliveryStatus: MessageDeliveryStatus = MessageDeliveryStatus.SENT,
+    val deliveryError: String? = null
 )
 
 data class ReactionGroup(val emoji: String, val count: Int, val mine: Boolean)
