@@ -63,6 +63,33 @@ fun FamilyScreen(
     var memberSearch by remember { mutableStateOf("") }
     var memberFilter by remember { mutableStateOf("Все") }
     var onlineFirst by remember { mutableStateOf(true) }
+    var inviteSearch by remember { mutableStateOf("") }
+    var inviteFilter by remember { mutableStateOf("Все") }
+    var newestInvitesFirst by remember { mutableStateOf(true) }
+    val inviteFilters = listOf("Все", "Активные", "Использованные", "Отозванные")
+    val visibleInvites = remember(invites, inviteSearch, inviteFilter, newestInvitesFirst) {
+        val query = inviteSearch.trim().lowercase()
+        invites
+            .filter { invite ->
+                val status = invite.statusLabel.lowercase()
+                query.isBlank() ||
+                    status.contains(query) ||
+                    invite.createdAt.lowercase().contains(query) ||
+                    invite.expiresAt.lowercase().contains(query)
+            }
+            .filter { invite ->
+                when (inviteFilter) {
+                    "Активные" -> invite.isActive
+                    "Использованные" -> invite.uses >= invite.maxUses
+                    "Отозванные" -> invite.revokedAt != null
+                    else -> true
+                }
+            }
+            .sortedWith(
+                if (newestInvitesFirst) compareByDescending<FamilyInvite> { it.createdAt }
+                else compareBy<FamilyInvite> { it.createdAt }
+            )
+    }
     val memberFilters = listOf("Все", "В сети", "Админы", "Участники")
     val visibleMembers = remember(members, memberSearch, memberFilter, onlineFirst) {
         val query = memberSearch.trim().lowercase()
@@ -431,22 +458,120 @@ fun FamilyScreen(
                         }
                     }
 
-                    val activeInvites = invites.filter { it.isActive }
-                    if (activeInvites.isNotEmpty()) {
-                        HorizontalDivider(color = NexoColors.CardBorder)
-                        Text("Активные приглашения (${activeInvites.size}):", color = NexoColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        activeInvites.take(4).forEach { inv ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text("До ${inv.expiresAt}", color = NexoColors.TextPrimary, fontSize = 12.sp)
-                                    Text("Статус: ${inv.statusLabel}", color = NexoColors.SuccessGreen, fontSize = 11.sp)
+                    HorizontalDivider(color = NexoColors.CardBorder)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            "История приглашений",
+                            color = NexoColors.TextPrimary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            "${invites.size} всего",
+                            color = NexoColors.TextSecondary,
+                            fontSize = 11.sp
+                        )
+                    }
+                    OutlinedTextField(
+                        value = inviteSearch,
+                        onValueChange = { inviteSearch = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        placeholder = { Text("Поиск по статусу или дате") },
+                        leadingIcon = {
+                            Icon(Icons.Rounded.Search, contentDescription = null, tint = NexoColors.TextSecondary)
+                        },
+                        trailingIcon = {
+                            if (inviteSearch.isNotEmpty()) {
+                                IconButton(onClick = { inviteSearch = "" }) {
+                                    Icon(Icons.Rounded.Close, contentDescription = "Очистить поиск")
                                 }
-                                TextButton(onClick = { onRevokeInvite(inv.id) }) {
-                                    Text("Отозвать", color = NexoColors.DangerRed, fontSize = 12.sp, maxLines = 1, softWrap = false)
+                            }
+                        }
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        inviteFilters.forEach { filter ->
+                            FilterChip(
+                                selected = inviteFilter == filter,
+                                onClick = { inviteFilter = filter },
+                                label = { Text(filter, fontSize = 11.sp) }
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(onClick = { newestInvitesFirst = !newestInvitesFirst }) {
+                            Icon(Icons.Rounded.Sort, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text(if (newestInvitesFirst) "Сначала новые" else "Сначала старые", fontSize = 11.sp)
+                        }
+                    }
+                    if (visibleInvites.isEmpty()) {
+                        NexoEmptyState(
+                            icon = Icons.Rounded.ConfirmationNumber,
+                            title = if (invites.isEmpty()) "Приглашений пока нет" else "Ничего не найдено",
+                            subtitle = if (invites.isEmpty()) "Создайте одноразовый код для близких" else "Измените запрос или фильтр"
+                        )
+                    } else {
+                        visibleInvites.forEach { inv ->
+                            val statusColor = when {
+                                inv.revokedAt != null -> NexoColors.DangerRed
+                                inv.uses >= inv.maxUses -> NexoColors.TextSecondary
+                                else -> NexoColors.SuccessGreen
+                            }
+                            Surface(
+                                color = NexoColors.GraphiteElevated,
+                                shape = RoundedCornerShape(13.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Text(
+                                            "Создано: ${inv.createdAt}",
+                                            color = NexoColors.TextPrimary,
+                                            fontSize = 11.sp
+                                        )
+                                        Text(
+                                            "Истекает: ${inv.expiresAt}",
+                                            color = NexoColors.TextSecondary,
+                                            fontSize = 11.sp
+                                        )
+                                        Text(
+                                            "${inv.uses} из ${inv.maxUses} использований",
+                                            color = NexoColors.TextSecondary,
+                                            fontSize = 10.sp
+                                        )
+                                        Text(
+                                            inv.statusLabel,
+                                            color = statusColor,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                    if (inv.isActive) {
+                                        TextButton(onClick = { onRevokeInvite(inv.id) }) {
+                                            Text(
+                                                "Отозвать",
+                                                color = NexoColors.DangerRed,
+                                                fontSize = 11.sp,
+                                                maxLines = 1,
+                                                softWrap = false
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
