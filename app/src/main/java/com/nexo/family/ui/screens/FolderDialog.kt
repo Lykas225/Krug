@@ -57,27 +57,54 @@ fun FolderDialog(
                     )
                 )
                 Spacer(Modifier.height(8.dp))
-                Text("Какие чаты входят в папку", color = NexoColors.TextSecondary, fontSize = 12.sp)
-                LazyColumn(Modifier.heightIn(max = 280.dp)) {
-                    items(chats, key = { it.id }) { c ->
-                        val on = c.id in picked
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable { picked = if (on) picked - c.id else picked + c.id }
-                                .padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Checkbox(
-                                checked = on,
-                                onCheckedChange = { picked = if (on) picked - c.id else picked + c.id },
-                                colors = CheckboxDefaults.colors(
-                                    checkedColor = NexoColors.Turquoise,
-                                    checkmarkColor = NexoColors.OnAccent,
-                                    uncheckedColor = NexoColors.TextSecondary
+                val selectedCount = chats.count { it.id in picked }
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Чаты в папке", color = NexoColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text("$selectedCount из ${chats.size} выбрано", color = NexoColors.TextSecondary, fontSize = 11.sp)
+                    }
+                    TextButton(
+                        enabled = chats.isNotEmpty() && selectedCount != chats.size,
+                        onClick = { picked = chats.map { it.id }.toSet() }
+                    ) { Text("Все", color = NexoColors.Turquoise) }
+                    TextButton(
+                        enabled = selectedCount > 0,
+                        onClick = { picked = emptySet() }
+                    ) { Text("Снять", color = NexoColors.TextSecondary) }
+                }
+                if (chats.isEmpty()) {
+                    Text(
+                        "Пока нет доступных чатов для этой папки.",
+                        color = NexoColors.TextSecondary,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(vertical = 18.dp)
+                    )
+                } else {
+                    LazyColumn(Modifier.heightIn(max = 280.dp)) {
+                        items(chats, key = { it.id }) { c ->
+                            val on = c.id in picked
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable { picked = if (on) picked - c.id else picked + c.id }
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(
+                                    checked = on,
+                                    onCheckedChange = { picked = if (on) picked - c.id else picked + c.id },
+                                    colors = CheckboxDefaults.colors(
+                                        checkedColor = NexoColors.Turquoise,
+                                        checkmarkColor = NexoColors.OnAccent,
+                                        uncheckedColor = NexoColors.TextSecondary
+                                    )
                                 )
-                            )
-                            Text(c.title, color = NexoColors.TextPrimary, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(c.title, color = NexoColors.TextPrimary, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
                         }
                     }
                 }
