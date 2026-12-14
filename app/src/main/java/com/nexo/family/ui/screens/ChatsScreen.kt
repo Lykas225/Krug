@@ -391,7 +391,8 @@ private fun ChatRowCard(
                 initials = chat.initials,
                 accentColor = chat.accentColor,
                 size = 54.dp,
-                isOnline = chat.isOnline
+                isOnline = chat.isOnline,
+                avatarBytes = chat.avatarBytes
             )
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
