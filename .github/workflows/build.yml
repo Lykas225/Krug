@@ -1,4 +1,4 @@
-name: NEXO Family OTA Build
+name: Круг OTA Build
 
 on:
   push:
@@ -75,17 +75,17 @@ jobs:
           test -n "$VERSION"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           mkdir -p output
-          cp app/build/outputs/apk/release/app-release.apk output/NEXO-Family.apk
-          sha256sum output/NEXO-Family.apk > output/SHA256SUMS.txt
+          cp app/build/outputs/apk/release/app-release.apk output/Krug.apk
+          sha256sum output/Krug.apk > output/SHA256SUMS.txt
 
       - name: Опубликовать OTA-релиз
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.meta.outputs.version }}
-          name: NEXO Family v${{ steps.meta.outputs.version }}
+          name: Круг v${{ steps.meta.outputs.version }}
           generate_release_notes: true
           make_latest: true
           overwrite_files: true
           files: |
-            output/NEXO-Family.apk
+            output/Krug.apk
             output/SHA256SUMS.txt

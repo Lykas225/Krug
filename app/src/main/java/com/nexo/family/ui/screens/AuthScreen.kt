@@ -45,9 +45,6 @@ fun AuthScreen(
     var password by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
 
-    var showServerConfig by remember { mutableStateOf(!isServerConfigured) }
-    var urlInput by remember(supabaseUrl) { mutableStateOf(supabaseUrl) }
-    var keyInput by remember(supabaseAnonKey) { mutableStateOf(supabaseAnonKey) }
 
     Column(
         modifier = Modifier
@@ -75,89 +72,29 @@ fun AuthScreen(
             }
             Spacer(Modifier.width(14.dp))
             Column {
-                Text("NEXO Family", color = NexoColors.TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text("Круг", color = NexoColors.TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Text("Связь семьи. Общие моменты. Личное пространство.", color = NexoColors.TextSecondary, fontSize = 12.sp)
             }
         }
 
-        // Server Config Card
-        NexoCard(
-            borderColor = if (isServerConfigured) NexoColors.SuccessGreen.copy(alpha = 0.4f) else NexoColors.WarningAmber.copy(alpha = 0.5f)
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+        if (!isServerConfigured) {
+            NexoCard {
+                Text(
+                    "Сервер не настроен в этой сборке. Установите официальную сборку приложения или проверьте настройки публикации.",
+                    color = NexoColors.WarningAmber,
+                    modifier = Modifier.padding(16.dp),
+                    fontSize = 13.sp
+                )
+            }
+        } else {
+            NexoCard(borderColor = NexoColors.SuccessGreen.copy(alpha = 0.35f)) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = if (isServerConfigured) Icons.Rounded.CloudDone else Icons.Rounded.CloudOff,
-                            contentDescription = null,
-                            tint = if (isServerConfigured) NexoColors.SuccessGreen else NexoColors.WarningAmber,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = if (isServerConfigured) "Supabase подключён" else "Настройте сервер Supabase",
-                            color = NexoColors.TextPrimary,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp
-                        )
-                    }
-                    TextButton(onClick = { showServerConfig = !showServerConfig }) {
-                        Text(
-                            text = if (showServerConfig) "Скрыть" else "Изменить",
-                            color = NexoColors.Turquoise,
-                            fontSize = 12.sp,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-                }
-
-                if (showServerConfig) {
-                    Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(
-                        value = urlInput,
-                        onValueChange = { urlInput = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Supabase Project URL") },
-                        placeholder = { Text("https://xxxxx.supabase.co", color = NexoColors.TextSecondary) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp)
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(
-                        value = keyInput,
-                        onValueChange = { keyInput = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Anon / Publishable Key") },
-                        placeholder = { Text("eyJ... или sb_publishable_...", color = NexoColors.TextSecondary) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp)
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = "Вводите только публичный anon/publishable key. Серверный service_role key запрещено использовать в приложении.",
-                        color = NexoColors.TextSecondary,
-                        fontSize = 11.sp
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Button(
-                        onClick = {
-                            onSaveServerConfig(urlInput, keyInput)
-                            showServerConfig = false
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = NexoColors.GraphiteElevated,
-                            contentColor = NexoColors.Turquoise
-                        )
-                    ) {
-                        Text("Сохранить параметры сервера", fontWeight = FontWeight.SemiBold)
-                    }
+                    Icon(Icons.Rounded.CloudDone, contentDescription = null, tint = NexoColors.SuccessGreen)
+                    Spacer(Modifier.width(10.dp))
+                    Text("Защищённое подключение активно", color = NexoColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -289,7 +226,7 @@ fun AuthScreen(
                         )
                     } else {
                         Text(
-                            text = when { isResetMode && recoveryToken.isNullOrBlank() -> "Отправить письмо"; isResetMode -> "Сохранить новый пароль"; isRegisterMode -> "Создать аккаунт"; else -> "Войти в NEXO Family" },
+                            text = when { isResetMode && recoveryToken.isNullOrBlank() -> "Отправить письмо"; isResetMode -> "Сохранить новый пароль"; isRegisterMode -> "Создать аккаунт"; else -> "Войти в Круг" },
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
                         )

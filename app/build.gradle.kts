@@ -12,6 +12,16 @@ val fbAppIdEnv = System.getenv("FIREBASE_APP_ID") ?: ""
 val fbApiKeyEnv = System.getenv("FIREBASE_API_KEY") ?: ""
 val fbSenderIdEnv = System.getenv("FIREBASE_SENDER_ID") ?: ""
 
+// Release APK must always contain the public Supabase endpoint and anon/publishable key.
+if (gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }) {
+    require(supabaseUrlEnv.startsWith("https://") && supabaseUrlEnv.endsWith(".supabase.co")) {
+        "SUPABASE_URL is missing or invalid. Configure the GitHub Actions secret."
+    }
+    require(supabaseAnonKeyEnv.length >= 20) {
+        "SUPABASE_ANON_KEY is missing. Configure the public anon/publishable key in GitHub Actions secrets."
+    }
+}
+
 android {
     namespace = "com.nexo.family"
     compileSdk = 35
@@ -20,8 +30,8 @@ android {
         applicationId = "com.nexo.family"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1000100
-        versionName = "1.1.0"
+        versionCode = 1000200
+        versionName = "1.2.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
