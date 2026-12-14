@@ -117,6 +117,7 @@ fun ChatDetailScreen(
     var showAttachDialog by remember { mutableStateOf(false) }
     var showGifPicker by remember { mutableStateOf(false) }
     var showInfo by remember { mutableStateOf(false) }
+    var showPinnedDialog by remember { mutableStateOf(false) }
     var showEmoji by remember { mutableStateOf(false) }
     var showMediaPanel by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
@@ -429,7 +430,7 @@ fun ChatDetailScreen(
             PinnedBanner(
                 count = pinnedMsgs.size,
                 snippet = replySnippet(pinnedMsgs.last()),
-                onClick = { jumpToMessage(pinnedMsgs.last().id) }
+                onClick = { showPinnedDialog = true }
             )
         }
 
@@ -827,6 +828,86 @@ fun ChatDetailScreen(
             mediaCache = mediaCache,
             onOpenFile = onOpenFile,
             onClose = { showMediaPanel = false }
+        )
+    }
+
+    if (showPinnedDialog) {
+        AlertDialog(
+            onDismissRequest = { showPinnedDialog = false },
+            containerColor = NexoColors.GraphiteCard,
+            shape = RoundedCornerShape(22.dp),
+            title = {
+                Text(
+                    "Закреплённые сообщения",
+                    color = NexoColors.TextPrimary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 420.dp)
+                        .verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (pinnedMsgs.isEmpty()) {
+                        Text("Закреплённых сообщений нет", color = NexoColors.TextSecondary)
+                    }
+                    pinnedMsgs.asReversed().forEach { pinned ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(NexoColors.SurfaceBar)
+                                .clickable {
+                                    showPinnedDialog = false
+                                    jumpToMessage(pinned.id)
+                                }
+                                .padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Rounded.PushPin,
+                                contentDescription = null,
+                                tint = NexoColors.Turquoise,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    if (pinned.isMine) "Вы" else pinned.senderName.ifBlank { chat.title },
+                                    color = NexoColors.Turquoise,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    replySnippet(pinned),
+                                    color = NexoColors.TextPrimary,
+                                    fontSize = 14.sp,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            IconButton(onClick = { onTogglePin(pinned.id) }) {
+                                Icon(
+                                    Icons.Rounded.PushPin,
+                                    contentDescription = "Открепить",
+                                    tint = NexoColors.TextSecondary
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showPinnedDialog = false }) {
+                    Text("Закрыть", color = NexoColors.Turquoise)
+                }
+            }
         )
     }
 
