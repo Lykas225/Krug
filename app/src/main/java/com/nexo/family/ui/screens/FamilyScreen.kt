@@ -3,6 +3,7 @@ package com.nexo.family.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -82,7 +83,7 @@ fun FamilyScreen(
             .filter { invite ->
                 when (inviteFilter) {
                     "Активные" -> invite.isActive
-                    "Использованные" -> invite.uses >= invite.maxUses
+                    "Использованные" -> invite.statusLabel == "Использовано"
                     "Отозванные" -> invite.revokedAt != null
                     else -> true
                 }
@@ -525,8 +526,14 @@ fun FamilyScreen(
                             subtitle = if (invites.isEmpty()) "Создайте одноразовый код для близких" else "Измените запрос или фильтр"
                         )
                     } else {
-                        visibleInvites.forEach { inv ->
-                            val statusColor = when {
+                        Column(
+                            modifier = Modifier
+                                .heightIn(max = 280.dp)
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            visibleInvites.forEach { inv ->
+                                val statusColor = when {
                                 inv.revokedAt != null -> NexoColors.DangerRed
                                 inv.uses >= inv.maxUses -> NexoColors.TextSecondary
                                 else -> NexoColors.SuccessGreen
@@ -574,6 +581,7 @@ fun FamilyScreen(
                                             )
                                         }
                                     }
+                                }
                                 }
                             }
                         }
