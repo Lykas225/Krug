@@ -122,8 +122,8 @@ fun MessageMeta(msg: ChatMessage) {
         if (msg.isMine) {
             Spacer(Modifier.width(3.dp))
             when (msg.deliveryStatus) {
-                com.nexo.family.model.MessageDeliveryStatus.SENDING -> Icon(Icons.Rounded.Schedule, contentDescription = "Отправка", tint = NexoColors.TextSecondary, modifier = Modifier.size(12.dp))
-                com.nexo.family.model.MessageDeliveryStatus.FAILED -> Icon(Icons.Rounded.ErrorOutline, contentDescription = "Не отправлено", tint = NexoColors.DangerRed, modifier = Modifier.size(12.dp))
+                com.nexo.family.model.MessageDeliveryStatus.SENDING -> Icon(Icons.Rounded.CheckCircle, contentDescription = "Отправка", tint = NexoColors.TextSecondary, modifier = Modifier.size(12.dp))
+                com.nexo.family.model.MessageDeliveryStatus.FAILED -> Icon(Icons.Rounded.Close, contentDescription = "Не отправлено", tint = NexoColors.DangerRed, modifier = Modifier.size(12.dp))
                 com.nexo.family.model.MessageDeliveryStatus.SENT -> Icon(Icons.Rounded.Check, contentDescription = "Отправлено", tint = NexoColors.TextSecondary, modifier = Modifier.size(13.dp))
             }
         }
