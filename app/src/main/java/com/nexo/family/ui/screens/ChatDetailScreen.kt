@@ -113,7 +113,8 @@ fun ChatDetailScreen(
     onForward: (String, List<ChatMessage>) -> Unit = { _, _ -> },
     onToggleReaction: (String, String) -> Unit = { _, _ -> },
     onTogglePin: (String) -> Unit = {},
-    onRenameChat: (String, String) -> Unit = { _, _ -> }
+    onRenameChat: (String, String) -> Unit = { _, _ -> },
+    onSetChatAvatar: (String, Uri) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
     var draft by remember { mutableStateOf("") }
@@ -377,7 +378,8 @@ fun ChatDetailScreen(
                             initials = chat.initials,
                             accentColor = chat.accentColor,
                             size = 42.dp,
-                            isOnline = chat.isOnline
+                            isOnline = chat.isOnline,
+                            avatarBytes = chat.avatarBytes
                         )
                         Spacer(Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f).clickable { showInfo = true }) {
