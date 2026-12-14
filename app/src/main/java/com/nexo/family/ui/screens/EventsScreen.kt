@@ -174,7 +174,17 @@ fun EventsScreen(
                         )
                     }
                 }
-                IconButton(onClick = onRefresh, enabled = !isRefreshing) {
+                IconButton(
+                    onClick = {
+                        scope.launch {
+                            isRefreshing = true
+                            onRefresh()
+                            delay(600)
+                            isRefreshing = false
+                        }
+                    },
+                    enabled = !isRefreshing
+                ) {
                     if (isRefreshing) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(20.dp),
