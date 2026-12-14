@@ -324,18 +324,46 @@ fun ChatDetailScreen(
                         IconButton(onClick = { selectedIds = emptySet() }) {
                             Icon(Icons.Rounded.Close, contentDescription = "Отменить выбор", tint = NexoColors.TextPrimary)
                         }
-                        Text(
-                            text = "Выбрано: ${selectedIds.size}",
-                            color = NexoColors.TextPrimary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 17.sp,
-                            modifier = Modifier.weight(1f)
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Выбрано: ${selectedIds.size}",
+                                color = NexoColors.TextPrimary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp
+                            )
+                            TextButton(
+                                onClick = {
+                                    val loadedIds = messages.filterNot { it.id.startsWith("temp_") }.map { it.id }.toSet()
+                                    selectedIds = if (loadedIds.isNotEmpty() && selectedIds.containsAll(loadedIds)) {
+                                        emptySet()
+                                    } else {
+                                        loadedIds
+                                    }
+                                },
+                                contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp)
+                            ) {
+                                Text(
+                                    if (messages.isNotEmpty() && selectedIds.containsAll(messages.filterNot { it.id.startsWith("temp_") }.map { it.id })) "Снять выбор" else "Выбрать загруженные",
+                                    color = NexoColors.Turquoise,
+                                    fontSize = 11.sp,
+                                    maxLines = 1
+                                )
+                            }
+                        }
                         IconButton(onClick = {
-                            val text = picked.filter { it.kind == MessageKind.TEXT }.joinToString("\n") { it.text }
-                            if (text.isNotBlank()) {
-                                clipboard.setText(AnnotatedString(text))
-                                Toast.makeText(context, "Скопировано", Toast.LENGTH_SHORT).show()
+                            val copied = picked.mapNotNull { message ->
+                                when (message.kind) {
+                                    MessageKind.TEXT -> message.text.takeIf { it.isNotBlank() }
+                                    MessageKind.PHOTO -> "[Фото]"
+                                    MessageKind.VOICE -> "[Голосовое сообщение]"
+                                    MessageKind.FILE -> "[Файл: ${message.mediaName ?: "без названия"}]"
+                                }
+                            }.joinToString("\n")
+                            if (copied.isNotBlank()) {
+                                clipboard.setText(AnnotatedString(copied))
+                                Toast.makeText(context, "Скопировано: ${picked.size}", Toast.LENGTH_SHORT).show()
+                            } else {
+                                Toast.makeText(context, "В выбранных сообщениях нет содержимого для копирования", Toast.LENGTH_SHORT).show()
                             }
                             selectedIds = emptySet()
                         }) {
@@ -360,9 +388,10 @@ fun ChatDetailScreen(
                         IconButton(onClick = { forwardList = picked }) {
                             Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Переслать", tint = NexoColors.TextPrimary)
                         }
-                        if (picked.isNotEmpty() && picked.all { it.isMine }) {
+                        val deletable = picked.filter { it.isMine && !it.id.startsWith("temp_") }
+                        if (deletable.isNotEmpty()) {
                             IconButton(onClick = {
-                                pendingDelete = picked
+                                pendingDelete = deletable
                             }) {
                                 Icon(Icons.Rounded.Delete, contentDescription = "Удалить", tint = NexoColors.DangerRed)
                             }
@@ -815,6 +844,52 @@ fun ChatDetailScreen(
                 selectedIds = emptySet()
             },
             onDismiss = { forwardList = null }
+        )
+    }
+
+    pendingDelete?.let { targets ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            containerColor = NexoColors.GraphiteCard,
+            shape = RoundedCornerShape(22.dp),
+            title = {
+                Text(
+                    if (targets.size == 1) "Удалить сообщение?" else "Удалить сообщения?",
+                    color = NexoColors.TextPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    if (targets.size == 1) {
+                        "Сообщение будет удалено из переписки. Это действие нельзя отменить."
+                    } else {
+                        "Будет удалено сообщений: ${targets.size}. Удаление нельзя отменить."
+                    },
+                    color = NexoColors.TextSecondary
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        targets.forEach { onDeleteMessage(it.id) }
+                        pendingDelete = null
+                        selectedIds = emptySet()
+                        Toast.makeText(
+                            context,
+                            if (targets.size == 1) "Сообщение удалено" else "Удаление запущено: ${targets.size}",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                ) {
+                    Text("Удалить", color = NexoColors.DangerRed, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) {
+                    Text("Отмена", color = NexoColors.TextSecondary)
+                }
+            }
         )
     }
 
