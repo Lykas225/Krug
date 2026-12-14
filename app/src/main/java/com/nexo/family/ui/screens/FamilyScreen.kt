@@ -206,6 +206,29 @@ fun FamilyScreen(
                         trackColor = NexoColors.GraphiteElevated
                     )
 
+                    Spacer(Modifier.height(14.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FamilyStatCard(
+                            value = members.size.toString(),
+                            label = "Участники",
+                            modifier = Modifier.weight(1f)
+                        )
+                        FamilyStatCard(
+                            value = members.count { it.isOnline }.toString(),
+                            label = "В сети",
+                            modifier = Modifier.weight(1f)
+                        )
+                        FamilyStatCard(
+                            value = freeSlots.toString(),
+                            label = "Свободно",
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
                     if (canManageInvites) {
                         Spacer(Modifier.height(16.dp))
                         Button(
@@ -286,7 +309,13 @@ fun FamilyScreen(
                     (currentUserRole == MemberRole.ADMIN && member.role == MemberRole.MEMBER)
                 )
 
-            NexoCard {
+            NexoCard(
+                borderColor = if (member.isOnline) {
+                    NexoColors.Turquoise.copy(alpha = 0.24f)
+                } else {
+                    NexoColors.CardBorder
+                }
+            ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -718,3 +747,41 @@ private fun RoleBadge(role: MemberRole) {
         )
     }
 }
+
+
+@Composable
+private fun FamilyStatCard(
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        color = NexoColors.GraphiteElevated,
+        shape = RoundedCornerShape(14.dp),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            NexoColors.CardBorder.copy(alpha = 0.55f)
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 11.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = value,
+                color = NexoColors.TextPrimary,
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = label,
+                color = NexoColors.TextSecondary,
+                fontSize = 10.sp,
+                maxLines = 1
+            )
+        }
+    }
+}
+
