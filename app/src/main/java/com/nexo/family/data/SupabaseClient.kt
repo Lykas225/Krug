@@ -37,6 +37,7 @@ data class RemoteChat(
 )
 
 data class RemoteChatAvatar(val chatId: String, val storagePath: String)
+data class RemoteChatBubbleColor(val chatId: String, val colorHex: String?)
 
 data class RemoteReadStatus(val messageId: String, val readCount: Int, val recipientCount: Int, val allRead: Boolean)
 data class RemoteUnreadCount(val chatId: String, val unreadCount: Int)
@@ -563,6 +564,78 @@ class SupabaseClient {
                     }
                 }
                 ApiResult.Success(avatars)
+            }
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
+        }
+    }
+
+    /** Load private per-user bubble colors for all chats on this account. */
+    suspend fun listMyChatBubbleColors(
+        config: ServerConfig,
+        accessToken: String,
+        userId: String
+    ): ApiResult<List<RemoteChatBubbleColor>> = withContext(Dispatchers.IO) {
+        try {
+            val url = "${config.url}/rest/v1/user_chat_preferences?select=chat_id,bubble_color_hex&user_id=eq.$userId"
+            val req = Request.Builder()
+                .url(url)
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .get()
+                .build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) {
+                    return@withContext ApiResult.Error(parseError(raw, "Не удалось загрузить оформление чатов"), resp.code)
+                }
+                val arr = JSONArray(raw)
+                val values = buildList {
+                    for (i in 0 until arr.length()) {
+                        val item = arr.getJSONObject(i)
+                        val chatId = item.optString("chat_id", "")
+                        val color = if (item.isNull("bubble_color_hex")) null
+                            else item.optString("bubble_color_hex").takeIf { it.isNotBlank() }
+                        if (chatId.isNotBlank()) {
+                            add(RemoteChatBubbleColor(chatId, color))
+                        }
+                    }
+                }
+                ApiResult.Success(values)
+            }
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
+        }
+    }
+
+    /** Save or reset a private bubble color. RLS restricts rows to their owner. */
+    suspend fun saveMyChatBubbleColor(
+        config: ServerConfig,
+        accessToken: String,
+        userId: String,
+        chatId: String,
+        colorHex: String?
+    ): ApiResult<Boolean> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject()
+                .put("user_id", userId)
+                .put("chat_id", chatId)
+                .put("bubble_color_hex", colorHex ?: JSONObject.NULL)
+            val request = Request.Builder()
+                .url("${config.url}/rest/v1/user_chat_preferences?on_conflict=user_id,chat_id")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Prefer", "resolution=merge-duplicates,return=minimal")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            http.newCall(request).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) {
+                    ApiResult.Error(parseError(raw, "Не удалось сохранить цвет сообщения"), resp.code)
+                } else {
+                    ApiResult.Success(true)
+                }
             }
         } catch (e: Exception) {
             ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")

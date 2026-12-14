@@ -14,6 +14,7 @@ import androidx.lifecycle.viewModelScope
 import com.nexo.family.data.*
 import com.nexo.family.model.*
 import com.nexo.family.ui.theme.NexoColors
+import com.nexo.family.ui.theme.ChatPrefs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -432,6 +433,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                         loadInvitesFromServer()
                     }
                     refreshChatAvatars(config, session)
+                    syncChatBubbleColors(config, session)
                     startChatListPolling()
                     refreshFamilyHubData()
                     registerPushToken()
@@ -853,6 +855,44 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                 showInfoDialog(
                     "Реакции недоступны",
                     "Не удалось сохранить реакцию. Если вы только что обновили приложение, выполните SQL-файл 202611230009_reactions_and_pins.sql в Supabase."
+                )
+            }
+        }
+    }
+
+    /** Синхронизация личных цветов: серверные значения применяются, старые локальные переносятся в облако. */
+    private fun syncChatBubbleColors(config: ServerConfig, session: StoredSession) {
+        viewModelScope.launch {
+            when (val result = client.listMyChatBubbleColors(config, session.accessToken, session.userId)) {
+                is ApiResult.Success -> {
+                    val remote = result.data.associate { it.chatId to it.colorHex }
+                    remote.forEach { (chatId, color) ->
+                        ChatPrefs.updateChatBubbleColor(chatId, color)
+                    }
+                    ChatPrefs.bubbleColors.toMap().forEach { (chatId, color) ->
+                        if (chatId !in remote) {
+                            client.saveMyChatBubbleColor(config, session.accessToken, session.userId, chatId, color)
+                        }
+                    }
+                }
+                is ApiResult.Error -> Unit
+            }
+        }
+    }
+
+    /** Сохраняет выбор локально сразу и отправляет его в личное облачное хранилище аккаунта. */
+    fun saveChatBubbleColor(chatId: String, colorHex: String?) {
+        ChatPrefs.updateChatBubbleColor(chatId, colorHex)
+        val config = storage.getServerConfig()
+        val session = storage.getSession() ?: return
+        viewModelScope.launch {
+            when (val result = client.saveMyChatBubbleColor(
+                config, session.accessToken, session.userId, chatId, colorHex
+            )) {
+                is ApiResult.Success -> Unit
+                is ApiResult.Error -> showInfoDialog(
+                    "Цвет сообщения сохранён на устройстве",
+                    "Не удалось синхронизировать цвет с сервером. Проверьте подключение и выполните SQL-файл 202612140004_personal_chat_preferences.sql в Supabase."
                 )
             }
         }
