@@ -33,6 +33,7 @@ create table if not exists public.chats (
   family_id uuid not null references public.families(id) on delete cascade,
   title text not null,
   kind text not null check (kind in ('family','direct')),
+  avatar_path text,
   created_at timestamptz not null default now()
 );
 create table if not exists public.chat_members (
