@@ -112,7 +112,8 @@ fun ChatDetailScreen(
     members: List<FamilyMember> = emptyList(),
     onForward: (String, List<ChatMessage>) -> Unit = { _, _ -> },
     onToggleReaction: (String, String) -> Unit = { _, _ -> },
-    onTogglePin: (String) -> Unit = {}
+    onTogglePin: (String) -> Unit = {},
+    onRenameChat: (String, String) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
     var draft by remember { mutableStateOf("") }
@@ -816,6 +817,7 @@ fun ChatDetailScreen(
             onOpenFile = onOpenFile,
             onCall = onCallClick,
             onVideo = onVideoCallClick,
+            onRename = { newTitle -> onRenameChat(chat.id, newTitle) },
             wallpaper = ChatPrefs.wallpapers[chat.id],
             onWallpaper = { spec ->
                 if (spec == null) com.nexo.family.data.WallpaperStore.delete(context, chat.id)
