@@ -480,6 +480,33 @@ class SupabaseClient {
     }
 
 
+    suspend fun renameFamilyChat(
+        config: ServerConfig,
+        accessToken: String,
+        chatId: String,
+        newTitle: String
+    ): ApiResult<Boolean> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject()
+                .put("p_chat_id", chatId)
+                .put("p_new_title", newTitle.trim())
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/rename_family_chat")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось изменить название чата"), resp.code)
+                else ApiResult.Success(raw.trim().equals("true", ignoreCase = true) || raw.trim() == "1")
+            }
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
+        }
+    }
+
     suspend fun listMyChatsWithPreview(
         config: ServerConfig,
         accessToken: String
