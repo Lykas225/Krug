@@ -119,6 +119,58 @@ fun GalleryScreen(
             }
         }
 
+        item {
+            NexoCard {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(46.dp)
+                            .background(NexoColors.TurquoiseDim, RoundedCornerShape(14.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Rounded.Collections,
+                            contentDescription = null,
+                            tint = NexoColors.Turquoise,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "Общие воспоминания",
+                            color = NexoColors.TextPrimary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp
+                        )
+                        Text(
+                            "Фотографии и альбомы вашей семьи",
+                            color = NexoColors.TextSecondary,
+                            fontSize = 11.sp
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            photos.size.toString(),
+                            color = NexoColors.Turquoise,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "фото · ${albums.size - 1} альб.",
+                            color = NexoColors.TextSecondary,
+                            fontSize = 10.sp
+                        )
+                    }
+                }
+            }
+        }
+
         if (isUploading) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
