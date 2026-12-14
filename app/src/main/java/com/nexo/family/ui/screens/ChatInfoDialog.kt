@@ -411,6 +411,10 @@ fun ChatInfoDialog(
     }
 }
 
+private val BUBBLE_COLOR_PRESETS = listOf(
+    "#245C79", "#285C4D", "#604A83", "#76502E", "#9A405B"
+)
+
 @Composable
 private fun EmptyTab(text: String) {
     Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
