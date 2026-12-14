@@ -19,8 +19,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -165,6 +171,49 @@ fun AppearanceScreen(onBack: () -> Unit) {
                             selected = cfg.presetId == preset.id,
                             onClick = { ThemeManager.update(preset.config) }
                         )
+                    }
+                }
+            }
+
+            item { SectionLabel("Фоны чатов") }
+            item {
+                NexoCard {
+                    Column(
+                        Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            "Градиенты можно выбрать в настройках конкретного чата. Новые фоны добавлены в общую галерею.",
+                            color = NexoColors.TextSecondary,
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp
+                        )
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            items(WALLPAPER_PRESETS, key = { it.first }) { preset ->
+                                Column(
+                                    modifier = Modifier.width(104.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Box(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .height(76.dp)
+                                            .clip(RoundedCornerShape(13.dp))
+                                            .background(Brush.verticalGradient(preset.second))
+                                            .semantics {
+                                                contentDescription = "Предпросмотр фона: ${preset.first}"
+                                            }
+                                    )
+                                    Text(
+                                        preset.first,
+                                        color = NexoColors.TextPrimary,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -445,7 +494,11 @@ private fun PresetChip(title: String, c: NexoThemeConfig, selected: Boolean, onC
                 BorderStroke(if (selected) 2.dp else 1.dp, if (selected) c.accent else c.text.copy(alpha = 0.18f)),
                 RoundedCornerShape(16.dp)
             )
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                this.selected = selected
+                contentDescription = if (selected) "Тема $title, выбрана" else "Тема $title"
+            }
             .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
