@@ -41,8 +41,9 @@ fun GifPickerDialog(
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var sending by remember { mutableStateOf(false) }
+    var retryToken by remember { mutableStateOf(0) }
 
-    LaunchedEffect(query) {
+    LaunchedEffect(query, retryToken) {
         if (query.isNotBlank()) delay(450)
         loading = true
         error = null
@@ -98,13 +99,24 @@ fun GifPickerDialog(
                             modifier = Modifier.align(Alignment.Center),
                             color = NexoColors.Turquoise
                         )
-                        error != null -> Text(
-                            error ?: "",
-                            color = NexoColors.DangerRed,
-                            fontSize = 14.sp,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.align(Alignment.Center).padding(24.dp)
-                        )
+                        error != null -> Column(
+                            modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text(
+                                error ?: "Не удалось загрузить GIF",
+                                color = NexoColors.DangerRed,
+                                fontSize = 14.sp,
+                                textAlign = TextAlign.Center
+                            )
+                            TextButton(
+                                onClick = { retryToken++ },
+                                enabled = !loading
+                            ) {
+                                Text("Повторить", color = NexoColors.Turquoise)
+                            }
+                        }
                         gifs.isEmpty() -> Text(
                             "Ничего не найдено",
                             color = NexoColors.TextSecondary,
