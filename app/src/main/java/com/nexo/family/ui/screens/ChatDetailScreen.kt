@@ -820,6 +820,7 @@ fun ChatDetailScreen(
             onCall = onCallClick,
             onVideo = onVideoCallClick,
             onRename = { newTitle -> onRenameChat(chat.id, newTitle) },
+            onChatAvatar = { uri -> onSetChatAvatar(chat.id, uri) },
             wallpaper = ChatPrefs.wallpapers[chat.id],
             onWallpaper = { spec ->
                 if (spec == null) com.nexo.family.data.WallpaperStore.delete(context, chat.id)
