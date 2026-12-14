@@ -321,8 +321,11 @@ fun ChatInfoDialog(
                                             color = NexoColors.TextSecondary, fontSize = 11.sp
                                         )
                                     }
-                                    IconButton(onClick = { onTogglePin(m.id) }) {
-                                        Icon(Icons.Rounded.Close, contentDescription = "Открепить", tint = NexoColors.TextSecondary)
+                                    TextButton(
+                                        onClick = { onTogglePin(m.id) },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                                    ) {
+                                        Text("Открепить", color = NexoColors.TextSecondary, fontSize = 11.sp)
                                     }
                                 }
                             }
