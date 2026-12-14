@@ -28,6 +28,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nexo.family.model.ChatPreview
@@ -225,6 +229,21 @@ fun ChatsScreen(
                                     onLongPress = { if (i >= 5) editingFolder = folderList.getOrNull(i - 5) }
                                 )
                             }
+                            .semantics {
+                                selected = selected
+                                onClick(label = if (selected) "Выбран фильтр $title" else "Выбрать фильтр $title") {
+                                    filter = i
+                                    true
+                                }
+                                onLongClick(label = "Изменить папку $title") {
+                                    if (i >= 5) {
+                                        editingFolder = folderList.getOrNull(i - 5)
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                }
+                            }
                             .padding(horizontal = 14.dp, vertical = 7.dp)
                     )
                 }
@@ -238,7 +257,10 @@ fun ChatsScreen(
                     modifier = Modifier
                         .clip(RoundedCornerShape(16.dp))
                         .background(NexoColors.GraphiteCard)
-                        .clickable { creatingFolder = true }
+                        .clickable(
+                            onClickLabel = "Создать папку чатов",
+                            onClick = { creatingFolder = true }
+                        )
                         .padding(horizontal = 14.dp, vertical = 7.dp)
                 )
             }
