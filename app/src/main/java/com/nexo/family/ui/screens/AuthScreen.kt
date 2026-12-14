@@ -68,7 +68,7 @@ fun AuthScreen(
                     .background(Brush.linearGradient(listOf(NexoColors.Turquoise, NexoColors.Purple))),
                 contentAlignment = Alignment.Center
             ) {
-                Text("N", color = NexoColors.OnAccent, fontSize = 28.sp, fontWeight = FontWeight.Black)
+                Icon(Icons.Rounded.Groups, contentDescription = "Круг", tint = NexoColors.OnAccent, modifier = Modifier.size(30.dp))
             }
             Spacer(Modifier.width(14.dp))
             Column {
