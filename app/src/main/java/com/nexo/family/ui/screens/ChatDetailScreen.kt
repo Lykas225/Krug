@@ -128,6 +128,7 @@ fun ChatDetailScreen(
     var menuMessage by remember { mutableStateOf<ChatMessage?>(null) }
     var replyTo by remember { mutableStateOf<ChatMessage?>(null) }
     var selectedIds by remember { mutableStateOf(setOf<String>()) }
+    var pendingDelete by remember { mutableStateOf<List<ChatMessage>?>(null) }
     var highlightId by remember { mutableStateOf<String?>(null) }
     val selectionMode = selectedIds.isNotEmpty()
     val clipboard = LocalClipboardManager.current
@@ -319,8 +320,7 @@ fun ChatDetailScreen(
                         }
                         if (picked.isNotEmpty() && picked.all { it.isMine }) {
                             IconButton(onClick = {
-                                picked.forEach { onDeleteMessage(it.id) }
-                                selectedIds = emptySet()
+                                pendingDelete = picked
                             }) {
                                 Icon(Icons.Rounded.Delete, contentDescription = "Удалить", tint = NexoColors.DangerRed)
                             }
@@ -736,7 +736,7 @@ fun ChatDetailScreen(
             },
             onDelete = {
                 menuMessage = null
-                onDeleteMessage(target.id)
+                pendingDelete = listOf(target)
             },
             onSelect = {
                 selectedIds = setOf(target.id)
@@ -827,6 +827,49 @@ fun ChatDetailScreen(
             mediaCache = mediaCache,
             onOpenFile = onOpenFile,
             onClose = { showMediaPanel = false }
+        )
+    }
+
+    pendingDelete?.let { targets ->
+        val ownMessages = targets.filter { it.isMine }
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            containerColor = NexoColors.GraphiteCard,
+            shape = RoundedCornerShape(22.dp),
+            title = {
+                Text(
+                    if (ownMessages.size > 1) "Удалить сообщения?" else "Удалить сообщение?",
+                    color = NexoColors.TextPrimary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp
+                )
+            },
+            text = {
+                Text(
+                    if (ownMessages.size > 1)
+                        "Будет удалено сообщений: ${ownMessages.size}. Это действие нельзя отменить."
+                    else
+                        "Сообщение будет удалено без возможности восстановления.",
+                    color = NexoColors.TextSecondary
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        ownMessages.forEach { onDeleteMessage(it.id) }
+                        pendingDelete = null
+                        selectedIds = emptySet()
+                    },
+                    enabled = ownMessages.isNotEmpty()
+                ) {
+                    Text("Удалить", color = NexoColors.DangerRed, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) {
+                    Text("Отмена", color = NexoColors.TextSecondary)
+                }
+            }
         )
     }
 
