@@ -139,6 +139,38 @@ fun ChatsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
         item {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Сообщения",
+                        color = NexoColors.TextPrimary,
+                        fontSize = 25.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.4).sp
+                    )
+                    Surface(color = NexoColors.TurquoiseDim, shape = RoundedCornerShape(12.dp)) {
+                        Text(
+                            text = "${filtered.size} чатов",
+                            color = NexoColors.Turquoise,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = "Ваша семья и близкие всегда на связи",
+                    color = NexoColors.TextSecondary,
+                    fontSize = 12.sp
+                )
+            }
+        }
+
+        item {
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = onSearchChange,
@@ -262,7 +294,7 @@ fun ChatsScreen(
         }
 
         if (others.isNotEmpty()) {
-            item { SectionLabel("Личные беседы", "${others.size}") }
+            item { SectionLabel("Недавние чаты", "${others.size}") }
             items(others, key = { it.id }) { chat ->
                 Box(Modifier.animateItem()) {
                     ChatRowCard(
