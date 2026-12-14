@@ -1,6 +1,8 @@
 package com.nexo.family.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -58,6 +60,32 @@ fun FamilyScreen(
     var memberPendingRemoval by remember { mutableStateOf<FamilyMember?>(null) }
     var isRefreshing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    var memberSearch by remember { mutableStateOf("") }
+    var memberFilter by remember { mutableStateOf("Все") }
+    var onlineFirst by remember { mutableStateOf(true) }
+    val memberFilters = listOf("Все", "В сети", "Админы", "Участники")
+    val visibleMembers = remember(members, memberSearch, memberFilter, onlineFirst) {
+        val query = memberSearch.trim().lowercase()
+        members
+            .filter { member ->
+                query.isBlank() ||
+                    member.name.lowercase().contains(query) ||
+                    member.status.lowercase().contains(query) ||
+                    member.role.label.lowercase().contains(query)
+            }
+            .filter { member ->
+                when (memberFilter) {
+                    "В сети" -> member.isOnline
+                    "Админы" -> member.role == MemberRole.OWNER || member.role == MemberRole.ADMIN
+                    "Участники" -> member.role == MemberRole.MEMBER
+                    else -> true
+                }
+            }
+            .sortedWith(
+                compareByDescending<FamilyMember> { onlineFirst && it.isOnline }
+                    .thenBy { it.name.lowercase() }
+            )
+    }
 
     PullToRefreshBox(
         isRefreshing = isRefreshing,
@@ -173,10 +201,55 @@ fun FamilyScreen(
         }
 
         item {
-            SectionLabel("Участники семьи", "${members.size} / $memberLimit")
+            SectionLabel("Участники семьи", "${visibleMembers.size} из ${members.size}")
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = memberSearch,
+                    onValueChange = { memberSearch = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    placeholder = { Text("Поиск по имени, роли или статусу") },
+                    leadingIcon = {
+                        Icon(Icons.Rounded.Search, contentDescription = null, tint = NexoColors.TextSecondary)
+                    },
+                    trailingIcon = {
+                        if (memberSearch.isNotEmpty()) {
+                            IconButton(onClick = { memberSearch = "" }) {
+                                Icon(Icons.Rounded.Close, contentDescription = "Очистить поиск")
+                            }
+                        }
+                    }
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    memberFilters.forEach { filter ->
+                        FilterChip(
+                            selected = memberFilter == filter,
+                            onClick = { memberFilter = filter },
+                            label = { Text(filter) }
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = { onlineFirst = !onlineFirst }) {
+                        Icon(Icons.Rounded.Sort, contentDescription = null, modifier = Modifier.size(17.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (onlineFirst) "Сначала в сети" else "По имени")
+                    }
+                }
+            }
         }
 
-        items(members, key = { it.id }) { member ->
+        items(visibleMembers, key = { it.id }) { member ->
             var menuExpanded by remember { mutableStateOf(false) }
             val canEditMember = !member.isCurrentUser && member.role != MemberRole.OWNER && (
                 currentUserRole == MemberRole.OWNER ||
@@ -266,12 +339,12 @@ fun FamilyScreen(
             }
         }
 
-        if (members.isEmpty()) {
+        if (visibleMembers.isEmpty()) {
             item {
                 NexoEmptyState(
-                    icon = Icons.Rounded.Groups,
-                    title = "В семье пока нет участников",
-                    subtitle = "Пригласите близких по коду"
+                    icon = if (members.isEmpty()) Icons.Rounded.Groups else Icons.Rounded.SearchOff,
+                    title = if (members.isEmpty()) "В семье пока нет участников" else "Ничего не найдено",
+                    subtitle = if (members.isEmpty()) "Пригласите близких по коду" else "Измените запрос или выберите другой фильтр"
                 )
             }
         }
