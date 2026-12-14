@@ -17,6 +17,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 import com.nexo.family.ui.components.NexoCard
 import com.nexo.family.ui.theme.NexoColors
 
@@ -138,7 +141,8 @@ fun CreateFamilyScreen(
 
                 OutlinedTextField(
                     value = inviteCode,
-                    onValueChange = { inviteCode = it.uppercase() },
+                    onValueChange = { inviteCode = it.uppercase().take(32) },
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Код приглашения") },
                     placeholder = { Text("NEXO-XXXXX-XXXXX", color = NexoColors.TextSecondary) },
@@ -149,6 +153,7 @@ fun CreateFamilyScreen(
                 OutlinedTextField(
                     value = joinDisplayName,
                     onValueChange = { if (it.length <= 60) joinDisplayName = it },
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Ваше имя в семье") },
                     placeholder = { Text("Например: Мама", color = NexoColors.TextSecondary) },
@@ -202,6 +207,7 @@ fun CreateFamilyScreen(
                 OutlinedTextField(
                     value = displayName,
                     onValueChange = { if (it.length <= 60) displayName = it },
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Ваше имя в семье") },
                     placeholder = { Text("Например: Алексей", color = NexoColors.TextSecondary) },
@@ -212,6 +218,7 @@ fun CreateFamilyScreen(
                 OutlinedTextField(
                     value = familyName,
                     onValueChange = { if (it.length <= 80) familyName = it },
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Название семьи") },
                     placeholder = { Text("NEXO Family", color = NexoColors.TextSecondary) },
