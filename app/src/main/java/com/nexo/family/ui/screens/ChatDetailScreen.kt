@@ -161,6 +161,22 @@ fun ChatDetailScreen(
             highlightId = null
         }
     }
+
+    // When searching, fetch older pages until the full chat history has been checked.
+    // The cursor guard prevents an endless retry if a page request fails.
+    var lastSearchLoad by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    LaunchedEffect(searchMode, searchQuery, messages.size, hasOlderMessages, isLoadingOlderMessages) {
+        val query = searchQuery.trim().lowercase()
+        if (!searchMode || query.length < 2) {
+            lastSearchLoad = null
+            return@LaunchedEffect
+        }
+        val cursor = query to messages.size
+        if (hasOlderMessages && !isLoadingOlderMessages && lastSearchLoad != cursor) {
+            lastSearchLoad = cursor
+            onLoadOlderMessages()
+        }
+    }
     BackHandler(enabled = searchMode && !selectionMode) {
         searchMode = false
         searchQuery = ""
