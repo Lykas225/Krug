@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -294,7 +295,13 @@ fun ChatInfoDialog(
 
 @Composable
 private fun EmptyTab(text: String) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(text, color = NexoColors.TextSecondary, fontSize = 14.sp)
+    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(NexoColors.GraphiteCard), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Info, contentDescription = null, tint = NexoColors.Turquoise, modifier = Modifier.size(28.dp))
+            }
+            Text(text, color = NexoColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text("Здесь появится содержимое, когда им поделятся в чате", color = NexoColors.TextSecondary, fontSize = 12.sp)
+        }
     }
 }

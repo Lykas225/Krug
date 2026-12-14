@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nexo.family.model.GalleryPhoto
 import com.nexo.family.ui.components.NexoCard
-import com.nexo.family.ui.components.NexoEmptyState
 import com.nexo.family.ui.components.SectionLabel
 import com.nexo.family.ui.theme.NexoColors
 import kotlinx.coroutines.delay
@@ -207,15 +206,6 @@ fun GalleryScreen(
                 }
             }
 
-            if (displayed.isEmpty()) {
-                item {
-                    NexoEmptyState(
-                        icon = Icons.Rounded.PhotoLibrary,
-                        title = "В галерее пока нет фото",
-                        subtitle = "Добавьте первые семейные снимки"
-                    )
-                }
-            }
         }
     }
     }
