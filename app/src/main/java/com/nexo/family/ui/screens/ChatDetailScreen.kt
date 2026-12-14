@@ -330,6 +330,22 @@ fun ChatDetailScreen(
                         }) {
                             Icon(Icons.Rounded.ContentCopy, contentDescription = "Копировать", tint = NexoColors.TextPrimary)
                         }
+                        IconButton(onClick = {
+                            val shouldUnpin = picked.isNotEmpty() && picked.all { it.isPinned }
+                            picked.filter { it.isPinned != !shouldUnpin }.forEach { onTogglePin(it.id) }
+                            selectedIds = emptySet()
+                            Toast.makeText(
+                                context,
+                                if (shouldUnpin) "Сообщения откреплены" else "Сообщения закреплены",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }) {
+                            Icon(
+                                Icons.Rounded.PushPin,
+                                contentDescription = "Закрепить или открепить",
+                                tint = if (picked.any { it.isPinned }) NexoColors.Turquoise else NexoColors.TextPrimary
+                            )
+                        }
                         IconButton(onClick = { forwardList = picked }) {
                             Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Переслать", tint = NexoColors.TextPrimary)
                         }
