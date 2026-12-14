@@ -697,6 +697,17 @@ fun ChatDetailScreen(
                             onValueChange = { draft = it },
                             modifier = Modifier.weight(1f),
                             placeholder = { Text("Сообщение…", color = NexoColors.TextSecondary, fontSize = 14.sp) },
+                            trailingIcon = {
+                                if (draft.isNotEmpty()) {
+                                    IconButton(onClick = { draft = "" }) {
+                                        Icon(
+                                            Icons.Rounded.Close,
+                                            contentDescription = "Очистить черновик сообщения",
+                                            tint = NexoColors.TextSecondary
+                                        )
+                                    }
+                                }
+                            },
                             shape = RoundedCornerShape(24.dp),
                             maxLines = 4,
                             colors = OutlinedTextFieldDefaults.colors(
