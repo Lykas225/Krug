@@ -40,7 +40,7 @@ fun NexoTopBar(
     onProfileClick: () -> Unit
 ) {
     Surface(
-        color = NexoColors.SurfaceBar,
+        color = NexoColors.DeepNavy,
         tonalElevation = 0.dp
     ) {
         Column {
@@ -48,14 +48,13 @@ fun NexoTopBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                    .padding(horizontal = 18.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // NEXO Emblem
                 Box(
                     modifier = Modifier
-                        .size(42.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .size(46.dp)
+                        .clip(RoundedCornerShape(16.dp))
                         .background(
                             Brush.linearGradient(
                                 listOf(NexoColors.Turquoise, NexoColors.Purple)
@@ -64,9 +63,9 @@ fun NexoTopBar(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "N",
+                        text = "К",
                         color = NexoColors.OnAccent,
-                        fontSize = 22.sp,
+                        fontSize = 25.sp,
                         fontWeight = FontWeight.Black
                     )
                 }
@@ -75,22 +74,23 @@ fun NexoTopBar(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = familyName,
+                        text = "Круг",
                         color = NexoColors.TextPrimary,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.4).sp
                     )
-                    Spacer(Modifier.height(2.dp))
+                    Spacer(Modifier.height(3.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             modifier = Modifier
-                                .size(8.dp)
+                                .size(7.dp)
                                 .clip(CircleShape)
                                 .background(NexoColors.SuccessGreen)
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = "$onlineCount в сети • Закрытая группа",
+                            text = "$familyName  ·  $onlineCount в сети",
                             color = NexoColors.TextSecondary,
                             fontSize = 11.sp,
                             maxLines = 1
@@ -98,17 +98,16 @@ fun NexoTopBar(
                     }
                 }
 
-                // Notifications button
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(14.dp))
                         .background(NexoColors.GraphiteCard)
                         .clickable { onNotificationsClick() },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Notifications,
+                        imageVector = Icons.Rounded.NotificationsNone,
                         contentDescription = "Уведомления",
                         tint = NexoColors.TextPrimary,
                         modifier = Modifier.size(21.dp)
@@ -117,17 +116,16 @@ fun NexoTopBar(
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
-                                .padding(top = 6.dp, end = 7.dp)
-                                .size(9.dp)
+                                .padding(top = 7.dp, end = 7.dp)
+                                .size(8.dp)
                                 .clip(CircleShape)
-                                .background(NexoColors.Turquoise)
+                                .background(NexoColors.DangerRed)
                         )
                     }
                 }
 
                 Spacer(Modifier.width(10.dp))
 
-                // User Avatar -> Profile & Settings
                 NexoAvatar(
                     initials = userDisplayName.trim().take(2).uppercase().ifEmpty { "?" },
                     accentColor = NexoColors.Turquoise,
@@ -135,7 +133,10 @@ fun NexoTopBar(
                     modifier = Modifier.clickable { onProfileClick() }
                 )
             }
-            HorizontalDivider(color = NexoColors.CardBorder.copy(alpha = 0.55f), thickness = 1.dp)
+            HorizontalDivider(
+                color = NexoColors.CardBorder.copy(alpha = 0.35f),
+                thickness = 1.dp
+            )
         }
     }
 }
@@ -147,21 +148,24 @@ fun NexoBottomBar(
 ) {
     Surface(
         color = NexoColors.SurfaceBar,
-        tonalElevation = 0.dp
+        tonalElevation = 8.dp
     ) {
         Column {
-            HorizontalDivider(color = NexoColors.CardBorder.copy(alpha = 0.55f), thickness = 1.dp)
+            HorizontalDivider(
+                color = NexoColors.CardBorder.copy(alpha = 0.45f),
+                thickness = 1.dp
+            )
             NavigationBar(
                 containerColor = NexoColors.SurfaceBar,
                 tonalElevation = 0.dp,
                 modifier = Modifier
                     .navigationBarsPadding()
-                    .height(84.dp)
+                    .height(76.dp)
             ) {
                 val items: List<Pair<NexoTab, ImageVector>> = listOf(
-                    NexoTab.CHATS to Icons.Rounded.ChatBubble,
+                    NexoTab.CHATS to Icons.Rounded.ChatBubbleOutline,
                     NexoTab.FAMILY to Icons.Rounded.Groups,
-                    NexoTab.EVENTS to Icons.Rounded.Event,
+                    NexoTab.EVENTS to Icons.Rounded.CalendarMonth,
                     NexoTab.GALLERY to Icons.Rounded.PhotoLibrary,
                     NexoTab.AI to Icons.Rounded.AutoAwesome
                 )
@@ -176,7 +180,7 @@ fun NexoBottomBar(
                             Icon(
                                 imageVector = icon,
                                 contentDescription = tab.title,
-                                modifier = Modifier.size(23.dp)
+                                modifier = Modifier.size(if (selected) 24.dp else 22.dp)
                             )
                         },
                         label = {
@@ -187,21 +191,21 @@ fun NexoBottomBar(
                                     minOf(barDensity.fontScale, 1.0f)
                                 )
                             ) {
-                            Text(
-                                text = tab.title,
-                                fontSize = 10.sp,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                maxLines = 1,
-                                softWrap = false
-                            )
+                                Text(
+                                    text = tab.title,
+                                    fontSize = 10.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
                             }
                         },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = activeColor,
                             selectedTextColor = activeColor,
                             indicatorColor = indicatorColor,
-                            unselectedIconColor = NexoColors.TextSecondary,
-                            unselectedTextColor = NexoColors.TextSecondary
+                            unselectedIconColor = NexoColors.TextSecondary.copy(alpha = 0.78f),
+                            unselectedTextColor = NexoColors.TextSecondary.copy(alpha = 0.78f)
                         )
                     )
                 }
