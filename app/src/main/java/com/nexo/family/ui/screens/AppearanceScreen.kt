@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -100,6 +101,59 @@ fun AppearanceScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item { PreviewCard() }
+
+            item {
+                val activePreset = ThemeManager.presets.firstOrNull { it.id == cfg.presetId }
+                NexoCard {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(RoundedCornerShape(13.dp))
+                                .background(cfg.accent),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "К",
+                                color = if (cfg.accent.luminance() > 0.45f) Color(0xFF0A101F) else Color.White,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                "Текущая палитра",
+                                color = NexoColors.TextSecondary,
+                                fontSize = 11.sp
+                            )
+                            Text(
+                                activePreset?.title ?: "Свои цвета",
+                                color = NexoColors.TextPrimary,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        Surface(
+                            color = NexoColors.TurquoiseDim,
+                            shape = RoundedCornerShape(50)
+                        ) {
+                            Text(
+                                "Активна",
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                color = NexoColors.Turquoise,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+            }
 
             item { SectionLabel("Тема") }
             item {
