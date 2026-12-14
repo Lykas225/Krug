@@ -702,8 +702,8 @@ fun ChatDetailScreen(
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedContainerColor = NexoColors.GraphiteCard,
                                 unfocusedContainerColor = NexoColors.GraphiteCard,
-                                focusedBorderColor = NexoColors.Turquoise,
-                                unfocusedBorderColor = NexoColors.CardBorder,
+                                focusedBorderColor = NexoColors.Turquoise.copy(alpha = 0.75f),
+                                unfocusedBorderColor = NexoColors.CardBorder.copy(alpha = 0.45f),
                                 focusedTextColor = NexoColors.TextPrimary,
                                 unfocusedTextColor = NexoColors.TextPrimary
                             )
@@ -1189,8 +1189,8 @@ private fun MessageBubbleItem(
         if (appear.value < 1f) appear.animateTo(1f, spring(dampingRatio = 0.8f, stiffness = 380f))
     }
 
-    val big = 16.dp
-    val tail = if (isLastInGroup) 4.dp else big
+    val big = 18.dp
+    val tail = if (isLastInGroup) 7.dp else big
     val bubbleShape = RoundedCornerShape(
         topStart = big,
         topEnd = big,
