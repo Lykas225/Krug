@@ -58,6 +58,31 @@ fun FamilyScreen(
     var memberPendingRemoval by remember { mutableStateOf<FamilyMember?>(null) }
     var isRefreshing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    var memberSearch by remember { mutableStateOf("") }
+    var memberFilter by remember { mutableStateOf("Все") }
+    var onlineFirst by remember { mutableStateOf(true) }
+    val filteredMembers = remember(members, memberSearch, memberFilter, onlineFirst) {
+        members.asSequence()
+            .filter { member ->
+                when (memberFilter) {
+                    "Онлайн" -> member.isOnline
+                    "Не в сети" -> !member.isOnline
+                    else -> true
+                }
+            }
+            .filter { member ->
+                val query = memberSearch.trim()
+                query.isBlank() ||
+                    member.name.contains(query, ignoreCase = true) ||
+                    member.status.contains(query, ignoreCase = true) ||
+                    member.role.label.contains(query, ignoreCase = true)
+            }
+            .let { sequence ->
+                if (onlineFirst) sequence.sortedByDescending { it.isOnline }
+                else sequence
+            }
+            .toList()
+    }
 
     PullToRefreshBox(
         isRefreshing = isRefreshing,
@@ -173,10 +198,65 @@ fun FamilyScreen(
         }
 
         item {
-            SectionLabel("Участники семьи", "${members.size} / $memberLimit")
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionLabel("Участники семьи", "${filteredMembers.size} из ${members.size}")
+                OutlinedTextField(
+                    value = memberSearch,
+                    onValueChange = { memberSearch = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    placeholder = { Text("Поиск по имени, статусу или роли") },
+                    leadingIcon = {
+                        Icon(Icons.Rounded.Search, contentDescription = null, tint = NexoColors.TextSecondary)
+                    },
+                    trailingIcon = {
+                        if (memberSearch.isNotEmpty()) {
+                            IconButton(onClick = { memberSearch = "" }) {
+                                Icon(Icons.Rounded.Close, contentDescription = "Очистить поиск")
+                            }
+                        }
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = NexoColors.TextPrimary,
+                        unfocusedTextColor = NexoColors.TextPrimary,
+                        focusedBorderColor = NexoColors.Turquoise,
+                        unfocusedBorderColor = NexoColors.CardBorder,
+                        focusedPlaceholderColor = NexoColors.TextSecondary,
+                        unfocusedPlaceholderColor = NexoColors.TextSecondary,
+                        cursorColor = NexoColors.Turquoise
+                    )
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    listOf("Все", "Онлайн", "Не в сети").forEach { filter ->
+                        FilterChip(
+                            selected = memberFilter == filter,
+                            onClick = { memberFilter = filter },
+                            label = { Text(filter) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = NexoColors.TurquoiseDim,
+                                selectedLabelColor = NexoColors.Turquoise,
+                                labelColor = NexoColors.TextSecondary
+                            )
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
+                    IconButton(onClick = { onlineFirst = !onlineFirst }) {
+                        Icon(
+                            if (onlineFirst) Icons.Rounded.Sort else Icons.Rounded.SortByAlpha,
+                            contentDescription = if (onlineFirst) "Сначала онлайн" else "Исходный порядок",
+                            tint = NexoColors.Turquoise
+                        )
+                    }
+                }
+            }
         }
 
-        items(members, key = { it.id }) { member ->
+        items(filteredMembers, key = { it.id }) { member ->
             var menuExpanded by remember { mutableStateOf(false) }
             val canEditMember = !member.isCurrentUser && member.role != MemberRole.OWNER && (
                 currentUserRole == MemberRole.OWNER ||
@@ -266,12 +346,12 @@ fun FamilyScreen(
             }
         }
 
-        if (members.isEmpty()) {
+        if (filteredMembers.isEmpty()) {
             item {
                 NexoEmptyState(
-                    icon = Icons.Rounded.Groups,
-                    title = "В семье пока нет участников",
-                    subtitle = "Пригласите близких по коду"
+                    icon = if (members.isEmpty()) Icons.Rounded.Groups else Icons.Rounded.SearchOff,
+                    title = if (members.isEmpty()) "В семье пока нет участников" else "Ничего не найдено",
+                    subtitle = if (members.isEmpty()) "Пригласите близких по коду" else "Измените запрос или фильтр"
                 )
             }
         }
