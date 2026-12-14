@@ -76,6 +76,22 @@ fun EventsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
         item {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = "Семейные события",
+                    color = NexoColors.TextPrimary,
+                    fontSize = 25.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "Общие планы, покупки и задачи семьи",
+                    color = NexoColors.TextSecondary,
+                    fontSize = 13.sp
+                )
+            }
+        }
+        item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
