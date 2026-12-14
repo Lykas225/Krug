@@ -22,6 +22,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -61,27 +62,51 @@ fun NexoTopBar(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(7.dp).clip(CircleShape).background(NexoColors.SuccessGreen))
                         Spacer(Modifier.width(6.dp))
-                        Text("$familyName  ·  $onlineCount в сети", color = NexoColors.TextSecondary,
+                        Text("$familyName  ·  ${onlineCount.coerceAtLeast(0)} в сети", color = NexoColors.TextSecondary,
                             fontSize = 11.sp, maxLines = 1)
                     }
                 }
                 Box(
                     modifier = Modifier.size(42.dp).clip(RoundedCornerShape(14.dp))
-                        .background(NexoColors.GraphiteCard).clickable { onNotificationsClick() },
+                        .background(NexoColors.GraphiteCard)
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = "Открыть уведомления",
+                            onClick = onNotificationsClick
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.NotificationsNone, contentDescription = "Уведомления",
-                        tint = NexoColors.TextPrimary, modifier = Modifier.size(21.dp))
-                    if (unreadNotifications > 0) {
-                        Box(Modifier.align(Alignment.TopEnd).padding(top = 7.dp, end = 7.dp)
-                            .size(8.dp).clip(CircleShape).background(NexoColors.DangerRed))
+                    BadgedBox(
+                        badge = {
+                            if (unreadNotifications > 0) {
+                                Badge(containerColor = NexoColors.DangerRed) {
+                                    Text(
+                                        text = if (unreadNotifications > 99) "99+" else unreadNotifications.toString(),
+                                        color = Color.White,
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                    ) {
+                        Icon(
+                            Icons.Rounded.NotificationsNone,
+                            contentDescription = "Уведомления",
+                            tint = NexoColors.TextPrimary,
+                            modifier = Modifier.size(21.dp)
+                        )
                     }
                 }
                 Spacer(Modifier.width(10.dp))
                 NexoAvatar(
                     initials = userDisplayName.trim().take(2).uppercase().ifEmpty { "?" },
                     accentColor = NexoColors.Turquoise, size = 42.dp,
-                    modifier = Modifier.clickable { onProfileClick() }
+                    modifier = Modifier.clickable(
+                        role = Role.Button,
+                        onClickLabel = "Открыть профиль",
+                        onClick = onProfileClick
+                    )
                 )
             }
             HorizontalDivider(color = NexoColors.CardBorder.copy(alpha = 0.35f), thickness = 1.dp)
