@@ -118,7 +118,7 @@ fun CreateFamilyScreen(
                 )
 
                 Button(
-                    onClick = { onRedeemInvite(inviteCode, joinDisplayName) },
+                    onClick = { onRedeemInvite(inviteCode.trim().uppercase(), joinDisplayName.trim()) },
                     enabled = !isLoading && inviteCode.trim().length >= 8 && joinDisplayName.isNotBlank(),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -182,7 +182,7 @@ fun CreateFamilyScreen(
                 )
 
                 Button(
-                    onClick = { onCreateFamily(displayName, familyName) },
+                    onClick = { onCreateFamily(displayName.trim(), familyName.trim()) },
                     enabled = !isLoading && displayName.isNotBlank() && familyName.isNotBlank(),
                     modifier = Modifier
                         .fillMaxWidth()

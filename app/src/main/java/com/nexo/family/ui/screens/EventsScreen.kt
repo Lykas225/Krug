@@ -213,9 +213,10 @@ fun EventsScreen(
                         Spacer(Modifier.width(8.dp))
                         FilledIconButton(
                             onClick = {
-                                onAddShopping(newProductText)
+                                onAddShopping(newProductText.trim())
                                 newProductText = ""
                             },
+                            enabled = newProductText.isNotBlank(),
                             colors = IconButtonDefaults.filledIconButtonColors(
                                 containerColor = NexoColors.Turquoise,
                                 contentColor = NexoColors.OnAccent
@@ -226,6 +227,15 @@ fun EventsScreen(
                     }
                 }
                 item { SectionLabel("Общий список покупок", "${shoppingList.count { !it.isBought }} осталось") }
+                if (shoppingList.isEmpty()) {
+                    item {
+                        NexoEmptyState(
+                            icon = Icons.Rounded.ShoppingCart,
+                            title = "Список покупок пуст",
+                            subtitle = "Добавьте продукты или вещи, которые нужно купить"
+                        )
+                    }
+                }
                 items(shoppingList, key = { it.id }) { item ->
                     NexoCard(onClick = { onToggleShopping(item.id) }) {
                         Row(
@@ -283,9 +293,10 @@ fun EventsScreen(
                         Spacer(Modifier.width(8.dp))
                         FilledIconButton(
                             onClick = {
-                                onAddTask(newTaskText, "Семья", "На этой неделе")
+                                onAddTask(newTaskText.trim(), "Семья", "На этой неделе")
                                 newTaskText = ""
                             },
+                            enabled = newTaskText.isNotBlank(),
                             colors = IconButtonDefaults.filledIconButtonColors(
                                 containerColor = NexoColors.Turquoise,
                                 contentColor = NexoColors.OnAccent
@@ -296,6 +307,15 @@ fun EventsScreen(
                     }
                 }
                 item { SectionLabel("Семейные задачи", "${tasks.count { !it.isDone }} в работе") }
+                if (tasks.isEmpty()) {
+                    item {
+                        NexoEmptyState(
+                            icon = Icons.Rounded.TaskAlt,
+                            title = "Задач пока нет",
+                            subtitle = "Добавьте семейное дело, чтобы распределить планы"
+                        )
+                    }
+                }
                 items(tasks, key = { it.id }) { task ->
                     NexoCard(onClick = { onToggleTask(task.id) }) {
                         Row(
@@ -372,15 +392,6 @@ fun EventsScreen(
             }
         }
 
-        if (events.isEmpty() && shoppingList.isEmpty() && tasks.isEmpty()) {
-            item {
-                NexoEmptyState(
-                    icon = Icons.Rounded.Event,
-                    title = "Пока нет событий",
-                    subtitle = "Создайте первое семейное событие"
-                )
-            }
-        }
     }
     }
 
@@ -431,7 +442,7 @@ fun EventsScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        onAddEvent(title, date, time, location)
+                        onAddEvent(title.trim(), date.trim(), time.trim(), location.trim())
                         showAddEventDialog = false
                     },
                     enabled = title.isNotBlank(),
