@@ -49,6 +49,8 @@ import com.nexo.family.viewmodel.NexoViewModel
 import kotlinx.coroutines.launch
 
 class MainActivity : FragmentActivity() {
+    var recoveryUri by androidx.compose.runtime.mutableStateOf<Uri?>(null)
+        private set
     override fun onStart() {
         super.onStart()
         com.nexo.family.data.NotificationHelper.appInForeground = true
@@ -95,12 +97,14 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        recoveryUri = intent.data
         handleCallIntent(intent)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handleCallIntent(intent)
+        recoveryUri = intent.data
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
@@ -151,6 +155,7 @@ class MainActivity : FragmentActivity() {
 @Composable
 fun NexoFamilyApp(activity: MainActivity, vm: NexoViewModel = viewModel()) {
     val state by vm.uiState.collectAsState()
+    LaunchedEffect(activity.recoveryUri) { val fragment = activity.recoveryUri?.fragment.orEmpty(); val token = fragment.split('&').firstOrNull { it.startsWith("access_token=") }?.substringAfter('='); val type = fragment.split('&').firstOrNull { it.startsWith("type=") }?.substringAfter('='); if (!token.isNullOrBlank() && type == "recovery") vm.setPasswordRecoveryToken(Uri.decode(token)) }
     val context = LocalContext.current
     var otaUpdate by remember { mutableStateOf<OtaUpdateInfo?>(null) }
     var otaBusy by remember { mutableStateOf(false) }
@@ -281,7 +286,10 @@ fun NexoFamilyApp(activity: MainActivity, vm: NexoViewModel = viewModel()) {
                     noticeMessage = state.authNotice,
                     onSaveServerConfig = { url, key -> vm.saveServerConfig(url, key) },
                     onSignIn = { email, pass -> vm.signIn(email, pass) },
-                    onSignUp = { email, pass -> vm.signUp(email, pass) }
+                    onSignUp = { email, pass -> vm.signUp(email, pass) },
+                    onRequestPasswordReset = { email -> vm.requestPasswordReset(email) },
+                    recoveryToken = state.passwordRecoveryToken,
+                    onCompletePasswordRecovery = { pass -> vm.completePasswordRecovery(pass) }
                 )
             }
 

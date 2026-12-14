@@ -33,9 +33,14 @@ fun AuthScreen(
     noticeMessage: String?,
     onSaveServerConfig: (String, String) -> Unit,
     onSignIn: (String, String) -> Unit,
-    onSignUp: (String, String) -> Unit
+    onSignUp: (String, String) -> Unit,
+    onRequestPasswordReset: (String) -> Unit,
+    recoveryToken: String?,
+    onCompletePasswordRecovery: (String) -> Unit
 ) {
     var isRegisterMode by remember { mutableStateOf(false) }
+    var isResetMode by remember { mutableStateOf(false) }
+    LaunchedEffect(recoveryToken) { if (!recoveryToken.isNullOrBlank()) isResetMode = true }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
@@ -204,7 +209,7 @@ fun AuthScreen(
                     value = password,
                     onValueChange = { password = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Пароль (от 6 символов)") },
+                    label = { Text(if (isResetMode) "Новый пароль (от 6 символов)" else "Пароль (от 6 символов)") },
                     leadingIcon = { Icon(Icons.Rounded.Lock, contentDescription = null, tint = NexoColors.TextSecondary) },
                     trailingIcon = {
                         IconButton(onClick = { showPassword = !showPassword }) {
@@ -249,11 +254,13 @@ fun AuthScreen(
                     }
                 }
 
+                if (!isResetMode && !isRegisterMode) TextButton(onClick = { isResetMode = true; password = "" }, enabled = !isLoading && isServerConfigured && email.isNotBlank(), modifier = Modifier.align(Alignment.End)) { Text("Забыли пароль?", color = NexoColors.Turquoise) }
+
                 Button(
                     onClick = {
-                        if (isRegisterMode) onSignUp(email, password) else onSignIn(email, password)
+                        when { isResetMode && !recoveryToken.isNullOrBlank() -> onCompletePasswordRecovery(password); isResetMode -> onRequestPasswordReset(email); isRegisterMode -> onSignUp(email, password); else -> onSignIn(email, password) }
                     },
-                    enabled = !isLoading && isServerConfigured && email.isNotBlank() && password.length >= 6,
+                    enabled = !isLoading && isServerConfigured && if (isResetMode) { if (recoveryToken.isNullOrBlank()) email.isNotBlank() else password.length >= 6 } else { email.isNotBlank() && password.length >= 6 },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp),
@@ -271,7 +278,7 @@ fun AuthScreen(
                         )
                     } else {
                         Text(
-                            text = if (isRegisterMode) "Создать аккаунт" else "Войти в NEXO Family",
+                            text = when { isResetMode && recoveryToken.isNullOrBlank() -> "Отправить письмо"; isResetMode -> "Сохранить новый пароль"; isRegisterMode -> "Создать аккаунт"; else -> "Войти в NEXO Family" },
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
                         )

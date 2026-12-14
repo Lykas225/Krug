@@ -39,6 +39,7 @@ import com.nexo.family.ui.theme.NexoColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatsScreen(
     chats: List<ChatPreview>,
