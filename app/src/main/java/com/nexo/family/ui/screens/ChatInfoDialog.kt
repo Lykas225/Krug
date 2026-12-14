@@ -33,6 +33,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -142,6 +144,7 @@ fun ChatInfoDialog(
                     Switch(
                         checked = !muted,
                         onCheckedChange = { onMutedChange(!it) },
+                        modifier = Modifier.semantics { contentDescription = "Уведомления чата" },
                         colors = SwitchDefaults.colors(checkedThumbColor = NexoColors.OnAccent, checkedTrackColor = NexoColors.Turquoise)
                     )
                 }
