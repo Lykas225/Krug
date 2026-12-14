@@ -361,6 +361,12 @@ fun NexoFamilyApp(activity: MainActivity, vm: NexoViewModel = viewModel()) {
                             onRefreshServer = { vm.refreshFamilyFromServer() },
                             onSignOut = { vm.signOut() },
                             onCheckUpdate = { vm.checkReleaseUpdateOnce(manual = true) },
+                            onOpenNotificationSettings = {
+                                context.startActivity(
+                                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                )
+                            },
                             onActionInfo = { title, body -> vm.showInfoDialog(title, body) }
                         )
                     }
