@@ -36,6 +36,8 @@ data class RemoteChat(
     val lastSenderId: String = ""
 )
 
+data class RemoteChatAvatar(val chatId: String, val storagePath: String)
+
 data class RemoteReadStatus(val messageId: String, val readCount: Int, val recipientCount: Int, val allRead: Boolean)
 data class RemoteUnreadCount(val chatId: String, val unreadCount: Int)
 
@@ -501,6 +503,66 @@ class SupabaseClient {
                 val raw = resp.body?.string().orEmpty()
                 if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось изменить название чата"), resp.code)
                 else ApiResult.Success(raw.trim().equals("true", ignoreCase = true) || raw.trim() == "1")
+            }
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
+        }
+    }
+
+    suspend fun setFamilyChatAvatar(
+        config: ServerConfig,
+        accessToken: String,
+        chatId: String,
+        avatarPath: String?
+    ): ApiResult<Boolean> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject()
+                .put("p_chat_id", chatId)
+                .put("p_avatar_path", avatarPath)
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/set_family_chat_avatar")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось сохранить аватар чата"), resp.code)
+                else ApiResult.Success(raw.trim().equals("true", ignoreCase = true) || raw.trim() == "1")
+            }
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
+        }
+    }
+
+    suspend fun listMyChatAvatars(
+        config: ServerConfig,
+        accessToken: String
+    ): ApiResult<List<RemoteChatAvatar>> = withContext(Dispatchers.IO) {
+        try {
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/list_my_chat_avatars")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post("{}".toRequestBody(jsonMediaType))
+                .build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) {
+                    return@withContext ApiResult.Error(parseError(raw, "Не удалось загрузить аватары чатов"), resp.code)
+                }
+                val arr = JSONArray(raw)
+                val avatars = buildList {
+                    for (i in 0 until arr.length()) {
+                        val item = arr.getJSONObject(i)
+                        val chatId = item.optString("chat_id", "")
+                        val path = item.optString("avatar_path", "")
+                        if (chatId.isNotBlank() && path.isNotBlank()) add(RemoteChatAvatar(chatId, path))
+                    }
+                }
+                ApiResult.Success(avatars)
             }
         } catch (e: Exception) {
             ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
