@@ -51,8 +51,9 @@ fun CreateFamilyScreen(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("Добро пожаловать", color = NexoColors.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Text(userEmail, color = NexoColors.Turquoise, fontSize = 13.sp, maxLines = 1)
+                Text("Ваша семья начинается здесь", color = NexoColors.TextPrimary, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(5.dp))
+                Text(userEmail, color = NexoColors.Turquoise, fontSize = 12.sp, maxLines = 1)
             }
             TextButton(onClick = onSignOut) {
                 Text("Выйти", color = NexoColors.DangerRed, maxLines = 1, softWrap = false)
@@ -74,6 +75,29 @@ fun CreateFamilyScreen(
             }
         }
 
+        NexoCard(
+            borderColor = NexoColors.Purple.copy(alpha = 0.45f),
+            containerColor = NexoColors.PurpleDim.copy(alpha = 0.22f)
+        ) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier.size(42.dp).clip(RoundedCornerShape(14.dp))
+                        .background(Brush.linearGradient(listOf(NexoColors.Purple, NexoColors.Turquoise))),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Rounded.Home, contentDescription = null, tint = NexoColors.OnAccent)
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("Добро пожаловать в Круг", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text("Создайте семейное пространство или присоединитесь по коду.", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                }
+            }
+        }
+
         // Card 1: Join by Invite Code
         NexoCard(borderColor = NexoColors.Purple.copy(alpha = 0.5f)) {
             Column(
@@ -92,8 +116,8 @@ fun CreateFamilyScreen(
                     }
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text("Вступить по приглашению", color = NexoColors.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                        Text("Одноразовый код от владельца семьи", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                        Text("Присоединиться к семье", color = NexoColors.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Text("Введите код, который вам отправил участник семьи", color = NexoColors.TextSecondary, fontSize = 12.sp)
                     }
                 }
 
