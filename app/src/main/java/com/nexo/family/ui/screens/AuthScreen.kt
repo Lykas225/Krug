@@ -168,30 +168,41 @@ fun AuthScreen(
                 modifier = Modifier.padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    FilterChip(
-                        selected = !isRegisterMode,
-                        onClick = { isRegisterMode = false },
-                        label = { Text("Вход") },
-                        modifier = Modifier.weight(1f),
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = NexoColors.TurquoiseDim,
-                            selectedLabelColor = NexoColors.Turquoise
+                if (!isResetMode) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(
+                            selected = !isRegisterMode,
+                            onClick = { isRegisterMode = false },
+                            label = { Text("Вход") },
+                            modifier = Modifier.weight(1f),
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = NexoColors.TurquoiseDim,
+                                selectedLabelColor = NexoColors.Turquoise
+                            )
                         )
-                    )
-                    FilterChip(
-                        selected = isRegisterMode,
-                        onClick = { isRegisterMode = true },
-                        label = { Text("Регистрация") },
-                        modifier = Modifier.weight(1f),
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = NexoColors.PurpleDim,
-                            selectedLabelColor = NexoColors.Purple
+                        FilterChip(
+                            selected = isRegisterMode,
+                            onClick = { isRegisterMode = true },
+                            label = { Text("Регистрация") },
+                            modifier = Modifier.weight(1f),
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = NexoColors.PurpleDim,
+                                selectedLabelColor = NexoColors.Purple
+                            )
                         )
-                    )
+                    }
+                } else if (recoveryToken.isNullOrBlank()) {
+                    TextButton(
+                        onClick = { isResetMode = false; password = "" },
+                        modifier = Modifier.align(Alignment.Start)
+                    ) {
+                        Icon(Icons.Rounded.ArrowBack, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Вернуться ко входу", color = NexoColors.Turquoise)
+                    }
                 }
 
                 OutlinedTextField(
