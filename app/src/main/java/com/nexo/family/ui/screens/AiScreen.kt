@@ -17,6 +17,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nexo.family.model.AiChatItem
@@ -34,6 +37,15 @@ fun AiScreen(
     onSendPrompt: (String) -> Unit
 ) {
     var input by remember { mutableStateOf("") }
+    val canSend = input.isNotBlank() && !isThinking
+
+    fun submitPrompt() {
+        val prompt = input.trim()
+        if (prompt.isNotEmpty() && !isThinking) {
+            onSendPrompt(prompt)
+            input = ""
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
@@ -161,8 +173,11 @@ fun AiScreen(
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = input,
-                    onValueChange = { input = it },
+                    onValueChange = { input = it.take(2000) },
                     modifier = Modifier.weight(1f),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(onSend = { submitPrompt() }),
+                    supportingText = { Text("${input.length}/2000", color = NexoColors.TextSecondary, fontSize = 10.sp) },
                     placeholder = { Text("Спросить NEXO AI…", color = NexoColors.TextSecondary, fontSize = 14.sp) },
                     shape = RoundedCornerShape(22.dp),
                     singleLine = true,
@@ -178,17 +193,17 @@ fun AiScreen(
                 Spacer(Modifier.width(8.dp))
                 Box(
                     Modifier.size(48.dp).clip(CircleShape)
-                        .background(if (input.isNotBlank() && !isThinking) NexoColors.Purple else NexoColors.GraphiteCard),
+                        .background(if (canSend) NexoColors.Purple else NexoColors.GraphiteCard),
                     contentAlignment = Alignment.Center
                 ) {
                     IconButton(
-                        onClick = { onSendPrompt(input); input = "" },
-                        enabled = input.isNotBlank() && !isThinking
+                        onClick = { submitPrompt() },
+                        enabled = canSend
                     ) {
                         Icon(
                             Icons.AutoMirrored.Rounded.Send,
                             contentDescription = "Отправить",
-                            tint = if (input.isNotBlank() && !isThinking) NexoColors.TextPrimary else NexoColors.TextSecondary
+                            tint = if (canSend) NexoColors.TextPrimary else NexoColors.TextSecondary
                         )
                     }
                 }
