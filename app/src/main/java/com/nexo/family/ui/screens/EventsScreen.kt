@@ -56,6 +56,18 @@ fun EventsScreen(
     var newTaskText by remember { mutableStateOf("") }
     var showAddEventDialog by remember { mutableStateOf(false) }
     var isRefreshing by remember { mutableStateOf(false) }
+    var shoppingFilter by remember { mutableStateOf("Все") }
+    var taskFilter by remember { mutableStateOf("Все") }
+    val visibleShoppingList = when (shoppingFilter) {
+        "К покупке" -> shoppingList.filter { !it.isBought }
+        "Куплено" -> shoppingList.filter { it.isBought }
+        else -> shoppingList
+    }
+    val visibleTasks = when (taskFilter) {
+        "В работе" -> tasks.filter { !it.isDone }
+        "Выполнено" -> tasks.filter { it.isDone }
+        else -> tasks
+    }
     val scope = rememberCoroutineScope()
 
     PullToRefreshBox(
@@ -227,6 +239,17 @@ fun EventsScreen(
                     }
                 }
                 item { SectionLabel("Общий список покупок", "${shoppingList.count { !it.isBought }} осталось") }
+                item {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(listOf("Все", "К покупке", "Куплено")) { filter ->
+                            FilterChip(
+                                selected = shoppingFilter == filter,
+                                onClick = { shoppingFilter = filter },
+                                label = { Text(filter) }
+                            )
+                        }
+                    }
+                }
                 if (shoppingList.isEmpty()) {
                     item {
                         NexoEmptyState(
@@ -236,7 +259,10 @@ fun EventsScreen(
                         )
                     }
                 }
-                items(shoppingList, key = { it.id }) { item ->
+                if (shoppingList.isNotEmpty() && visibleShoppingList.isEmpty()) {
+                    item { Text("В этой категории пока нет покупок", color = NexoColors.TextSecondary, fontSize = 13.sp) }
+                }
+                items(visibleShoppingList, key = { it.id }) { item ->
                     NexoCard(onClick = { onToggleShopping(item.id) }) {
                         Row(
                             modifier = Modifier
@@ -307,6 +333,17 @@ fun EventsScreen(
                     }
                 }
                 item { SectionLabel("Семейные задачи", "${tasks.count { !it.isDone }} в работе") }
+                item {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(listOf("Все", "В работе", "Выполнено")) { filter ->
+                            FilterChip(
+                                selected = taskFilter == filter,
+                                onClick = { taskFilter = filter },
+                                label = { Text(filter) }
+                            )
+                        }
+                    }
+                }
                 if (tasks.isEmpty()) {
                     item {
                         NexoEmptyState(
@@ -316,7 +353,10 @@ fun EventsScreen(
                         )
                     }
                 }
-                items(tasks, key = { it.id }) { task ->
+                if (tasks.isNotEmpty() && visibleTasks.isEmpty()) {
+                    item { Text("В этой категории пока нет задач", color = NexoColors.TextSecondary, fontSize = 13.sp) }
+                }
+                items(visibleTasks, key = { it.id }) { task ->
                     NexoCard(onClick = { onToggleTask(task.id) }) {
                         Row(
                             modifier = Modifier
