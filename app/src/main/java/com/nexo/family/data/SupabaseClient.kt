@@ -37,6 +37,7 @@ data class RemoteChat(
 )
 
 data class RemoteReadStatus(val messageId: String, val readCount: Int, val recipientCount: Int, val allRead: Boolean)
+data class RemoteUnreadCount(val chatId: String, val unreadCount: Int)
 
 data class RemoteMessage(
     val id: String,
@@ -1481,6 +1482,22 @@ class SupabaseClient {
         } catch (e: Exception) { ApiResult.Error("Ошибка сети") }
     }
 
+    suspend fun fetchMyChatUnreadCounts(config: ServerConfig, accessToken: String): ApiResult<List<RemoteUnreadCount>> = withContext(Dispatchers.IO) {
+        try {
+            val req = Request.Builder().url("${config.url}/rest/v1/rpc/list_my_chat_unread_counts")
+                .addHeader("apikey", config.anonKey).addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json").post(JSONObject().toString().toRequestBody(jsonMediaType)).build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) return@withContext ApiResult.Error(parseError(raw, "Не удалось получить счётчики непрочитанных"), resp.code)
+                val arr = JSONArray(raw)
+                ApiResult.Success((0 until arr.length()).map { i ->
+                    val o = arr.getJSONObject(i)
+                    RemoteUnreadCount(o.optString("chat_id", ""), o.optInt("unread_count"))
+                })
+            }
+        } catch (e: Exception) { ApiResult.Error("Ошибка сети") }
+    }
     suspend fun fetchMyMessageReadStatus(config: ServerConfig, accessToken: String, chatId: String): ApiResult<List<RemoteReadStatus>> = withContext(Dispatchers.IO) {
         try {
             val payload = JSONObject().put("p_chat_id", chatId)

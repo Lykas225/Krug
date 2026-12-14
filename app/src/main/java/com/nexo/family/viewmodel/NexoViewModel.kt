@@ -1147,7 +1147,9 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                     Color(0xFFA78BFA),
                     Color(0xFF34D399)
                 )
-                val uiChats = mapRemoteChats(res.data, palette)
+                val unreadCounts = (client.fetchMyChatUnreadCounts(config, session.accessToken) as? ApiResult.Success)
+                    ?.data.orEmpty().associate { it.chatId to it.unreadCount }
+                val uiChats = mapRemoteChats(res.data, palette, unreadCounts)
                 res.data.forEachIndexed { idx, remoteChat ->
                     val prevTime = lastSeenChatTimes[remoteChat.id]
                     // Уведомляем ТОЛЬКО при фоновом опросе (чужие сообщения) и если этот чат сейчас не открыт.
@@ -1173,7 +1175,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun mapRemoteChats(chats: List<RemoteChat>, palette: List<Color>): List<ChatPreview> {
+    private fun mapRemoteChats(chats: List<RemoteChat>, palette: List<Color>, unreadCounts: Map<String, Int> = emptyMap()): List<ChatPreview> {
         val famId = _uiState.value.familyId
         return chats.mapIndexed { idx, c ->
             val isFam = c.kind == "family"
@@ -1188,7 +1190,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                 title = c.title,
                 lastMessage = preview,
                 time = formatShortTime(c.lastMessageAt).ifEmpty { "Сейчас" },
-                unreadCount = 0,
+                unreadCount = unreadCounts[c.id] ?: 0,
                 initials = if (isFam) "NF" else c.title.trim().take(2).uppercase().ifEmpty { "Ч" },
                 accentColor = if (isFam) NexoColors.Turquoise else palette[(idx + 1) % palette.size],
                 isFamilyChat = isFam,
