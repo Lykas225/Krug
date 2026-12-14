@@ -120,6 +120,28 @@ fun EventsScreen(
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                EventsStatCard(
+                    value = events.size.toString(),
+                    label = "События",
+                    modifier = Modifier.weight(1f)
+                )
+                EventsStatCard(
+                    value = shoppingList.count { !it.isBought }.toString(),
+                    label = "Купить",
+                    modifier = Modifier.weight(1f)
+                )
+                EventsStatCard(
+                    value = tasks.count { !it.isDone }.toString(),
+                    label = "Задачи",
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 LazyRow(
@@ -567,3 +589,41 @@ fun EventsScreen(
         )
     }
 }
+
+
+@Composable
+private fun EventsStatCard(
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        color = NexoColors.GraphiteElevated,
+        shape = RoundedCornerShape(14.dp),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            NexoColors.CardBorder.copy(alpha = 0.55f)
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 11.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = value,
+                color = NexoColors.TextPrimary,
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = label,
+                color = NexoColors.TextSecondary,
+                fontSize = 10.sp,
+                maxLines = 1
+            )
+        }
+    }
+}
+
