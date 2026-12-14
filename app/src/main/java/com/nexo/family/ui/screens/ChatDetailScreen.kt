@@ -100,6 +100,7 @@ fun ChatDetailScreen(
     onOpenFile: (ChatMessage) -> Unit,
     onEditMessage: (messageId: String, newText: String) -> Unit = { _, _ -> },
     onDeleteMessage: (messageId: String) -> Unit = {},
+    onRetryMessage: (messageId: String) -> Unit = {},
     onCallClick: () -> Unit,
     onVideoCallClick: () -> Unit,
     chats: List<ChatPreview> = emptyList(),
@@ -476,6 +477,19 @@ fun ChatDetailScreen(
                                 onReact = { emoji -> onToggleReaction(msg.id, emoji) },
                                 translation = translations[msg.id]
                             )
+                            if (msg.deliveryStatus == com.nexo.family.model.MessageDeliveryStatus.FAILED) {
+                                Row(
+                                    modifier = Modifier.align(if (msg.isMine) Alignment.End else Alignment.Start)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable { onRetryMessage(msg.id) }
+                                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Rounded.Refresh, contentDescription = null, tint = NexoColors.DangerRed, modifier = Modifier.size(14.dp))
+                                    Spacer(Modifier.width(5.dp))
+                                    Text("Не отправлено · Повторить", color = NexoColors.DangerRed, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
                         }
                     }
                 }
