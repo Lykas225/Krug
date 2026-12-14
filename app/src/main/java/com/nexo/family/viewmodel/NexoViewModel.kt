@@ -882,39 +882,62 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Переслать сообщения в другой чат. */
     fun forwardMessages(targetChatId: String, messages: List<ChatMessage>) {
+        if (messages.isEmpty()) return
         val config = storage.getServerConfig()
         val session = storage.getSession() ?: return
         viewModelScope.launch {
+            var forwarded = 0
+            var failed = 0
             for (m in messages) {
-                when (m.kind) {
-                    MessageKind.TEXT -> sendMessage(targetChatId, "↪ ${m.senderName}:\n${m.text}")
+                val sent = when (m.kind) {
+                    MessageKind.TEXT -> {
+                        val text = "↪ ${m.senderName}:\n${m.text}"
+                        val payload = com.nexo.family.data.MessagePayload.wrap(text, null)
+                        val encrypted = CryptoHelper.encryptText(_uiState.value.familyId, payload)
+                        client.sendChatMessage(config, session.accessToken, targetChatId, session.userId, encrypted)
+                            .let { it is ApiResult.Success }
+                    }
                     else -> {
-                        val path = m.mediaPath ?: continue
-                        var bytes = _uiState.value.mediaCache[path]
-                        if (bytes == null) {
-                            bytes = (client.downloadChatMedia(config, session.accessToken, path) as? ApiResult.Success)?.data
+                        val path = m.mediaPath
+                        if (path == null) {
+                            false
+                        } else {
+                            var bytes = _uiState.value.mediaCache[path]
+                            if (bytes == null) {
+                                bytes = (client.downloadChatMedia(config, session.accessToken, path) as? ApiResult.Success)?.data
+                            }
+                            if (bytes == null) {
+                                false
+                            } else {
+                                forwardMediaBytes(
+                                    chatId = targetChatId,
+                                    bytes = bytes,
+                                    fileName = m.mediaName ?: "file",
+                                    mime = m.mediaMime ?: "application/octet-stream",
+                                    messageType = when (m.kind) {
+                                        MessageKind.PHOTO -> "photo"
+                                        MessageKind.VOICE -> "voice"
+                                        else -> "file"
+                                    },
+                                    duration = m.voiceDuration
+                                )
+                            }
                         }
-                        if (bytes == null) {
-                            showInfoDialog("Пересылка", "Не удалось загрузить файл для пересылки: ${m.mediaName ?: "файл"}")
-                            continue
-                        }
-                        forwardMediaBytes(
-                            chatId = targetChatId,
-                            bytes = bytes,
-                            fileName = m.mediaName ?: "file",
-                            mime = m.mediaMime ?: "application/octet-stream",
-                            messageType = when (m.kind) {
-                                MessageKind.PHOTO -> "photo"
-                                MessageKind.VOICE -> "voice"
-                                else -> "file"
-                            },
-                            duration = m.voiceDuration
-                        )
                     }
                 }
+                if (sent) forwarded++ else failed++
+            }
+            if (forwarded > 0) {
+                loadMessagesOnce(config, session, targetChatId)
+                refreshChatsOnlySuspend(config, session)
             }
             val title = _uiState.value.chats.firstOrNull { it.id == targetChatId }?.title ?: "чат"
-            showInfoDialog("Переслано", "Сообщений: ${messages.size}. Чат: $title")
+            val details = buildString {
+                append("Успешно: $forwarded из ${messages.size}.")
+                if (failed > 0) append("\nНе удалось переслать: $failed.")
+                append("\nЧат: $title")
+            }
+            showInfoDialog(if (failed == 0) "Пересылка завершена" else "Переслано не всё", details)
         }
     }
 
@@ -925,10 +948,10 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         mime: String,
         messageType: String,
         duration: String?
-    ) {
+    ): Boolean {
         val config = storage.getServerConfig()
-        val session = storage.getSession() ?: return
-        try {
+        val session = storage.getSession() ?: return false
+        return try {
             when (val up = client.uploadChatMedia(config, session.accessToken, chatId, fileName, mime, bytes)) {
                 is ApiResult.Success -> {
                     val objectPath = up.data
@@ -941,18 +964,12 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                         st.copy(mediaCache = st.mediaCache.toMutableMap().apply { put(objectPath, bytes) })
                     }
                     val encMeta = CryptoHelper.encryptText(_uiState.value.familyId, meta.toString())
-                    when (val sendRes = client.sendChatMessage(config, session.accessToken, chatId, session.userId, encMeta, messageType)) {
-                        is ApiResult.Success -> {
-                            loadMessagesOnce(config, session, chatId)
-                            refreshChatsOnlySuspend(config, session)
-                        }
-                        is ApiResult.Error -> showInfoDialog("Ошибка пересылки", sendRes.message)
-                    }
+                    client.sendChatMessage(config, session.accessToken, chatId, session.userId, encMeta, messageType) is ApiResult.Success
                 }
-                is ApiResult.Error -> showInfoDialog("Ошибка загрузки", up.message)
+                is ApiResult.Error -> false
             }
-        } catch (e: Exception) {
-            showInfoDialog("Ошибка", e.localizedMessage ?: "Не удалось переслать файл")
+        } catch (_: Exception) {
+            false
         }
     }
 
