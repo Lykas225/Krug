@@ -833,6 +833,7 @@ fun ChatDetailScreen(
     }
 
     if (showPinnedDialog) {
+        val pinnedItems = messages.filter { it.isPinned }.asReversed()
         AlertDialog(
             onDismissRequest = { showPinnedDialog = false },
             containerColor = NexoColors.GraphiteCard,
@@ -847,16 +848,13 @@ fun ChatDetailScreen(
             },
             text = {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 420.dp)
-                        .verticalScroll(rememberScrollState()),
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    if (pinnedMsgs.isEmpty()) {
+                    if (pinnedItems.isEmpty()) {
                         Text("Закреплённых сообщений нет", color = NexoColors.TextSecondary)
                     }
-                    pinnedMsgs.asReversed().forEach { pinned ->
+                    pinnedItems.take(8).forEach { pinned ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -864,7 +862,13 @@ fun ChatDetailScreen(
                                 .background(NexoColors.SurfaceBar)
                                 .clickable {
                                     showPinnedDialog = false
-                                    jumpToMessage(pinned.id)
+                                    val index = messages.indexOfFirst { it.id == pinned.id }
+                                    if (index >= 0) scope.launch {
+                                        listState.animateScrollToItem(index)
+                                        highlightId = pinned.id
+                                        delay(1100)
+                                        highlightId = null
+                                    }
                                 }
                                 .padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -902,54 +906,18 @@ fun ChatDetailScreen(
                             }
                         }
                     }
+                    if (pinnedItems.size > 8) {
+                        Text(
+                            "Показаны последние 8 из ${pinnedItems.size}.",
+                            color = NexoColors.TextSecondary,
+                            fontSize = 12.sp
+                        )
+                    }
                 }
             },
             confirmButton = {
                 TextButton(onClick = { showPinnedDialog = false }) {
                     Text("Закрыть", color = NexoColors.Turquoise)
-                }
-            }
-        )
-    }
-
-    pendingDelete?.let { targets ->
-        val ownMessages = targets.filter { it.isMine }
-        AlertDialog(
-            onDismissRequest = { pendingDelete = null },
-            containerColor = NexoColors.GraphiteCard,
-            shape = RoundedCornerShape(22.dp),
-            title = {
-                Text(
-                    if (ownMessages.size > 1) "Удалить сообщения?" else "Удалить сообщение?",
-                    color = NexoColors.TextPrimary,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
-                )
-            },
-            text = {
-                Text(
-                    if (ownMessages.size > 1)
-                        "Будет удалено сообщений: ${ownMessages.size}. Это действие нельзя отменить."
-                    else
-                        "Сообщение будет удалено без возможности восстановления.",
-                    color = NexoColors.TextSecondary
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        ownMessages.forEach { onDeleteMessage(it.id) }
-                        pendingDelete = null
-                        selectedIds = emptySet()
-                    },
-                    enabled = ownMessages.isNotEmpty()
-                ) {
-                    Text("Удалить", color = NexoColors.DangerRed, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) {
-                    Text("Отмена", color = NexoColors.TextSecondary)
                 }
             }
         )
