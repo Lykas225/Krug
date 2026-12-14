@@ -212,17 +212,17 @@ fun ChatsScreen(
             ) {
                 val titles = listOf("Все", "Семья", "Личные", "Непрочитанные", "Архив") + folderList.map { it.name }
                 titles.forEachIndexed { i, title ->
-                    val selected = filter == i
+                    val isSelected = filter == i
                     Text(
                         text = title,
-                        color = if (selected) NexoColors.OnAccent else NexoColors.TextPrimary,
+                        color = if (isSelected) NexoColors.OnAccent else NexoColors.TextPrimary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         softWrap = false,
                         modifier = Modifier
                             .clip(RoundedCornerShape(16.dp))
-                            .background(if (selected) NexoColors.Turquoise else NexoColors.GraphiteCard)
+                            .background(if (isSelected) NexoColors.Turquoise else NexoColors.GraphiteCard)
                             .pointerInput(i, folderList.size) {
                                 detectTapGestures(
                                     onTap = { filter = i },
@@ -230,17 +230,15 @@ fun ChatsScreen(
                                 )
                             }
                             .semantics {
-                                selected = selected
-                                onClick(label = if (selected) "Выбран фильтр $title" else "Выбрать фильтр $title") {
+                                selected = isSelected
+                                onClick(label = if (isSelected) "Выбран фильтр $title" else "Выбрать фильтр $title") {
                                     filter = i
                                     true
                                 }
-                                onLongClick(label = "Изменить папку $title") {
-                                    if (i >= 5) {
+                                if (i >= 5) {
+                                    onLongClick(label = "Изменить папку $title") {
                                         editingFolder = folderList.getOrNull(i - 5)
                                         true
-                                    } else {
-                                        false
                                     }
                                 }
                             }
