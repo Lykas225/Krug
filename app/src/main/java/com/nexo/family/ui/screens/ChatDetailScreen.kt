@@ -811,10 +811,8 @@ fun ChatDetailScreen(
             mediaCache = mediaCache,
             muted = ChatPrefs.mutedChats.contains(chat.id),
             onMutedChange = { ChatPrefs.updateChatMuted(chat.id, it) },
-            onJump = { id ->
-                val idx = messages.indexOfFirst { it.id == id }
-                if (idx >= 0) scope.launch { listState.animateScrollToItem(idx) }
-            },
+            onJump = jumpToMessage,
+            onTogglePin = onTogglePin,
             onOpenFile = onOpenFile,
             onCall = onCallClick,
             onVideo = onVideoCallClick,
