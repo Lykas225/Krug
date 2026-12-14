@@ -262,6 +262,15 @@ fun GalleryScreen(
                         Text(if (searchQuery.isBlank()) "В этом альбоме пока нет фото" else "Ничего не найдено", color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(4.dp))
                         Text(if (searchQuery.isBlank()) "Нажмите «+ Фото», чтобы загрузить первое воспоминание" else "Измените запрос или выберите другой альбом", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                        if (photos.isNotEmpty()) {
+                            Spacer(Modifier.height(12.dp))
+                            TextButton(onClick = {
+                                searchQuery = ""
+                                selectedAlbum = "Все фото"
+                            }) {
+                                Text("Сбросить поиск и альбом", color = NexoColors.Turquoise)
+                            }
+                        }
                     }
                 }
             }
