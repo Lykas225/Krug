@@ -59,8 +59,10 @@ fun LockScreen(
                 Icon(Icons.Rounded.Lock, contentDescription = null, tint = NexoColors.OnAccent, modifier = Modifier.size(34.dp))
             }
             Spacer(Modifier.height(18.dp))
-            Text("NEXO Family защищён", color = NexoColors.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(6.dp))
+            Text("Добро пожаловать обратно", color = NexoColors.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(5.dp))
+            Text("NEXO FAMILY", color = NexoColors.Turquoise, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            Spacer(Modifier.height(8.dp))
             Text(
                 text = if (pinEnabled) "Введите 4-значный PIN-код" else "Подтвердите вход биометрией",
                 color = NexoColors.TextSecondary,
@@ -74,7 +76,7 @@ fun LockScreen(
                         val filled = idx < enteredPin.length
                         Box(
                             modifier = Modifier
-                                .size(18.dp)
+                                .size(if (filled) 19.dp else 16.dp)
                                 .clip(CircleShape)
                                 .background(if (filled) NexoColors.Turquoise else NexoColors.GraphiteElevated)
                         )
@@ -193,7 +195,7 @@ private fun PinKeyButton(label: String, onClick: () -> Unit) {
         modifier = Modifier
             .size(72.dp)
             .clip(CircleShape)
-            .background(NexoColors.GraphiteCard)
+            .background(Brush.linearGradient(listOf(NexoColors.GraphiteElevated, NexoColors.GraphiteCard)))
             .clickable { onClick() },
         contentAlignment = Alignment.Center
     ) {
