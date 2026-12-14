@@ -2,15 +2,18 @@ package com.nexo.family.ui.theme
 
 import android.app.Activity
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 
@@ -36,13 +39,80 @@ object NexoColors {
     val DangerRed = Color(0xFFF87171)
 }
 
+/**
+ * Единая шкала текста для всех экранов.
+ * Сохраняет фирменные цвета и задаёт предсказуемую иерархию Material 3.
+ */
 private fun nexoTypography(): Typography = Typography(
-    headlineMedium = TextStyle(fontSize = 24.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp, color = NexoColors.TextPrimary),
-    titleLarge = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.Bold, color = NexoColors.TextPrimary),
-    titleMedium = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = NexoColors.TextPrimary),
-    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, color = NexoColors.TextPrimary),
-    bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, color = NexoColors.TextSecondary),
-    labelMedium = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp, color = NexoColors.TextSecondary)
+    displayLarge = TextStyle(
+        fontSize = 40.sp, lineHeight = 48.sp, fontWeight = FontWeight.Bold,
+        letterSpacing = (-1.0).sp, color = NexoColors.TextPrimary
+    ),
+    displayMedium = TextStyle(
+        fontSize = 34.sp, lineHeight = 42.sp, fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.6).sp, color = NexoColors.TextPrimary
+    ),
+    displaySmall = TextStyle(
+        fontSize = 30.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.4).sp, color = NexoColors.TextPrimary
+    ),
+    headlineLarge = TextStyle(
+        fontSize = 28.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.4).sp, color = NexoColors.TextPrimary
+    ),
+    headlineMedium = TextStyle(
+        fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.3).sp, color = NexoColors.TextPrimary
+    ),
+    headlineSmall = TextStyle(
+        fontSize = 21.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold,
+        color = NexoColors.TextPrimary
+    ),
+    titleLarge = TextStyle(
+        fontSize = 19.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold,
+        color = NexoColors.TextPrimary
+    ),
+    titleMedium = TextStyle(
+        fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold,
+        color = NexoColors.TextPrimary
+    ),
+    titleSmall = TextStyle(
+        fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold,
+        color = NexoColors.TextPrimary
+    ),
+    bodyLarge = TextStyle(
+        fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Normal,
+        color = NexoColors.TextPrimary
+    ),
+    bodyMedium = TextStyle(
+        fontSize = 14.sp, lineHeight = 21.sp, fontWeight = FontWeight.Normal,
+        color = NexoColors.TextPrimary
+    ),
+    bodySmall = TextStyle(
+        fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.Normal,
+        color = NexoColors.TextSecondary
+    ),
+    labelLarge = TextStyle(
+        fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold,
+        letterSpacing = 0.1.sp, color = NexoColors.TextPrimary
+    ),
+    labelMedium = TextStyle(
+        fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold,
+        letterSpacing = 0.4.sp, color = NexoColors.TextSecondary
+    ),
+    labelSmall = TextStyle(
+        fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium,
+        letterSpacing = 0.5.sp, color = NexoColors.TextSecondary
+    )
+)
+
+/** Общие скругления Material 3: от небольших меток до крупных поверхностей. */
+private val NexoShapes = Shapes(
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(22.dp),
+    extraLarge = RoundedCornerShape(28.dp)
 )
 
 @Composable
@@ -80,5 +150,10 @@ fun NexoTheme(content: @Composable () -> Unit) {
             controller.isAppearanceLightNavigationBars = isLight
         }
     }
-    MaterialTheme(colorScheme = scheme, typography = nexoTypography(), content = content)
+    MaterialTheme(
+        colorScheme = scheme,
+        typography = nexoTypography(),
+        shapes = NexoShapes,
+        content = content
+    )
 }
