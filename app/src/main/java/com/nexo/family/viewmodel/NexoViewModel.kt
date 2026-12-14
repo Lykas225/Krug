@@ -683,7 +683,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                 _uiState.update { state ->
                     val updatedMap = state.messagesByChat.toMutableMap()
                     val existing = state.messagesByChat[chatId].orEmpty()
-                    val combined = if (before == null) mergedMsgs else mergedMsgs + existing
+                    val combined = if (before == null) mergedMsgs else mergedMsgs + existing.filterNot { it.id.startsWith("temp_") }
                     val uniqueMessages = combined.distinctBy { it.id }.sortedWith(
                         compareBy<ChatMessage> { it.createdAtIso.orEmpty() }.thenBy { it.id }
                     )
