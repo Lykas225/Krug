@@ -61,6 +61,7 @@ fun ChatInfoDialog(
     onOpenFile: (ChatMessage) -> Unit,
     onCall: () -> Unit,
     onVideo: () -> Unit,
+    onRename: (String) -> Unit,
     wallpaper: String?,
     onWallpaper: (String?) -> Unit,
     onWallpaperPhoto: (android.net.Uri) -> Unit,
@@ -78,6 +79,9 @@ fun ChatInfoDialog(
         add("Закрепы")
     }
     var tab by remember { mutableStateOf(0) }
+    var showRenameDialog by remember { mutableStateOf(false) }
+    var titleDraft by remember(chat.id, chat.title) { mutableStateOf(chat.title) }
+    val canRename = chat.isFamilyChat && members.any { it.isCurrentUser && (it.role == com.nexo.family.model.MemberRole.OWNER || it.role == com.nexo.family.model.MemberRole.ADMIN) }
     val photos = messages.filter { it.kind == MessageKind.PHOTO }
     val files = messages.filter { it.kind == MessageKind.FILE }
     val links = messages.filter { it.kind == MessageKind.TEXT }
@@ -98,6 +102,13 @@ fun ChatInfoDialog(
                     NexoAvatar(initials = chat.initials, accentColor = chat.accentColor, size = 64.dp, isOnline = chat.isOnline)
                     Spacer(Modifier.height(10.dp))
                     Text(chat.title, color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                    if (canRename) {
+                        TextButton(onClick = { titleDraft = chat.title; showRenameDialog = true }) {
+                            Icon(Icons.Rounded.Edit, contentDescription = null, tint = NexoColors.Turquoise, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Изменить название", color = NexoColors.Turquoise)
+                        }
+                    }
                     Text(
                         if (chat.isFamilyChat) "Общий семейный чат • ${members.size} уч." else "Личная переписка",
                         color = NexoColors.TextSecondary, fontSize = 13.sp
@@ -334,6 +345,36 @@ fun ChatInfoDialog(
                 }
             }
         }
+    }
+    if (showRenameDialog) {
+        AlertDialog(
+            onDismissRequest = { showRenameDialog = false },
+            containerColor = NexoColors.GraphiteCard,
+            title = { Text("Название семейного чата", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold) },
+            text = {
+                OutlinedTextField(
+                    value = titleDraft,
+                    onValueChange = { titleDraft = it.take(60) },
+                    singleLine = true,
+                    label = { Text("Название") },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = NexoColors.TextPrimary,
+                        unfocusedTextColor = NexoColors.TextPrimary,
+                        focusedBorderColor = NexoColors.Turquoise,
+                        unfocusedBorderColor = NexoColors.CardBorder
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = titleDraft.trim().isNotEmpty() && titleDraft.trim() != chat.title,
+                    onClick = { showRenameDialog = false; onRename(titleDraft.trim()) }
+                ) { Text("Сохранить", color = NexoColors.Turquoise) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRenameDialog = false }) { Text("Отмена", color = NexoColors.TextSecondary) }
+            }
+        )
     }
 }
 
