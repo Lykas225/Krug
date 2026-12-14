@@ -28,6 +28,7 @@ import com.nexo.family.ui.theme.NexoColors
 @Composable
 fun NexoTopBar(
     familyName: String,
+    userDisplayName: String,
     onlineCount: Int,
     unreadNotifications: Int,
     onNotificationsClick: () -> Unit,
@@ -123,7 +124,7 @@ fun NexoTopBar(
 
                 // User Avatar -> Profile & Settings
                 NexoAvatar(
-                    initials = "ВЫ",
+                    initials = userDisplayName.trim().take(2).uppercase().ifEmpty { "?" },
                     accentColor = NexoColors.Turquoise,
                     size = 42.dp,
                     isOnline = true,
