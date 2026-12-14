@@ -40,8 +40,13 @@ fun GalleryScreen(
     onUploadPhoto: (Uri, String) -> Unit,
     onRefresh: () -> Unit
 ) {
-    val albums = listOf("Все фото", "Семейные встречи", "Поездки", "Праздники")
-    var selectedAlbum by remember { mutableStateOf(albums.first()) }
+    val albums = remember(photos) {
+        listOf("Все фото") + photos.map { it.albumName.trim() }.filter { it.isNotBlank() }.distinct().sorted()
+    }
+    var selectedAlbum by remember { mutableStateOf("Все фото") }
+    LaunchedEffect(albums) {
+        if (selectedAlbum !in albums) selectedAlbum = "Все фото"
+    }
 
     val targetAlbumForUpload = if (selectedAlbum == "Все фото") "Семейные встречи" else selectedAlbum
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
