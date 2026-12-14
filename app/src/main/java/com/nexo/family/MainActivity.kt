@@ -342,7 +342,8 @@ fun NexoFamilyApp(activity: MainActivity, vm: NexoViewModel = viewModel()) {
                             onForward = { targetId, list -> vm.forwardMessages(targetId, list) },
                             onToggleReaction = { id, emoji -> vm.toggleReaction(activeChat.id, id, emoji) },
                             onTogglePin = { id -> vm.togglePin(activeChat.id, id) },
-                            onRenameChat = { chatId, title -> vm.renameFamilyChat(chatId, title) }
+                            onRenameChat = { chatId, title -> vm.renameFamilyChat(chatId, title) },
+                            onSetChatAvatar = { chatId, uri -> vm.setFamilyChatAvatar(chatId, uri) }
                         )
                     }
 
