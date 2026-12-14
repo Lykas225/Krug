@@ -37,7 +37,7 @@ data class RemoteChat(
 )
 
 data class RemoteChatAvatar(val chatId: String, val storagePath: String)
-data class RemoteChatBubbleColor(val chatId: String, val colorHex: String)
+data class RemoteChatBubbleColor(val chatId: String, val colorHex: String?)
 
 data class RemoteReadStatus(val messageId: String, val readCount: Int, val recipientCount: Int, val allRead: Boolean)
 data class RemoteUnreadCount(val chatId: String, val unreadCount: Int)
@@ -594,8 +594,9 @@ class SupabaseClient {
                     for (i in 0 until arr.length()) {
                         val item = arr.getJSONObject(i)
                         val chatId = item.optString("chat_id", "")
-                        val color = item.optString("bubble_color_hex", "")
-                        if (chatId.isNotBlank() && color.isNotBlank() && color != "null") {
+                        val color = if (item.isNull("bubble_color_hex")) null
+                            else item.optString("bubble_color_hex").takeIf { it.isNotBlank() }
+                        if (chatId.isNotBlank()) {
                             add(RemoteChatBubbleColor(chatId, color))
                         }
                     }
@@ -616,27 +617,18 @@ class SupabaseClient {
         colorHex: String?
     ): ApiResult<Boolean> = withContext(Dispatchers.IO) {
         try {
-            val request = if (colorHex == null) {
-                Request.Builder()
-                    .url("${config.url}/rest/v1/user_chat_preferences?user_id=eq.$userId&chat_id=eq.$chatId")
-                    .addHeader("apikey", config.anonKey)
-                    .addHeader("Authorization", "Bearer $accessToken")
-                    .delete()
-                    .build()
-            } else {
-                val payload = JSONObject()
-                    .put("user_id", userId)
-                    .put("chat_id", chatId)
-                    .put("bubble_color_hex", colorHex)
-                Request.Builder()
-                    .url("${config.url}/rest/v1/user_chat_preferences?on_conflict=user_id,chat_id")
-                    .addHeader("apikey", config.anonKey)
-                    .addHeader("Authorization", "Bearer $accessToken")
-                    .addHeader("Content-Type", "application/json")
-                    .addHeader("Prefer", "resolution=merge-duplicates,return=minimal")
-                    .post(payload.toString().toRequestBody(jsonMediaType))
-                    .build()
-            }
+            val payload = JSONObject()
+                .put("user_id", userId)
+                .put("chat_id", chatId)
+                .put("bubble_color_hex", colorHex ?: JSONObject.NULL)
+            val request = Request.Builder()
+                .url("${config.url}/rest/v1/user_chat_preferences?on_conflict=user_id,chat_id")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Prefer", "resolution=merge-duplicates,return=minimal")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
             http.newCall(request).execute().use { resp ->
                 val raw = resp.body?.string().orEmpty()
                 if (!resp.isSuccessful) {
