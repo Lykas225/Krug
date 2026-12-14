@@ -510,11 +510,12 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         val config = storage.getServerConfig()
         val session = storage.getSession() ?: return
 
-        // Optimistic UI append
+        // Optimistic UI append. Failed messages remain in the conversation and can be retried.
+        val tempId = "temp_" + System.nanoTime()
         _uiState.update { state ->
             val currentList = state.messagesByChat[chatId].orEmpty()
             val optimistic = ChatMessage(
-                id = "temp_${System.currentTimeMillis()}",
+                id = tempId,
                 chatId = chatId,
                 senderName = state.currentUserDisplayName,
                 text = text,
@@ -524,35 +525,56 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                 dateLabel = "Сегодня",
                 replyToId = reply?.id,
                 replyName = reply?.name,
-                replyText = reply?.text
+                replyText = reply?.text,
+                deliveryStatus = com.nexo.family.model.MessageDeliveryStatus.SENDING
             )
-            val updatedMap = state.messagesByChat.toMutableMap().apply {
-                put(chatId, currentList + optimistic)
-            }
-            val updatedChats = state.chats.map { chat ->
-                if (chat.id == chatId) chat.copy(lastMessage = text, time = "Сейчас") else chat
-            }
+            val updatedMap = state.messagesByChat.toMutableMap().apply { put(chatId, currentList + optimistic) }
+            val updatedChats = state.chats.map { chat -> if (chat.id == chatId) chat.copy(lastMessage = text, time = "Сейчас") else chat }
             state.copy(messagesByChat = updatedMap, chats = updatedChats)
         }
-
         viewModelScope.launch {
-            val encryptedText = CryptoHelper.encryptText(
-                _uiState.value.familyId,
-                com.nexo.family.data.MessagePayload.wrap(text, reply)
-            )
+            val encryptedText = CryptoHelper.encryptText(_uiState.value.familyId, com.nexo.family.data.MessagePayload.wrap(text, reply))
             when (val res = client.sendChatMessage(config, session.accessToken, chatId, session.userId, encryptedText)) {
                 is ApiResult.Success -> {
+                    removeOptimisticMessage(chatId, tempId)
                     loadMessagesOnce(config, session, chatId)
                     refreshChatsOnlySuspend(config, session)
                 }
-                is ApiResult.Error -> {
-                    showInfoDialog("Ошибка отправки", res.message)
-                    loadMessagesOnce(config, session, chatId)
+                is ApiResult.Error -> updateMessage(chatId, tempId) {
+                    it.copy(deliveryStatus = com.nexo.family.model.MessageDeliveryStatus.FAILED, deliveryError = res.message)
                 }
             }
         }
     }
 
+    private fun removeOptimisticMessage(chatId: String, messageId: String) {
+        _uiState.update { state ->
+            val updated = state.messagesByChat[chatId].orEmpty().filterNot { it.id == messageId }
+            state.copy(messagesByChat = state.messagesByChat.toMutableMap().apply { put(chatId, updated) })
+        }
+    }
+
+    fun retryMessage(chatId: String, messageId: String) {
+        val message = _uiState.value.messagesByChat[chatId]?.firstOrNull { it.id == messageId } ?: return
+        if (!message.id.startsWith("temp_") || message.deliveryStatus != com.nexo.family.model.MessageDeliveryStatus.FAILED) return
+        val config = storage.getServerConfig()
+        val session = storage.getSession() ?: return
+        updateMessage(chatId, messageId) { it.copy(deliveryStatus = com.nexo.family.model.MessageDeliveryStatus.SENDING, deliveryError = null) }
+        viewModelScope.launch {
+            val reply = message.replyToId?.let { com.nexo.family.data.MessagePayload.Reply(it, message.replyName.orEmpty(), message.replyText.orEmpty()) }
+            val encryptedText = CryptoHelper.encryptText(_uiState.value.familyId, com.nexo.family.data.MessagePayload.wrap(message.text, reply))
+            when (val result = client.sendChatMessage(config, session.accessToken, chatId, session.userId, encryptedText)) {
+                is ApiResult.Success -> {
+                    removeOptimisticMessage(chatId, messageId)
+                    loadMessagesOnce(config, session, chatId)
+                    refreshChatsOnlySuspend(config, session)
+                }
+                is ApiResult.Error -> updateMessage(chatId, messageId) {
+                    it.copy(deliveryStatus = com.nexo.family.model.MessageDeliveryStatus.FAILED, deliveryError = result.message)
+                }
+            }
+        }
+    }
     private fun startChatPolling(chatId: String) {
         chatPollingJob?.cancel()
         val config = storage.getServerConfig()
@@ -661,6 +683,8 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                     val updatedMap = state.messagesByChat.toMutableMap().apply {
                         put(chatId, mergedMsgs)
                     }
+                    val pendingLocal = state.messagesByChat[chatId].orEmpty().filter { it.id.startsWith("temp_") && it.deliveryStatus != com.nexo.family.model.MessageDeliveryStatus.SENT }
+                    updatedMap[chatId] = mergedMsgs + pendingLocal
                     state.copy(messagesByChat = updatedMap)
                 }
                 // Pre-download photos that aren't cached yet
