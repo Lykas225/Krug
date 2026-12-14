@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -15,6 +16,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,6 +48,9 @@ fun GalleryScreen(
         listOf("Все фото") + photos.map { it.albumName.trim() }.filter { it.isNotBlank() }.distinct().sorted()
     }
     var selectedAlbum by remember { mutableStateOf("Все фото") }
+    var searchQuery by remember { mutableStateOf("") }
+    var newestFirst by remember { mutableStateOf(true) }
+    var selectedPhoto by remember { mutableStateOf<GalleryPhoto?>(null) }
     LaunchedEffect(albums) {
         if (selectedAlbum !in albums) selectedAlbum = "Все фото"
     }
@@ -53,10 +60,15 @@ fun GalleryScreen(
         if (uri != null) onUploadPhoto(uri, targetAlbumForUpload)
     }
 
-    val displayed = if (selectedAlbum == "Все фото") {
-        photos
-    } else {
-        photos.filter { it.albumName == selectedAlbum }
+    val displayed = remember(photos, selectedAlbum, searchQuery, newestFirst) {
+        val filtered = photos.filter { photo ->
+            (selectedAlbum == "Все фото" || photo.albumName == selectedAlbum) &&
+                (searchQuery.isBlank() ||
+                    photo.albumName.contains(searchQuery.trim(), ignoreCase = true) ||
+                    photo.caption.contains(searchQuery.trim(), ignoreCase = true) ||
+                    photo.createdAt.contains(searchQuery.trim(), ignoreCase = true))
+        }
+        if (newestFirst) filtered.sortedByDescending { it.createdAt } else filtered.sortedBy { it.createdAt }
     }
     var isRefreshing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -121,6 +133,33 @@ fun GalleryScreen(
         }
 
         item {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                placeholder = { Text("Поиск по альбомам и подписям", fontSize = 13.sp) },
+                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) IconButton(onClick = { searchQuery = "" }) {
+                        Icon(Icons.Rounded.Close, contentDescription = "Очистить поиск")
+                    }
+                },
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = NexoColors.TextPrimary,
+                    unfocusedTextColor = NexoColors.TextPrimary,
+                    focusedBorderColor = NexoColors.Turquoise,
+                    unfocusedBorderColor = NexoColors.CardBorder,
+                    focusedLeadingIconColor = NexoColors.Turquoise,
+                    unfocusedLeadingIconColor = NexoColors.TextSecondary,
+                    focusedPlaceholderColor = NexoColors.TextSecondary,
+                    unfocusedPlaceholderColor = NexoColors.TextSecondary
+                )
+            )
+        }
+
+        item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(albums) { album ->
                     val selected = album == selectedAlbum
@@ -145,7 +184,17 @@ fun GalleryScreen(
             }
         }
 
-        item { SectionLabel("Фотографии семьи", "${displayed.size}") }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SectionLabel("Фотографии семьи", "${displayed.size}")
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = { newestFirst = !newestFirst }) {
+                    Icon(Icons.Rounded.Sort, contentDescription = null, modifier = Modifier.size(17.dp), tint = NexoColors.Turquoise)
+                    Spacer(Modifier.width(4.dp))
+                    Text(if (newestFirst) "Сначала новые" else "Сначала старые", color = NexoColors.Turquoise, fontSize = 11.sp)
+                }
+            }
+        }
 
         if (displayed.isEmpty()) {
             item {
@@ -158,9 +207,9 @@ fun GalleryScreen(
                     ) {
                         Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, tint = NexoColors.Turquoise, modifier = Modifier.size(40.dp))
                         Spacer(Modifier.height(10.dp))
-                        Text("В этом альбоме пока нет фото", color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+                        Text(if (searchQuery.isBlank()) "В этом альбоме пока нет фото" else "Ничего не найдено", color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(4.dp))
-                        Text("Нажмите «+ Фото», чтобы загрузить первое воспоминание", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                        Text(if (searchQuery.isBlank()) "Нажмите «+ Фото», чтобы загрузить первое воспоминание" else "Измените запрос или выберите другой альбом", color = NexoColors.TextSecondary, fontSize = 12.sp)
                     }
                 }
             }
@@ -186,6 +235,7 @@ fun GalleryScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .height(150.dp)
+                                            .clickable { selectedPhoto = photo }
                                     )
                                 } else {
                                     Box(
@@ -200,7 +250,7 @@ fun GalleryScreen(
                                 }
                                 Column(modifier = Modifier.padding(10.dp)) {
                                     Text(photo.albumName, color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1)
-                                    Text("${photo.caption.ifBlank { "Семья" }} • ${photo.createdAt}", color = NexoColors.TextSecondary, fontSize = 10.sp, maxLines = 1)
+                                    Text(photo.caption.ifBlank { photo.createdAt }, color = NexoColors.TextSecondary, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                         }
@@ -213,5 +263,44 @@ fun GalleryScreen(
 
         }
     }
+
+    selectedPhoto?.let { photo ->
+        val bytes = galleryCache[photo.storagePath]
+        val bitmap = remember(bytes) {
+            bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
+        }
+        Dialog(
+            onDismissRequest = { selectedPhoto = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Surface(color = NexoColors.DeepNavy, modifier = Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(photo.albumName, color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            Text(photo.createdAt, color = NexoColors.TextSecondary, fontSize = 12.sp)
+                        }
+                        IconButton(onClick = { selectedPhoto = null }) {
+                            Icon(Icons.Rounded.Close, contentDescription = "Закрыть фото", tint = NexoColors.TextPrimary)
+                        }
+                    }
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        if (bitmap != null) {
+                            Image(
+                                bitmap = bitmap,
+                                contentDescription = photo.caption.ifBlank { photo.albumName },
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            CircularProgressIndicator(color = NexoColors.Turquoise)
+                        }
+                    }
+                    if (photo.caption.isNotBlank()) {
+                        Text(photo.caption, color = NexoColors.TextPrimary, fontSize = 14.sp, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp))
+                    }
+                }
+            }
+        }
     }
 }
