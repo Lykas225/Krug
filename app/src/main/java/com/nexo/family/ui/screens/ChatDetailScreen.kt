@@ -936,6 +936,7 @@ fun ChatDetailScreen(
             messages = messages,
             mediaCache = mediaCache,
             onOpenFile = onOpenFile,
+            onJumpToMessage = jumpToMessage,
             onClose = { showMediaPanel = false }
         )
     }

@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -40,20 +41,39 @@ private enum class MediaTab(val label: String) {
     LINKS("Ссылки")
 }
 
-/** Медиа-панель чата: вкладки фото/видео/документы/ссылки. */
+/** Медиа-панель чата: поиск, сортировка, открытие ссылок и переход к исходному сообщению. */
 @Composable
 fun NexoMediaPanel(
     messages: List<ChatMessage>,
     mediaCache: Map<String, ByteArray>,
     onOpenFile: (ChatMessage) -> Unit = {},
+    onJumpToMessage: (String) -> Unit = {},
     onClose: () -> Unit
 ) {
-    val photos = messages.filter { it.kind == MessageKind.PHOTO }
-    val videos = messages.filter { it.kind == MessageKind.FILE && (it.mediaMime ?: "").startsWith("video/") }
-    val docs = messages.filter { it.kind == MessageKind.FILE && !(it.mediaMime ?: "").startsWith("video/") }
-    val links = messages.filter { it.kind == MessageKind.TEXT && linksIn(it.text).isNotEmpty() }
-
+    val uriHandler = LocalUriHandler.current
     var tab by remember { mutableStateOf(MediaTab.PHOTOS) }
+    var query by remember { mutableStateOf("") }
+    var newestFirst by remember { mutableStateOf(true) }
+
+    val normalizedQuery = query.trim()
+    val matchingMessages = remember(messages, normalizedQuery, newestFirst) {
+        val filtered = messages.filter { message ->
+            normalizedQuery.isBlank() ||
+                message.mediaName.orEmpty().contains(normalizedQuery, ignoreCase = true) ||
+                message.senderName.contains(normalizedQuery, ignoreCase = true) ||
+                message.text.contains(normalizedQuery, ignoreCase = true) ||
+                linksIn(message.text).any { it.contains(normalizedQuery, ignoreCase = true) }
+        }
+        if (newestFirst) filtered.asReversed() else filtered
+    }
+    val photos = matchingMessages.filter { it.kind == MessageKind.PHOTO }
+    val videos = matchingMessages.filter {
+        it.kind == MessageKind.FILE && (it.mediaMime ?: "").startsWith("video/", ignoreCase = true)
+    }
+    val docs = matchingMessages.filter {
+        it.kind == MessageKind.FILE && !(it.mediaMime ?: "").startsWith("video/", ignoreCase = true)
+    }
+    val links = matchingMessages.filter { it.kind == MessageKind.TEXT && linksIn(it.text).isNotEmpty() }
 
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(color = NexoColors.DeepNavy, modifier = Modifier.fillMaxSize()) {
@@ -65,8 +85,45 @@ fun NexoMediaPanel(
                     IconButton(onClick = onClose) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад", tint = NexoColors.TextPrimary)
                     }
-                    Text("Медиа", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Column(Modifier.weight(1f)) {
+                        Text("Медиа", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text("Вложения и ссылки этого чата", color = NexoColors.TextSecondary, fontSize = 11.sp)
+                    }
+                    TextButton(onClick = { newestFirst = !newestFirst }) {
+                        Icon(Icons.Rounded.Sort, contentDescription = null, tint = NexoColors.Turquoise, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(if (newestFirst) "Новые" else "Старые", color = NexoColors.Turquoise, fontSize = 12.sp)
+                    }
                 }
+
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                    singleLine = true,
+                    placeholder = { Text("Поиск по файлам, отправителю, ссылке…", fontSize = 13.sp) },
+                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) {
+                            IconButton(onClick = { query = "" }) {
+                                Icon(Icons.Rounded.Close, contentDescription = "Очистить поиск")
+                            }
+                        }
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = NexoColors.TextPrimary,
+                        unfocusedTextColor = NexoColors.TextPrimary,
+                        focusedBorderColor = NexoColors.Turquoise,
+                        unfocusedBorderColor = NexoColors.GraphiteElevated,
+                        focusedLeadingIconColor = NexoColors.Turquoise,
+                        unfocusedLeadingIconColor = NexoColors.TextSecondary,
+                        focusedTrailingIconColor = NexoColors.TextSecondary,
+                        unfocusedTrailingIconColor = NexoColors.TextSecondary,
+                        focusedPlaceholderColor = NexoColors.TextSecondary,
+                        unfocusedPlaceholderColor = NexoColors.TextSecondary
+                    )
+                )
 
                 ScrollableTabRow(
                     selectedTabIndex = tab.ordinal,
@@ -99,99 +156,103 @@ fun NexoMediaPanel(
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when (tab) {
                         MediaTab.PHOTOS -> {
-                            if (photos.isEmpty()) MediaEmpty("Фото пока нет", Icons.Rounded.Photo)
+                            if (photos.isEmpty()) MediaEmpty(if (query.isBlank()) "Фото пока нет" else "Фото не найдены", Icons.Rounded.Photo)
                             else LazyVerticalGrid(
                                 columns = GridCells.Fixed(3),
-                                contentPadding = PaddingValues(4.dp),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                contentPadding = PaddingValues(6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                items(photos, key = { it.id }) { m ->
-                                    val bytes = mediaCache[m.id]
+                                items(photos, key = { it.id }) { message ->
+                                    val bytes = message.mediaPath?.let { mediaCache[it] }
                                     val bitmap = remember(bytes) {
                                         bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
                                     }
-                                    if (bitmap != null) {
-                                        Image(
-                                            bitmap = bitmap,
-                                            contentDescription = null,
-                                            contentScale = ContentScale.Crop,
-                                            modifier = Modifier
-                                                .aspectRatio(1f)
-                                                .clip(RoundedCornerShape(8.dp))
-                                                .clickable { onOpenFile(m) }
-                                        )
-                                    } else {
+                                    Column {
                                         Box(
-                                            Modifier
-                                                .aspectRatio(1f)
-                                                .clip(RoundedCornerShape(8.dp))
-                                                .background(NexoColors.GraphiteCard),
+                                            Modifier.fillMaxWidth().aspectRatio(1f)
+                                                .clip(RoundedCornerShape(9.dp))
+                                                .background(NexoColors.GraphiteCard)
+                                                .clickable { onOpenFile(message) },
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Icon(Icons.Rounded.Image, contentDescription = null, tint = NexoColors.TextSecondary)
+                                            if (bitmap != null) {
+                                                Image(
+                                                    bitmap = bitmap,
+                                                    contentDescription = message.mediaName ?: "Фото",
+                                                    contentScale = ContentScale.Crop,
+                                                    modifier = Modifier.fillMaxSize()
+                                                )
+                                            } else {
+                                                Icon(Icons.Rounded.Image, contentDescription = null, tint = NexoColors.TextSecondary)
+                                            }
+                                        }
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text(
+                                                message.senderName,
+                                                color = NexoColors.TextSecondary,
+                                                fontSize = 10.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            IconButton(onClick = { onJumpToMessage(message.id) }, modifier = Modifier.size(28.dp)) {
+                                                Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = "К исходному сообщению", tint = NexoColors.Turquoise, modifier = Modifier.size(16.dp))
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
                         MediaTab.VIDEOS -> {
-                            if (videos.isEmpty()) MediaEmpty("Видео пока нет", Icons.Rounded.Videocam)
+                            if (videos.isEmpty()) MediaEmpty(if (query.isBlank()) "Видео пока нет" else "Видео не найдены", Icons.Rounded.Videocam)
                             else LazyVerticalGrid(
                                 columns = GridCells.Fixed(3),
-                                contentPadding = PaddingValues(4.dp),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                contentPadding = PaddingValues(6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                items(videos, key = { it.id }) { m ->
-                                    Box(
-                                        Modifier
-                                            .aspectRatio(1f)
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(NexoColors.GraphiteCard)
-                                            .clickable { onOpenFile(m) },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(Icons.Rounded.PlayCircle, contentDescription = null, tint = NexoColors.Turquoise, modifier = Modifier.size(40.dp))
+                                items(videos, key = { it.id }) { message ->
+                                    Column {
+                                        Box(
+                                            Modifier.fillMaxWidth().aspectRatio(1f)
+                                                .clip(RoundedCornerShape(9.dp))
+                                                .background(NexoColors.GraphiteCard)
+                                                .clickable { onOpenFile(message) },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(Icons.Rounded.PlayCircle, contentDescription = "Открыть видео", tint = NexoColors.Turquoise, modifier = Modifier.size(40.dp))
+                                        }
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text(message.mediaName ?: "Видео", color = NexoColors.TextSecondary, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                            IconButton(onClick = { onJumpToMessage(message.id) }, modifier = Modifier.size(28.dp)) {
+                                                Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = "К исходному сообщению", tint = NexoColors.Turquoise, modifier = Modifier.size(16.dp))
+                                            }
+                                        }
                                     }
                                 }
                             }
                         }
                         MediaTab.DOCS -> {
-                            if (docs.isEmpty()) MediaEmpty("Документов пока нет", Icons.Rounded.Description)
-                            else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(8.dp)) {
-                                items(docs, key = { it.id }) { m ->
+                            if (docs.isEmpty()) MediaEmpty(if (query.isBlank()) "Документов пока нет" else "Документы не найдены", Icons.Rounded.Description)
+                            else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                items(docs, key = { it.id }) { message ->
                                     Row(
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .clickable { onOpenFile(m) }
-                                            .padding(10.dp),
+                                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                            .background(NexoColors.GraphiteCard.copy(alpha = 0.45f))
+                                            .clickable { onOpenFile(message) }.padding(10.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Box(
-                                            Modifier
-                                                .size(40.dp)
-                                                .clip(RoundedCornerShape(10.dp))
-                                                .background(NexoColors.GraphiteCard),
-                                            contentAlignment = Alignment.Center
-                                        ) {
+                                        Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(NexoColors.GraphiteCard), contentAlignment = Alignment.Center) {
                                             Icon(Icons.Rounded.Description, contentDescription = null, tint = NexoColors.Turquoise)
                                         }
                                         Spacer(Modifier.width(12.dp))
                                         Column(Modifier.weight(1f)) {
-                                            Text(
-                                                m.mediaName ?: "Файл",
-                                                color = NexoColors.TextPrimary,
-                                                fontSize = 14.sp,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                            Text(
-                                                m.time,
-                                                color = NexoColors.TextSecondary,
-                                                fontSize = 12.sp
-                                            )
+                                            Text(message.mediaName ?: "Файл", color = NexoColors.TextPrimary, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text("${message.senderName} • ${message.time}", color = NexoColors.TextSecondary, fontSize = 12.sp, maxLines = 1)
+                                        }
+                                        IconButton(onClick = { onJumpToMessage(message.id) }) {
+                                            Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = "К исходному сообщению", tint = NexoColors.Turquoise)
                                         }
                                         Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = NexoColors.TextSecondary)
                                     }
@@ -199,43 +260,53 @@ fun NexoMediaPanel(
                             }
                         }
                         MediaTab.LINKS -> {
-                            if (links.isEmpty()) MediaEmpty("Ссылок пока нет", Icons.Rounded.Link)
-                            else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(8.dp)) {
-                                items(links, key = { it.id }) { m ->
-                                    val link = remember(m.text) { linksIn(m.text).firstOrNull() ?: "" }
-                                    Row(
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .clickable { onOpenFile(m) }
-                                            .padding(10.dp),
-                                        verticalAlignment = Alignment.CenterVertically
+                            if (links.isEmpty()) MediaEmpty(if (query.isBlank()) "Ссылок пока нет" else "Ссылки не найдены", Icons.Rounded.Link)
+                            else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                items(links, key = { it.id }) { message ->
+                                    val messageLinks = remember(message.text) { linksIn(message.text) }
+                                    Column(
+                                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                            .background(NexoColors.GraphiteCard.copy(alpha = 0.45f)).padding(10.dp)
                                     ) {
-                                        Box(
-                                            Modifier
-                                                .size(40.dp)
-                                                .clip(RoundedCornerShape(10.dp))
-                                                .background(NexoColors.GraphiteCard),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(Icons.Rounded.Link, contentDescription = null, tint = NexoColors.Turquoise)
+                                        messageLinks.forEach { link ->
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Icon(Icons.Rounded.Link, contentDescription = null, tint = NexoColors.Turquoise)
+                                                Spacer(Modifier.width(8.dp))
+                                                Text(
+                                                    link,
+                                                    color = NexoColors.Turquoise,
+                                                    fontSize = 13.sp,
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f).clickable {
+                                                        try {
+                                                            val safeLink = if (link.startsWith("http://") || link.startsWith("https://")) link else "https://$link"
+                                                            uriHandler.openUri(safeLink)
+                                                        } catch (_: Exception) {
+                                                            // Некорректная ссылка не должна закрывать панель медиа.
+                                                        }
+                                                    }
+                                                )
+                                                IconButton(onClick = {
+                                                    try {
+                                                        val safeLink = if (link.startsWith("http://") || link.startsWith("https://")) link else "https://$link"
+                                                        uriHandler.openUri(safeLink)
+                                                    } catch (_: Exception) {
+                                                        // Некорректная ссылка не должна закрывать панель медиа.
+                                                    }
+                                                }) {
+                                                    Icon(Icons.Rounded.OpenInNew, contentDescription = "Открыть ссылку", tint = NexoColors.Turquoise)
+                                                }
+                                            }
                                         }
-                                        Spacer(Modifier.width(12.dp))
-                                        Column(Modifier.weight(1f)) {
-                                            Text(
-                                                link,
-                                                color = NexoColors.Turquoise,
-                                                fontSize = 14.sp,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                            Text(
-                                                m.senderName + " • " + m.time,
-                                                color = NexoColors.TextSecondary,
-                                                fontSize = 12.sp
-                                            )
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text("${message.senderName} • ${message.time}", color = NexoColors.TextSecondary, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                                            TextButton(onClick = { onJumpToMessage(message.id) }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
+                                                Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = null, modifier = Modifier.size(14.dp))
+                                                Spacer(Modifier.width(4.dp))
+                                                Text("В чате", fontSize = 11.sp)
+                                            }
                                         }
-                                        Icon(Icons.Rounded.OpenInNew, contentDescription = null, tint = NexoColors.TextSecondary)
                                     }
                                 }
                             }
