@@ -146,11 +146,11 @@ fun ChatsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Сообщения",
+                        text = "Чаты",
                         color = NexoColors.TextPrimary,
-                        fontSize = 25.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.4).sp
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.7).sp
                     )
                     Surface(color = NexoColors.TurquoiseDim, shape = RoundedCornerShape(12.dp)) {
                         Text(
@@ -163,7 +163,7 @@ fun ChatsScreen(
                     }
                 }
                 Text(
-                    text = "Ваша семья и близкие всегда на связи",
+                    text = "Общение с семьёй и близкими в одном месте",
                     color = NexoColors.TextSecondary,
                     fontSize = 12.sp
                 )
@@ -377,20 +377,24 @@ private fun ChatRowCard(
     onClick: () -> Unit,
     onLongPress: () -> Unit
 ) {
-    NexoCard {
+    NexoCard(
+        containerColor = if (chat.unreadCount > 0) NexoColors.GraphiteElevated else NexoColors.GraphiteCard,
+        borderColor = if (chat.unreadCount > 0) NexoColors.Turquoise.copy(alpha = 0.28f)
+            else NexoColors.CardBorder.copy(alpha = 0.45f)
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .pointerInput(chat.id) {
                     detectTapGestures(onTap = { onClick() }, onLongPress = { onLongPress() })
                 }
-                .padding(14.dp),
+                .padding(horizontal = 13.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             NexoAvatar(
                 initials = chat.initials,
                 accentColor = chat.accentColor,
-                size = 54.dp,
+                size = 56.dp,
                 isOnline = chat.isOnline,
                 avatarBytes = chat.avatarBytes
             )
