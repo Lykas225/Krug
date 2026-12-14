@@ -264,6 +264,8 @@ fun GalleryScreen(
         }
     }
 
+    }
+
     selectedPhoto?.let { photo ->
         val bytes = galleryCache[photo.storagePath]
         val bitmap = remember(bytes) {
