@@ -256,7 +256,7 @@ fun ChatDetailScreen(
             .background(NexoColors.DeepNavy)
     ) {
         // Chat Top Bar
-        Surface(color = NexoColors.SurfaceBar) {
+        Surface(color = NexoColors.DeepNavy) {
             Column {
                 if (searchMode) {
                     Row(
@@ -283,8 +283,8 @@ fun ChatDetailScreen(
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedContainerColor = NexoColors.GraphiteCard,
                                 unfocusedContainerColor = NexoColors.GraphiteCard,
-                                focusedBorderColor = NexoColors.Turquoise,
-                                unfocusedBorderColor = NexoColors.CardBorder,
+                                focusedBorderColor = NexoColors.Turquoise.copy(alpha = 0.75f),
+                                unfocusedBorderColor = NexoColors.CardBorder.copy(alpha = 0.45f),
                                 focusedTextColor = NexoColors.TextPrimary,
                                 unfocusedTextColor = NexoColors.TextPrimary
                             )
@@ -402,7 +402,7 @@ fun ChatDetailScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .statusBarsPadding()
-                            .padding(horizontal = 8.dp, vertical = 10.dp),
+                            .padding(horizontal = 8.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         IconButton(onClick = onBack) {
@@ -415,7 +415,7 @@ fun ChatDetailScreen(
                         NexoAvatar(
                             initials = chat.initials,
                             accentColor = chat.accentColor,
-                            size = 42.dp,
+                            size = 44.dp,
                             isOnline = chat.isOnline,
                             avatarBytes = chat.avatarBytes
                         )
@@ -425,7 +425,7 @@ fun ChatDetailScreen(
                                 text = chat.title,
                                 color = NexoColors.TextPrimary,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp,
+                                fontSize = 17.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -449,7 +449,7 @@ fun ChatDetailScreen(
                         }
                     }
                 }
-                HorizontalDivider(color = NexoColors.CardBorder.copy(alpha = 0.55f))
+                HorizontalDivider(color = NexoColors.CardBorder.copy(alpha = 0.38f))
             }
         }
 
@@ -612,9 +612,9 @@ fun ChatDetailScreen(
         }
 
         // Input Bar or Voice Recording Bar
-        Surface(color = NexoColors.SurfaceBar) {
+        Surface(color = NexoColors.DeepNavy) {
             Column {
-                HorizontalDivider(color = NexoColors.CardBorder.copy(alpha = 0.55f))
+                HorizontalDivider(color = NexoColors.CardBorder.copy(alpha = 0.38f))
                 if (isRecording) {
                     Row(
                         modifier = Modifier
@@ -686,7 +686,7 @@ fun ChatDetailScreen(
                             .fillMaxWidth()
                             .navigationBarsPadding()
                             .imePadding()
-                            .padding(horizontal = 10.dp, vertical = 10.dp),
+                            .padding(horizontal = 12.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         IconButton(onClick = { showAttachDialog = true }) {
