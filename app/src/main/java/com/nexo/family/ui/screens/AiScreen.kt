@@ -37,127 +37,128 @@ fun AiScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                    Text("Семейный помощник", color = NexoColors.TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(4.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("Семейный помощник", color = NexoColors.TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                        Box(Modifier.clip(CircleShape).background(NexoColors.TurquoiseDim).padding(horizontal = 10.dp, vertical = 6.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Box(Modifier.size(6.dp).clip(CircleShape).background(NexoColors.Turquoise))
+                                Text("AI ПОМОЩНИК", color = NexoColors.Turquoise, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
                     Text("Идеи, планы и полезные ответы для вашей семьи", color = NexoColors.TextSecondary, fontSize = 13.sp)
                 }
             }
 
             item {
-                NexoCard(
-                    borderColor = NexoColors.Purple.copy(alpha = 0.5f),
-                    containerColor = NexoColors.PurpleDim.copy(alpha = 0.35f)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(
-                                    Brush.linearGradient(
-                                        listOf(NexoColors.Purple, NexoColors.Turquoise)
-                                    )
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = NexoColors.OnAccent, modifier = Modifier.size(26.dp))
+                NexoCard(borderColor = NexoColors.Purple.copy(alpha = 0.42f), containerColor = NexoColors.PurpleDim.copy(alpha = 0.28f)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Box(
+                                Modifier.size(52.dp).clip(RoundedCornerShape(17.dp))
+                                    .background(Brush.linearGradient(listOf(NexoColors.Purple, NexoColors.Turquoise))),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = NexoColors.OnAccent, modifier = Modifier.size(27.dp))
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text("NEXO AI", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                Text("Ваш семейный помощник", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                            }
+                            Icon(Icons.Rounded.VerifiedUser, contentDescription = null, tint = NexoColors.Turquoise, modifier = Modifier.size(21.dp))
                         }
-                        Spacer(Modifier.width(12.dp))
-                        Column {
-                            Text("NEXO AI • Семейный помощник", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                text = "Не читает личные чаты без вашего выбора • Серверный AI Gateway",
-                                color = NexoColors.TextSecondary,
-                                fontSize = 12.sp
-                            )
+                        HorizontalDivider(color = NexoColors.CardBorder.copy(alpha = 0.7f))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Icon(Icons.Rounded.Lock, contentDescription = null, tint = NexoColors.Turquoise, modifier = Modifier.size(15.dp))
+                            Text("Личные чаты не используются без вашего выбора", color = NexoColors.TextSecondary, fontSize = 11.sp)
                         }
                     }
                 }
             }
 
             item { SectionLabel("Быстрые сценарии") }
-
             item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                LazyRow(contentPadding = PaddingValues(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(tools, key = { it.id }) { tool ->
-                        NexoCard(
-                            modifier = Modifier.width(195.dp),
-                            onClick = { onSendPrompt(tool.samplePrompt) }
-                        ) {
-                            Column(modifier = Modifier.padding(14.dp)) {
-                                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = NexoColors.Purple, modifier = Modifier.size(20.dp))
-                                Spacer(Modifier.height(8.dp))
+                        NexoCard(modifier = Modifier.width(188.dp), onClick = { onSendPrompt(tool.samplePrompt) }) {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(NexoColors.PurpleDim), contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = NexoColors.Purple, modifier = Modifier.size(19.dp))
+                                }
                                 Text(tool.title, color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                Spacer(Modifier.height(3.dp))
-                                Text(tool.subtitle, color = NexoColors.TextSecondary, fontSize = 12.sp)
+                                Text(tool.subtitle, color = NexoColors.TextSecondary, fontSize = 12.sp, lineHeight = 16.sp)
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text("Запустить", color = NexoColors.Turquoise, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                    Icon(Icons.Rounded.ArrowForward, contentDescription = null, tint = NexoColors.Turquoise, modifier = Modifier.size(13.dp))
+                                }
                             }
                         }
                     }
                 }
             }
 
-            item { SectionLabel("Диалог с помощником") }
-            if (messages.isEmpty() && !isThinking) {
-                item {
-                    NexoEmptyState(
-                        icon = Icons.Rounded.AutoAwesome,
-                        title = "Начните диалог",
-                        subtitle = "Выберите быстрый сценарий или задайте свой вопрос"
-                    )
+            item {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    SectionLabel("Диалог с помощником")
+                    Text("${messages.size} сообщений", color = NexoColors.TextSecondary, fontSize = 10.sp)
                 }
             }
+
+            if (messages.isEmpty() && !isThinking) {
+                item {
+                    NexoEmptyState(icon = Icons.Rounded.AutoAwesome, title = "Начните диалог", subtitle = "Выберите быстрый сценарий или задайте свой вопрос")
+                }
+            }
+
             if (isThinking) {
                 item {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
+                    Row(
+                        Modifier.clip(RoundedCornerShape(16.dp)).background(NexoColors.GraphiteCard).padding(horizontal = 14.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = NexoColors.Purple)
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.width(9.dp))
                         Text("NEXO AI формирует ответ…", color = NexoColors.TextSecondary, fontSize = 12.sp)
                     }
                 }
             }
 
-            items(messages, key = { it.id }) { item ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = if (item.isUser) Arrangement.End else Arrangement.Start
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .widthIn(max = 300.dp)
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(if (item.isUser) NexoColors.PurpleDim else NexoColors.GraphiteCard)
-                            .padding(14.dp)
+            items(messages, key = { it.id }) { message ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = if (message.isUser) Arrangement.End else Arrangement.Start) {
+                    Column(
+                        Modifier.widthIn(max = 310.dp)
+                            .clip(RoundedCornerShape(
+                                topStart = 19.dp, topEnd = 19.dp,
+                                bottomStart = if (message.isUser) 19.dp else 6.dp,
+                                bottomEnd = if (message.isUser) 6.dp else 19.dp
+                            ))
+                            .background(if (message.isUser) NexoColors.PurpleDim else NexoColors.GraphiteCard)
+                            .padding(horizontal = 14.dp, vertical = 11.dp)
                     ) {
-                        Column {
-                            Text(item.text, color = NexoColors.TextPrimary, fontSize = 14.sp, lineHeight = 20.sp)
+                        if (!message.isUser) {
+                            Text("NEXO AI", color = NexoColors.Turquoise, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(4.dp))
-                            Text(item.time, color = NexoColors.TextSecondary, fontSize = 10.sp, modifier = Modifier.align(Alignment.End))
                         }
+                        Text(message.text, color = NexoColors.TextPrimary, fontSize = 14.sp, lineHeight = 20.sp)
+                        Spacer(Modifier.height(5.dp))
+                        Text(message.time, color = NexoColors.TextSecondary, fontSize = 10.sp, modifier = Modifier.align(Alignment.End))
                     }
                 }
             }
         }
 
-        // AI input bar
-        Surface(color = NexoColors.SurfaceBar) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+        Surface(color = NexoColors.SurfaceBar, shadowElevation = 8.dp) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = input,
                     onValueChange = { input = it },
@@ -176,20 +177,19 @@ fun AiScreen(
                 )
                 Spacer(Modifier.width(8.dp))
                 Box(
-                    modifier = Modifier
-                        .size(46.dp)
-                        .clip(CircleShape)
-                        .background(NexoColors.Purple),
+                    Modifier.size(48.dp).clip(CircleShape)
+                        .background(if (input.isNotBlank() && !isThinking) NexoColors.Purple else NexoColors.GraphiteCard),
                     contentAlignment = Alignment.Center
                 ) {
                     IconButton(
-                        onClick = {
-                            onSendPrompt(input)
-                            input = ""
-                        },
+                        onClick = { onSendPrompt(input); input = "" },
                         enabled = input.isNotBlank() && !isThinking
                     ) {
-                        Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Отправить", tint = NexoColors.TextPrimary)
+                        Icon(
+                            Icons.AutoMirrored.Rounded.Send,
+                            contentDescription = "Отправить",
+                            tint = if (input.isNotBlank() && !isThinking) NexoColors.TextPrimary else NexoColors.TextSecondary
+                        )
                     }
                 }
             }
