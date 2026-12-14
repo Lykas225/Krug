@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nexo.family.model.GalleryPhoto
+import com.nexo.family.ui.components.NexoCard
 import com.nexo.family.ui.components.SectionLabel
 import com.nexo.family.ui.theme.NexoColors
 import kotlinx.coroutines.delay
