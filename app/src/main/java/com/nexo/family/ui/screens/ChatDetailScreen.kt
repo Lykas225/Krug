@@ -529,7 +529,10 @@ fun ChatDetailScreen(
                                 onSwipeReply = { replyTo = msg },
                                 onReplyClick = jumpToMessage,
                                 onReact = { emoji -> onToggleReaction(msg.id, emoji) },
-                                translation = translations[msg.id]
+                                translation = translations[msg.id],
+                                mineBubbleColor = ChatPrefs.bubbleColors[chat.id]?.let {
+                                    runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull()
+                                }
                             )
                             if (msg.deliveryStatus == com.nexo.family.model.MessageDeliveryStatus.FAILED) {
                                 Row(
@@ -822,6 +825,8 @@ fun ChatDetailScreen(
             onRename = { newTitle -> onRenameChat(chat.id, newTitle) },
             onChatAvatar = { uri -> onSetChatAvatar(chat.id, uri) },
             wallpaper = ChatPrefs.wallpapers[chat.id],
+            bubbleColorHex = ChatPrefs.bubbleColors[chat.id],
+            onBubbleColor = { hex -> ChatPrefs.updateChatBubbleColor(chat.id, hex) },
             onWallpaper = { spec ->
                 if (spec == null) com.nexo.family.data.WallpaperStore.delete(context, chat.id)
                 ChatPrefs.updateWallpaper(chat.id, spec)
@@ -1075,7 +1080,8 @@ private fun MessageBubbleItem(
     onSwipeReply: () -> Unit,
     onReplyClick: (String) -> Unit,
     onReact: (String) -> Unit,
-    translation: String? = null
+    translation: String? = null,
+    mineBubbleColor: Color? = null
 ) {
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
@@ -1083,7 +1089,7 @@ private fun MessageBubbleItem(
     val maxDragPx = with(density) { 80.dp.toPx() }
     val dragX = remember { Animatable(0f) }
 
-    val baseColor = if (msg.isMine) NexoColors.BubbleMine else NexoColors.BubbleOther
+    val baseColor = if (msg.isMine) (mineBubbleColor ?: NexoColors.BubbleMine) else NexoColors.BubbleOther
     val bubbleColor by animateColorAsState(
         targetValue = when {
             selected -> lerp(baseColor, NexoColors.Turquoise, 0.35f)
