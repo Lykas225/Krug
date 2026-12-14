@@ -244,14 +244,16 @@ fun ChatsScreen(
             }
         }
 
-        val missedCount = chats.count { it.hasMissedCall }
+        val missedChats = chats.filter { it.hasMissedCall }
+        val missedCount = missedChats.size
+        val firstMissedChat = missedChats.firstOrNull()
         if (missedCount > 0 && searchQuery.isBlank()) {
             item {
                 NexoCard(
                     containerColor = NexoColors.DangerRed.copy(alpha = 0.12f),
                     borderColor = NexoColors.DangerRed.copy(alpha = 0.35f),
                     onClick = {
-                        chats.firstOrNull { it.hasMissedCall }?.let { onChatClick(it.id) }
+                        firstMissedChat?.let { onChatClick(it.id) }
                     }
                 ) {
                     Row(
@@ -269,8 +271,8 @@ fun ChatsScreen(
                         }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("Пропущенный вызов", color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                            Text("Мама • сегодня в 09:15", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                            Text(if (missedCount == 1) "Пропущенный вызов" else "$missedCount чатов с пропущенными вызовами", color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            Text(firstMissedChat?.title ?: "Откройте чат, чтобы посмотреть вызов", color = NexoColors.TextSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = NexoColors.TextSecondary)
                     }
@@ -340,10 +342,26 @@ fun ChatsScreen(
 
         if (filtered.isEmpty()) {
             item {
+                val emptyTitle = when {
+                    searchQuery.isNotBlank() -> "Ничего не найдено"
+                    filter == 1 -> "Семейных чатов пока нет"
+                    filter == 2 -> "Личных чатов пока нет"
+                    filter == 3 -> "Нет непрочитанных сообщений"
+                    filter == 4 -> "Архив пуст"
+                    filter >= 5 -> "В этой папке пока нет чатов"
+                    else -> "Чатов пока нет"
+                }
+                val emptySubtitle = when {
+                    searchQuery.isNotBlank() -> "Попробуйте изменить поисковый запрос"
+                    filter == 3 -> "Новые сообщения появятся здесь"
+                    filter == 4 -> "Чаты, отправленные в архив, будут отображаться здесь"
+                    filter >= 5 -> "Добавьте чаты в эту папку через её настройки"
+                    else -> "Начните переписку с семьёй"
+                }
                 NexoEmptyState(
                     icon = Icons.Rounded.Forum,
-                    title = "Чатов пока нет",
-                    subtitle = "Начните переписку с семьёй"
+                    title = emptyTitle,
+                    subtitle = emptySubtitle
                 )
             }
         }

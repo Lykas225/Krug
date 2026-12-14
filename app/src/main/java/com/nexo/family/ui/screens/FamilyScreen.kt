@@ -344,7 +344,17 @@ fun FamilyScreen(
                             contentColor = NexoColors.OnAccent
                         )
                     ) {
-                        Text("Создать одноразовый код", fontWeight = FontWeight.Bold)
+                        if (isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                color = NexoColors.OnAccent,
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text("Создаём код…", fontWeight = FontWeight.Bold)
+                        } else {
+                            Text("Создать одноразовый код", fontWeight = FontWeight.Bold)
+                        }
                     }
 
                     val activeInvites = invites.filter { it.isActive }
