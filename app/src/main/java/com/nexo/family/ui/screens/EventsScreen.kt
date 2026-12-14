@@ -58,15 +58,29 @@ fun EventsScreen(
     var isRefreshing by remember { mutableStateOf(false) }
     var shoppingFilter by remember { mutableStateOf("Все") }
     var taskFilter by remember { mutableStateOf("Все") }
-    val visibleShoppingList = when (shoppingFilter) {
-        "К покупке" -> shoppingList.filter { !it.isBought }
-        "Куплено" -> shoppingList.filter { it.isBought }
-        else -> shoppingList
+    var eventSearch by remember { mutableStateOf("") }
+    var shoppingSearch by remember { mutableStateOf("") }
+    var taskSearch by remember { mutableStateOf("") }
+    val visibleEvents = events.filter { event ->
+        val query = eventSearch.trim()
+        query.isEmpty() || listOf(event.title, event.dateLabel, event.timeLabel, event.location, event.organizer)
+            .any { it.contains(query, ignoreCase = true) }
     }
-    val visibleTasks = when (taskFilter) {
-        "В работе" -> tasks.filter { !it.isDone }
-        "Выполнено" -> tasks.filter { it.isDone }
-        else -> tasks
+    val visibleShoppingList = shoppingList.filter { item ->
+        val matchesFilter = when (shoppingFilter) {
+            "К покупке" -> !item.isBought
+            "Куплено" -> item.isBought
+            else -> true
+        }
+        matchesFilter && (shoppingSearch.isBlank() || item.title.contains(shoppingSearch.trim(), ignoreCase = true) || item.category.contains(shoppingSearch.trim(), ignoreCase = true))
+    }
+    val visibleTasks = tasks.filter { task ->
+        val matchesFilter = when (taskFilter) {
+            "В работе" -> !task.isDone
+            "Выполнено" -> task.isDone
+            else -> true
+        }
+        matchesFilter && (taskSearch.isBlank() || task.title.contains(taskSearch.trim(), ignoreCase = true) || task.assignee.contains(taskSearch.trim(), ignoreCase = true) || task.deadline.contains(taskSearch.trim(), ignoreCase = true))
     }
     val scope = rememberCoroutineScope()
 
@@ -161,13 +175,32 @@ fun EventsScreen(
                         Text("Добавить семейное событие", fontWeight = FontWeight.Bold)
                     }
                 }
-                item { SectionLabel("Ближайшие события", "${events.size}") }
+                item {
+                    OutlinedTextField(
+                        value = eventSearch,
+                        onValueChange = { eventSearch = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text("Поиск по событиям, месту и организатору…", fontSize = 13.sp) },
+                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                        trailingIcon = {
+                            if (eventSearch.isNotEmpty()) IconButton(onClick = { eventSearch = "" }) {
+                                Icon(Icons.Rounded.Close, contentDescription = "Очистить поиск")
+                            }
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp)
+                    )
+                }
+                item { SectionLabel("Ближайшие события", "${visibleEvents.size} из ${events.size}") }
                 if (events.isEmpty()) {
                     item {
                         Text("Событий пока нет. Создайте первое!", color = NexoColors.TextSecondary, fontSize = 13.sp)
                     }
                 }
-                items(events, key = { it.id }) { event ->
+                if (events.isNotEmpty() && visibleEvents.isEmpty()) {
+                    item { Text("По вашему запросу ничего не найдено", color = NexoColors.TextSecondary, fontSize = 13.sp) }
+                }
+                items(visibleEvents, key = { it.id }) { event ->
                     NexoCard {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -204,6 +237,22 @@ fun EventsScreen(
             }
 
             EventsSubTab.SHOPPING -> {
+                item {
+                    OutlinedTextField(
+                        value = shoppingSearch,
+                        onValueChange = { shoppingSearch = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text("Поиск в списке покупок…", fontSize = 13.sp) },
+                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                        trailingIcon = {
+                            if (shoppingSearch.isNotEmpty()) IconButton(onClick = { shoppingSearch = "" }) {
+                                Icon(Icons.Rounded.Close, contentDescription = "Очистить поиск")
+                            }
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp)
+                    )
+                }
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         OutlinedTextField(
@@ -298,6 +347,22 @@ fun EventsScreen(
             }
 
             EventsSubTab.TASKS -> {
+                item {
+                    OutlinedTextField(
+                        value = taskSearch,
+                        onValueChange = { taskSearch = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text("Поиск по задачам и ответственным…", fontSize = 13.sp) },
+                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                        trailingIcon = {
+                            if (taskSearch.isNotEmpty()) IconButton(onClick = { taskSearch = "" }) {
+                                Icon(Icons.Rounded.Close, contentDescription = "Очистить поиск")
+                            }
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp)
+                    )
+                }
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         OutlinedTextField(
