@@ -206,7 +206,29 @@ fun ChatInfoDialog(
                                             m.name + if (m.isCurrentUser) " (вы)" else "",
                                             color = NexoColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium
                                         )
-                                        Text(m.status, color = NexoColors.TextSecondary, fontSize = 12.sp)
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Text(m.status, color = NexoColors.TextSecondary, fontSize = 12.sp)
+                                            if (m.role != com.nexo.family.model.MemberRole.MEMBER) {
+                                                Surface(
+                                                    color = if (m.role == com.nexo.family.model.MemberRole.OWNER)
+                                                        NexoColors.Turquoise.copy(alpha = 0.16f)
+                                                    else NexoColors.GraphiteCard,
+                                                    shape = RoundedCornerShape(6.dp)
+                                                ) {
+                                                    Text(
+                                                        m.role.label,
+                                                        color = if (m.role == com.nexo.family.model.MemberRole.OWNER)
+                                                            NexoColors.Turquoise else NexoColors.TextSecondary,
+                                                        fontSize = 10.sp,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
