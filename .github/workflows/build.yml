@@ -75,8 +75,8 @@ jobs:
           test -n "$VERSION"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           mkdir -p output
-          cp app/build/outputs/apk/release/app-release.apk output/Krug.apk
-          sha256sum output/Krug.apk > output/SHA256SUMS.txt
+          cp app/build/outputs/apk/release/app-release.apk output/NEXO-Family.apk
+          sha256sum output/NEXO-Family.apk > output/SHA256SUMS.txt
 
       - name: Опубликовать OTA-релиз
         uses: softprops/action-gh-release@v2
@@ -87,5 +87,5 @@ jobs:
           make_latest: true
           overwrite_files: true
           files: |
-            output/Krug.apk
+            output/NEXO-Family.apk
             output/SHA256SUMS.txt
