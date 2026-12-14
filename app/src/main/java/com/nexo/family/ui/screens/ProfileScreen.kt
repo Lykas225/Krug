@@ -40,6 +40,7 @@ fun ProfileScreen(
     onRefreshServer: () -> Unit,
     onSignOut: () -> Unit,
     onCheckUpdate: () -> Unit = {},
+    onOpenNotificationSettings: () -> Unit = {},
     onActionInfo: (String, String) -> Unit
 ) {
     val initials = displayName.trim().take(2).uppercase().ifEmpty { "ВЫ" }
@@ -156,6 +157,28 @@ fun ProfileScreen(
                             subtitle = "Цвета, ссылки, предпросмотр, GIF",
                             tint = NexoColors.Turquoise,
                             onClick = { showAppearance = true }
+                        )
+                    }
+                }
+            }
+
+            item { SectionLabel("Уведомления") }
+
+            item {
+                NexoCard {
+                    Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                        SettingActionRow(
+                            icon = Icons.Rounded.NotificationsActive,
+                            title = "Настройки уведомлений",
+                            subtitle = "Звук, вибрация, отображение и разрешения Android",
+                            tint = NexoColors.Turquoise,
+                            onClick = onOpenNotificationSettings
+                        )
+                        Text(
+                            "Доставка сообщений и звонков работает отдельно. Здесь открываются только системные настройки уведомлений этого приложения.",
+                            color = NexoColors.TextSecondary,
+                            fontSize = 11.sp,
+                            modifier = Modifier.padding(start = 54.dp, end = 16.dp, top = 0.dp, bottom = 12.dp)
                         )
                     }
                 }
