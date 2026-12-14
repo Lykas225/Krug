@@ -22,23 +22,23 @@ import androidx.core.view.WindowCompat
  * (Профиль → Оформление) весь интерфейс перекрашивается сразу. Исходная гамма NEXO — по умолчанию.
  */
 object NexoColors {
-    var DeepNavy by mutableStateOf(Color(0xFF0A101F))        // фон
-    var SurfaceBar by mutableStateOf(Color(0xFF10182B))
-    var GraphiteCard by mutableStateOf(Color(0xFF172136))    // карточки
-    var GraphiteElevated by mutableStateOf(Color(0xFF202D47))
-    var CardBorder by mutableStateOf(Color(0xFF2A3956))
+    var DeepNavy by mutableStateOf(Color(0xFF080F1E))        // фон
+    var SurfaceBar by mutableStateOf(Color(0xFF0E192D))
+    var GraphiteCard by mutableStateOf(Color(0xFF14233C))    // карточки
+    var GraphiteElevated by mutableStateOf(Color(0xFF1D3152))
+    var CardBorder by mutableStateOf(Color(0xFF2A4168))
 
-    var Turquoise by mutableStateOf(Color(0xFF2DD4BF))       // основной акцент
-    var TurquoiseDim by mutableStateOf(Color(0xFF134E4A))
-    var Purple by mutableStateOf(Color(0xFF8B5CF6))          // второй акцент
-    var PurpleDim by mutableStateOf(Color(0xFF2D1E57))
+    var Turquoise by mutableStateOf(Color(0xFF4F8CFF))       // основной акцент
+    var TurquoiseDim by mutableStateOf(Color(0xFF1C3F78))
+    var Purple by mutableStateOf(Color(0xFF9B7BFF))          // второй акцент
+    var PurpleDim by mutableStateOf(Color(0xFF382A70))
 
     var TextPrimary by mutableStateOf(Color(0xFFF8FAFC))
     var TextSecondary by mutableStateOf(Color(0xFF94A3B8))
 
-    var OnAccent by mutableStateOf(Color(0xFF0A101F))        // текст/иконки поверх акцента
-    var BubbleMine by mutableStateOf(Color(0xFF134E4A))      // мои сообщения
-    var BubbleOther by mutableStateOf(Color(0xFF172136))     // чужие сообщения
+    var OnAccent by mutableStateOf(Color(0xFF080F1E))        // текст/иконки поверх акцента
+    var BubbleMine by mutableStateOf(Color(0xFF1C3F78))      // мои сообщения
+    var BubbleOther by mutableStateOf(Color(0xFF14233C))     // чужие сообщения
     var IsLight by mutableStateOf(false)
 
     val SuccessGreen = Color(0xFF34D399)

@@ -37,7 +37,7 @@ object ThemeManager {
     )
 
     val presets: List<NexoPreset> = listOf(
-        preset("nexo", "NEXO", 0xFF2DD4BF, 0xFF8B5CF6, 0xFF0A101F, 0xFF172136, 0xFFF8FAFC),
+        preset("nexo", "NEXO Midnight", 0xFF4F8CFF, 0xFF9B7BFF, 0xFF080F1E, 0xFF14233C, 0xFFF4F7FF),
         preset("ocean", "Океан", 0xFF38BDF8, 0xFF6366F1, 0xFF081426, 0xFF10233F, 0xFFF1F5F9),
         preset("forest", "Лес", 0xFF4ADE80, 0xFFFACC15, 0xFF08150F, 0xFF12261B, 0xFFF0FDF4),
         preset("sunset", "Закат", 0xFFFB923C, 0xFFF472B6, 0xFF1A0F12, 0xFF2A1A1F, 0xFFFFF7ED),
@@ -59,6 +59,12 @@ object ThemeManager {
         val d = default
         if (!p.contains("accent")) {
             applyConfig(d)
+            return
+        }
+        val savedPreset = p.getString("preset", "")
+        val savedAccent = p.getInt("accent", 0)
+        if (savedPreset == "nexo" && savedAccent == Color(0xFF2DD4BF).toArgb()) {
+            update(d)
             return
         }
         fun col(key: String, def: Color) = if (p.contains(key)) Color(p.getInt(key, def.toArgb())) else def
@@ -103,17 +109,17 @@ object ThemeManager {
         val text = c.text
         if (sameBase(c, default)) {
             // Исходная гамма NEXO — точные цвета
-            NexoColors.DeepNavy = Color(0xFF0A101F)
-            NexoColors.SurfaceBar = Color(0xFF10182B)
-            NexoColors.GraphiteCard = Color(0xFF172136)
-            NexoColors.GraphiteElevated = Color(0xFF202D47)
-            NexoColors.CardBorder = Color(0xFF2A3956)
-            NexoColors.Turquoise = Color(0xFF2DD4BF)
-            NexoColors.TurquoiseDim = Color(0xFF134E4A)
-            NexoColors.Purple = Color(0xFF8B5CF6)
-            NexoColors.PurpleDim = Color(0xFF2D1E57)
+            NexoColors.DeepNavy = Color(0xFF080F1E)
+            NexoColors.SurfaceBar = Color(0xFF0E192D)
+            NexoColors.GraphiteCard = Color(0xFF14233C)
+            NexoColors.GraphiteElevated = Color(0xFF1D3152)
+            NexoColors.CardBorder = Color(0xFF2A4168)
+            NexoColors.Turquoise = Color(0xFF4F8CFF)
+            NexoColors.TurquoiseDim = Color(0xFF1C3F78)
+            NexoColors.Purple = Color(0xFF9B7BFF)
+            NexoColors.PurpleDim = Color(0xFF382A70)
             NexoColors.TextPrimary = Color(0xFFF8FAFC)
-            NexoColors.TextSecondary = Color(0xFF94A3B8)
+            NexoColors.TextSecondary = Color(0xFFA8B7D0)
         } else {
             NexoColors.DeepNavy = bg
             NexoColors.SurfaceBar = lerp(bg, text, 0.04f)
