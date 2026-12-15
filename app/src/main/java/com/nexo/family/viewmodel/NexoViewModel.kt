@@ -39,6 +39,38 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
     private val loadingGalleryPaths = mutableSetOf<String>()
     private var chatMediaLoadErrorShown = false
     private var galleryPhotoLoadErrorShown = false
+
+    private companion object {
+        const val CHAT_MEDIA_CACHE_LIMIT_BYTES = 24L * 1024L * 1024L
+        const val GALLERY_CACHE_LIMIT_BYTES = 32L * 1024L * 1024L
+    }
+
+    /**
+     * Keeps the most recently inserted media within a fixed byte budget.
+     * LinkedHashMap preserves insertion order, so the oldest cached entries
+     * are discarded first. Oversized individual files are returned to the
+     * caller but are not retained in memory.
+     */
+    private fun boundedByteCache(
+        current: Map<String, ByteArray>,
+        additions: Map<String, ByteArray>,
+        maxBytes: Long
+    ): Map<String, ByteArray> {
+        val result = LinkedHashMap(current)
+        additions.forEach { (key, bytes) ->
+            result.remove(key)
+            if (bytes.size.toLong() <= maxBytes) result[key] = bytes
+        }
+
+        var totalBytes = result.values.sumOf { it.size.toLong() }
+        val iterator = result.entries.iterator()
+        while (totalBytes > maxBytes && iterator.hasNext()) {
+            val entry = iterator.next()
+            totalBytes -= entry.value.size.toLong()
+            iterator.remove()
+        }
+        return result
+    }
     private var checkedReleaseOnce = false
     private var chatPollingJob: Job? = null
     private var listPollingJob: Job? = null
@@ -762,7 +794,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                     is ApiResult.Success -> {
                         chatMediaLoadErrorShown = false
                         _uiState.update { st ->
-                            val newCache = st.mediaCache.toMutableMap().apply { put(path, res.data) }
+                            val newCache = boundedByteCache(st.mediaCache, mapOf(path to res.data), CHAT_MEDIA_CACHE_LIMIT_BYTES)
                             st.copy(mediaCache = newCache)
                         }
                     }
@@ -818,7 +850,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                         val msgType = if (isPhoto) "photo" else "file"
                         if (isPhoto) {
                             _uiState.update { st ->
-                                val newCache = st.mediaCache.toMutableMap().apply { put(objectPath, bytes) }
+                                val newCache = boundedByteCache(st.mediaCache, mapOf(objectPath to bytes), CHAT_MEDIA_CACHE_LIMIT_BYTES)
                                 st.copy(mediaCache = newCache)
                             }
                         }
@@ -958,7 +990,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                             is ApiResult.Success -> {
                                 if (saved.data) {
                                     _uiState.update { state ->
-                                        val cache = state.mediaCache.toMutableMap().apply { put(path, bytes) }
+                                        val cache = boundedByteCache(state.mediaCache, mapOf(path to bytes), CHAT_MEDIA_CACHE_LIMIT_BYTES)
                                         state.copy(
                                             mediaCache = cache,
                                             chats = state.chats.map {
@@ -997,8 +1029,11 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
             if (bytes != null) downloaded[avatar.chatId] = avatar.storagePath to bytes
         }
         _uiState.update { state ->
-            val cache = state.mediaCache.toMutableMap()
-            downloaded.values.forEach { (path, bytes) -> cache[path] = bytes }
+            val cache = boundedByteCache(
+                state.mediaCache,
+                downloaded.values.associate { (path, bytes) -> path to bytes },
+                CHAT_MEDIA_CACHE_LIMIT_BYTES
+            )
             state.copy(
                 mediaCache = cache,
                 chats = state.chats.map { chat ->
@@ -1145,7 +1180,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                         .put("mime", mime)
                     if (!duration.isNullOrBlank()) meta.put("duration", duration)
                     _uiState.update { st ->
-                        st.copy(mediaCache = st.mediaCache.toMutableMap().apply { put(objectPath, bytes) })
+                        st.copy(mediaCache = boundedByteCache(st.mediaCache, mapOf(objectPath to bytes), CHAT_MEDIA_CACHE_LIMIT_BYTES))
                     }
                     val encMeta = CryptoHelper.encryptText(_uiState.value.familyId, meta.toString())
                     client.sendChatMessage(config, session.accessToken, chatId, session.userId, encMeta, messageType) is ApiResult.Success
@@ -1174,7 +1209,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                             .put("mime", mime)
                             .toString()
                         _uiState.update { st ->
-                            val newCache = st.mediaCache.toMutableMap().apply { put(objectPath, bytes) }
+                            val newCache = boundedByteCache(st.mediaCache, mapOf(objectPath to bytes), CHAT_MEDIA_CACHE_LIMIT_BYTES)
                             st.copy(mediaCache = newCache)
                         }
                         val encMeta = CryptoHelper.encryptText(_uiState.value.familyId, meta)
@@ -1212,7 +1247,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                             .put("duration", durationStr)
                             .toString()
                         _uiState.update { st ->
-                            val newCache = st.mediaCache.toMutableMap().apply { put(objectPath, bytes) }
+                            val newCache = boundedByteCache(st.mediaCache, mapOf(objectPath to bytes), CHAT_MEDIA_CACHE_LIMIT_BYTES)
                             st.copy(mediaCache = newCache)
                         }
                         val encMeta = CryptoHelper.encryptText(_uiState.value.familyId, meta)
@@ -1246,7 +1281,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
             val bytes = cached ?: when (val res = client.downloadChatMedia(config, session.accessToken, path)) {
                 is ApiResult.Success -> {
                     _uiState.update { st ->
-                        val newCache = st.mediaCache.toMutableMap().apply { put(path, res.data) }
+                        val newCache = boundedByteCache(st.mediaCache, mapOf(path to res.data), CHAT_MEDIA_CACHE_LIMIT_BYTES)
                         st.copy(mediaCache = newCache)
                     }
                     res.data
@@ -1288,7 +1323,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                 val bytes = cached ?: when (val res = client.downloadChatMedia(config, session.accessToken, path)) {
                     is ApiResult.Success -> {
                         _uiState.update { st ->
-                            val newCache = st.mediaCache.toMutableMap().apply { put(path, res.data) }
+                            val newCache = boundedByteCache(st.mediaCache, mapOf(path to res.data), CHAT_MEDIA_CACHE_LIMIT_BYTES)
                             st.copy(mediaCache = newCache)
                         }
                         res.data
@@ -1575,7 +1610,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                     is ApiResult.Success -> {
                         val path = up.data
                         _uiState.update { st ->
-                            val newCache = st.galleryCache.toMutableMap().apply { put(path, bytes) }
+                            val newCache = boundedByteCache(st.galleryCache, mapOf(path to bytes), GALLERY_CACHE_LIMIT_BYTES)
                             st.copy(galleryCache = newCache)
                         }
                         when (val rec = client.insertGalleryPhotoRecord(config, session.accessToken, famId, session.userId, albumName, path, _uiState.value.currentUserDisplayName)) {
@@ -1602,7 +1637,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                     is ApiResult.Success -> {
                         galleryPhotoLoadErrorShown = false
                         _uiState.update { st ->
-                            val newCache = st.galleryCache.toMutableMap().apply { put(path, res.data) }
+                            val newCache = boundedByteCache(st.galleryCache, mapOf(path to res.data), GALLERY_CACHE_LIMIT_BYTES)
                             st.copy(galleryCache = newCache)
                         }
                     }
