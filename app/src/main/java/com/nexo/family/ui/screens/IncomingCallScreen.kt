@@ -26,6 +26,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -137,6 +139,7 @@ fun IncomingCallScreen(
             Spacer(Modifier.height(4.dp))
             Text(
                 call.starterName,
+                modifier = Modifier.semantics { heading() },
                 color = Color.White,
                 fontSize = 30.sp,
                 fontWeight = FontWeight.Bold,
