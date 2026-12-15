@@ -470,17 +470,38 @@ fun ChatDetailScreen(
         }
 
         var initialScrolled by remember { mutableStateOf(false) }
-        LaunchedEffect(messages.size) {
+        var previousMessageBounds by remember { mutableStateOf<Pair<String?, String?>?>(null) }
+        LaunchedEffect(
+            messages.size,
+            messages.firstOrNull()?.id,
+            messages.lastOrNull()?.id
+        ) {
             if (messages.isEmpty()) return@LaunchedEffect
+
+            val firstMessageId = messages.first().id
+            val lastMessageId = messages.last().id
+            val previousBounds = previousMessageBounds
+
             if (!initialScrolled) {
                 listState.scrollToItem(messages.size - 1)
                 initialScrolled = true
-                return@LaunchedEffect
+            } else {
+                // A changed first ID means older history was prepended.
+                // Do not treat that page load as a new message at the bottom.
+                val olderHistoryPrepended = previousBounds != null &&
+                    previousBounds.first != firstMessageId
+                val newestMessageChanged = previousBounds != null &&
+                    previousBounds.second != lastMessageId
+
+                if (!olderHistoryPrepended && newestMessageChanged) {
+                    val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+                    if (lastVisible >= messages.size - 3 || messages.last().isMine) {
+                        listState.animateScrollToItem(messages.size - 1)
+                    }
+                }
             }
-            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
-            if (lastVisible >= messages.size - 3 || messages.last().isMine) {
-                listState.animateScrollToItem(messages.size - 1)
-            }
+
+            previousMessageBounds = firstMessageId to lastMessageId
         }
         var olderLoadArmed by remember { mutableStateOf(true) }
         LaunchedEffect(listState.firstVisibleItemIndex, messages.size, hasOlderMessages, isLoadingOlderMessages) {
