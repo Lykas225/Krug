@@ -418,11 +418,25 @@ fun FamilyScreen(
 
         if (visibleMembers.isEmpty()) {
             item {
-                NexoEmptyState(
-                    icon = if (members.isEmpty()) Icons.Rounded.Groups else Icons.Rounded.SearchOff,
-                    title = if (members.isEmpty()) "В семье пока нет участников" else "Ничего не найдено",
-                    subtitle = if (members.isEmpty()) "Пригласите близких по коду" else "Измените запрос или выберите другой фильтр"
-                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    NexoEmptyState(
+                        icon = if (members.isEmpty()) Icons.Rounded.Groups else Icons.Rounded.SearchOff,
+                        title = if (members.isEmpty()) "В семье пока нет участников" else "Ничего не найдено",
+                        subtitle = if (members.isEmpty()) "Пригласите близких по коду" else "Измените запрос или выберите другой фильтр"
+                    )
+                    if (members.isNotEmpty()) {
+                        TextButton(
+                            onClick = {
+                                memberSearch = ""
+                                memberFilter = "Все"
+                            }
+                        ) {
+                            Icon(Icons.Rounded.FilterAltOff, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Сбросить поиск и фильтр")
+                        }
+                    }
+                }
             }
         }
     }
