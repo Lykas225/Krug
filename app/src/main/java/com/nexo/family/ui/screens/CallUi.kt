@@ -21,6 +21,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -127,10 +131,14 @@ fun CallRoundButton(
                 .size(size)
                 .clip(CircleShape)
                 .background(bg)
-                .clickable(onClick = onClick),
+                .clickable(onClick = onClick)
+                .semantics {
+                    role = Role.Button
+                    contentDescription = label
+                },
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(size * 0.44f))
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.44f))
         }
         Spacer(Modifier.height(6.dp))
         Text(label, color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
