@@ -2,7 +2,6 @@ package com.nexo.family.ui.screens
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -45,7 +44,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
@@ -69,6 +67,7 @@ import com.nexo.family.model.ChatMessage
 import com.nexo.family.model.ChatPreview
 import com.nexo.family.model.FamilyMember
 import com.nexo.family.model.MessageKind
+import com.nexo.family.ui.components.rememberDecodedImage
 import com.nexo.family.ui.components.AnimatedGifView
 import com.nexo.family.ui.components.LinkPreviewCard
 import com.nexo.family.ui.components.NexoAvatar
@@ -1316,9 +1315,7 @@ private fun MessageBubbleItem(
                                 )
                             }
                         } else {
-                            val bitmap = remember(cachedBytes) {
-                                cachedBytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
-                            }
+                            val bitmap = rememberDecodedImage(cachedBytes)
                             if (bitmap != null) {
                                 Image(
                                     bitmap = bitmap,
