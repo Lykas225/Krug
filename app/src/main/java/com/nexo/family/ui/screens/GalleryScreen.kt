@@ -73,17 +73,23 @@ fun GalleryScreen(
     }
     var isRefreshing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val refreshGallery = {
+        if (!isRefreshing) {
+            scope.launch {
+                isRefreshing = true
+                try {
+                    onRefresh()
+                    delay(600)
+                } finally {
+                    isRefreshing = false
+                }
+            }
+        }
+    }
 
     PullToRefreshBox(
         isRefreshing = isRefreshing,
-        onRefresh = {
-            scope.launch {
-                isRefreshing = true
-                onRefresh()
-                delay(600)
-                isRefreshing = false
-            }
-        },
+        onRefresh = refreshGallery,
         modifier = Modifier.fillMaxSize()
     ) {
         LazyColumn(
@@ -101,8 +107,16 @@ fun GalleryScreen(
                     Text("Семейная галерея", color = NexoColors.TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                     Text("Общие фотоальбомы и семейные воспоминания", color = NexoColors.TextSecondary, fontSize = 13.sp)
                 }
-                IconButton(onClick = onRefresh) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = "Обновить", tint = NexoColors.Turquoise)
+                IconButton(onClick = refreshGallery, enabled = !isRefreshing) {
+                    if (isRefreshing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = NexoColors.Turquoise,
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Icon(Icons.Rounded.Refresh, contentDescription = "Обновить", tint = NexoColors.Turquoise)
+                    }
                 }
                 Button(
                     onClick = { photoPicker.launch("image/*") },
@@ -263,6 +277,15 @@ fun GalleryScreen(
                         Text(if (searchQuery.isBlank()) "В этом альбоме пока нет фото" else "Ничего не найдено", color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(4.dp))
                         Text(if (searchQuery.isBlank()) "Нажмите «+ Фото», чтобы загрузить первое воспоминание" else "Измените запрос или выберите другой альбом", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                        if (photos.isNotEmpty()) {
+                            Spacer(Modifier.height(12.dp))
+                            TextButton(onClick = {
+                                searchQuery = ""
+                                selectedAlbum = "Все фото"
+                            }) {
+                                Text("Сбросить поиск и альбом", color = NexoColors.Turquoise)
+                            }
+                        }
                     }
                 }
             }
