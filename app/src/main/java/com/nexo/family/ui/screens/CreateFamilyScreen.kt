@@ -141,7 +141,11 @@ fun CreateFamilyScreen(
 
                 OutlinedTextField(
                     value = inviteCode,
-                    onValueChange = { inviteCode = it.uppercase().take(32) },
+                    onValueChange = { value ->
+                        inviteCode = value.uppercase()
+                            .filter { it.isLetterOrDigit() || it == '-' }
+                            .take(32)
+                    },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Код приглашения") },

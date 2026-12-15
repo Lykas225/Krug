@@ -40,7 +40,7 @@ fun AiScreen(
     val canSend = input.isNotBlank() && !isThinking
 
     fun submitPrompt() {
-        val prompt = input.trim()
+        val prompt = input.trim().take(2000)
         if (prompt.isNotEmpty() && !isThinking) {
             onSendPrompt(prompt)
             input = ""
@@ -102,7 +102,15 @@ fun AiScreen(
             item {
                 LazyRow(contentPadding = PaddingValues(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(tools, key = { it.id }) { tool ->
-                        NexoCard(modifier = Modifier.width(188.dp), onClick = { onSendPrompt(tool.samplePrompt) }) {
+                        NexoCard(
+                            modifier = Modifier.width(188.dp),
+                            onClick = {
+                                val prompt = tool.samplePrompt.trim()
+                                if (!isThinking && prompt.isNotEmpty() && prompt.length <= 2000) {
+                                    onSendPrompt(prompt)
+                                }
+                            }
+                        ) {
                             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(NexoColors.PurpleDim), contentAlignment = Alignment.Center) {
                                     Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = NexoColors.Purple, modifier = Modifier.size(19.dp))
