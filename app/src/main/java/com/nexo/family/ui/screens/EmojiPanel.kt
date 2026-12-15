@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import com.nexo.family.ui.theme.ChatPrefs
 import com.nexo.family.ui.theme.NexoColors
 
 private val EMOJI_CATEGORIES: List<Pair<String, List<String>>> = listOf(
@@ -59,13 +60,10 @@ fun EmojiPanel(
     onSendSticker: (String) -> Unit
 ) {
     var tab by remember { mutableStateOf(0) }
-    var recentEmojis by remember { mutableStateOf<List<String>>(emptyList()) }
+    val recentEmojis = ChatPrefs.recentEmojis
     val stickersTab = EMOJI_CATEGORIES.size + 1
     val stickers = remember { EMOJI_CATEGORIES.flatMap { it.second }.distinct().take(40) }
 
-    fun rememberEmoji(emoji: String) {
-        recentEmojis = (listOf(emoji) + recentEmojis.filterNot { it == emoji }).take(24)
-    }
 
     Column(
         Modifier
@@ -161,7 +159,7 @@ fun EmojiPanel(
                             .aspectRatio(1f)
                             .clip(RoundedCornerShape(if (isStickerTab) 12.dp else 8.dp))
                             .clickable {
-                                rememberEmoji(emoji)
+                                ChatPrefs.rememberEmoji(emoji)
                                 if (isStickerTab) onSendSticker(emoji) else onPick(emoji)
                             }
                             .semantics {

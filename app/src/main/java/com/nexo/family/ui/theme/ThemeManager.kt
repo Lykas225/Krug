@@ -160,6 +160,7 @@ object ChatPrefs {
     var folders by mutableStateOf(listOf<ChatFolder>())
         private set
     var mutedChats by mutableStateOf(setOf<String>())
+    var recentEmojis by mutableStateOf<List<String>>(emptyList())
         private set
     var mirrorSelf by mutableStateOf(false)
         private set
@@ -187,6 +188,15 @@ object ChatPrefs {
         } catch (_: Exception) { emptyMap() }
         folders = loadFolders(p.getString("folders", "") ?: "")
         mutedChats = p.getStringSet("mutedChats", emptySet())?.toSet() ?: emptySet()
+        recentEmojis = try {
+            val recent = org.json.JSONArray(p.getString("recentEmojis", "[]") ?: "[]")
+            (0 until recent.length())
+                .mapNotNull { recent.optString(it).takeIf(String::isNotBlank) }
+                .distinct()
+                .take(24)
+        } catch (_: Exception) {
+            emptyList()
+        }
         mirrorSelf = p.getBoolean("mirrorSelf", false)
         ringtoneAlways = p.getBoolean("ringtoneAlways", true)
         customCallUi = p.getBoolean("customCallUi", true)
@@ -244,6 +254,13 @@ object ChatPrefs {
         val o = org.json.JSONObject()
         bubbleColors.forEach { (k, v) -> o.put(k, v) }
         prefs?.edit()?.putString("bubbleColors", o.toString())?.apply()
+    }
+    fun rememberEmoji(emoji: String) {
+        if (emoji.isBlank()) return
+        recentEmojis = (listOf(emoji) + recentEmojis.filterNot { it == emoji }).take(24)
+        val recent = org.json.JSONArray()
+        recentEmojis.forEach { recent.put(it) }
+        prefs?.edit()?.putString("recentEmojis", recent.toString())?.apply()
     }
     fun isChatMuted(chatId: String): Boolean = chatId in mutedChats
     fun updateChatMuted(chatId: String, muted: Boolean) {
