@@ -30,6 +30,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -407,6 +409,18 @@ private fun ChatRowCard(
                 .fillMaxWidth()
                 .pointerInput(chat.id) {
                     detectTapGestures(onTap = { onClick() }, onLongPress = { onLongPress() })
+                }
+                .semantics {
+                    role = Role.Button
+                    contentDescription = "Чат: ${chat.title}"
+                    onClick(label = "Открыть чат ${chat.title}") {
+                        onClick()
+                        true
+                    }
+                    onLongClick(label = "Действия чата ${chat.title}") {
+                        onLongPress()
+                        true
+                    }
                 }
                 .padding(horizontal = 13.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically
