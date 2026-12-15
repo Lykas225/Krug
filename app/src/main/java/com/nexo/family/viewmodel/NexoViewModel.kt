@@ -674,21 +674,35 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                         replyText = replyRef?.text
                     )
                 }
-                val readStatuses = (client.fetchMyMessageReadStatus(config, session.accessToken, chatId) as? ApiResult.Success)?.data.orEmpty().associateBy { it.messageId }
-                val reactionList = (client.fetchReactions(config, session.accessToken, chatId) as? ApiResult.Success)?.data.orEmpty()
-                val pinnedIds = (client.fetchPins(config, session.accessToken, chatId) as? ApiResult.Success)?.data.orEmpty()
-                    .map { it.messageId }.toSet()
+                val readStatusResult = client.fetchMyMessageReadStatus(config, session.accessToken, chatId)
+                val reactionResult = client.fetchReactions(config, session.accessToken, chatId)
+                val pinsResult = client.fetchPins(config, session.accessToken, chatId)
+                val readStatuses = (readStatusResult as? ApiResult.Success)?.data.orEmpty().associateBy { it.messageId }
+                val reactionList = (reactionResult as? ApiResult.Success)?.data.orEmpty()
+                val pinnedIds = (pinsResult as? ApiResult.Success)?.data.orEmpty().map { it.messageId }.toSet()
                 val reactionsByMessage = reactionList.groupBy { it.messageId }
+                val previousById = _uiState.value.messagesByChat[chatId].orEmpty().associateBy { it.id }
                 val mergedMsgs = uiMsgs.map { msg ->
-                    val groups = reactionsByMessage[msg.id]
-                        ?.groupBy { it.emoji }
-                        ?.map { (emoji, list) ->
-                            ReactionGroup(emoji, list.size, list.any { it.userId == session.userId })
-                        }
-                        ?.sortedByDescending { it.count }
-                        .orEmpty()
+                    val previous = previousById[msg.id]
+                    val groups = if (reactionResult is ApiResult.Success) {
+                        reactionsByMessage[msg.id]
+                            ?.groupBy { it.emoji }
+                            ?.map { (emoji, list) ->
+                                ReactionGroup(emoji, list.size, list.any { it.userId == session.userId })
+                            }
+                            ?.sortedByDescending { it.count }
+                            .orEmpty()
+                    } else {
+                        previous?.reactions.orEmpty()
+                    }
                     val receipt = readStatuses[msg.id]
-                    msg.copy(reactions = groups, isPinned = msg.id in pinnedIds, isRead = receipt?.allRead == true, readByCount = receipt?.readCount ?: 0, readRecipientCount = receipt?.recipientCount ?: 0)
+                    msg.copy(
+                        reactions = groups,
+                        isPinned = if (pinsResult is ApiResult.Success) msg.id in pinnedIds else previous?.isPinned ?: false,
+                        isRead = if (readStatusResult is ApiResult.Success) receipt?.allRead == true else previous?.isRead ?: false,
+                        readByCount = if (readStatusResult is ApiResult.Success) receipt?.readCount ?: 0 else previous?.readByCount ?: 0,
+                        readRecipientCount = if (readStatusResult is ApiResult.Success) receipt?.recipientCount ?: 0 else previous?.readRecipientCount ?: 0
+                    )
                 }
                 _uiState.update { state ->
                     val updatedMap = state.messagesByChat.toMutableMap()
