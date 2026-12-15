@@ -45,6 +45,7 @@ fun ProfileScreen(
 ) {
     val initials = displayName.trim().take(2).uppercase().ifEmpty { "ВЫ" }
     var showAppearance by remember { mutableStateOf(false) }
+    var showSignOutConfirmation by remember { mutableStateOf(false) }
     if (showAppearance) {
         AppearanceScreen(onBack = { showAppearance = false })
         return
@@ -244,11 +245,47 @@ fun ProfileScreen(
                             title = "Выйти из аккаунта",
                             subtitle = "Завершить текущую сессию на этом устройстве",
                             tint = NexoColors.DangerRed,
-                            onClick = onSignOut
+                            onClick = { showSignOutConfirmation = true }
                         )
                     }
                 }
             }
+        }
+
+        if (showSignOutConfirmation) {
+            AlertDialog(
+                onDismissRequest = { showSignOutConfirmation = false },
+                containerColor = NexoColors.GraphiteCard,
+                shape = RoundedCornerShape(22.dp),
+                title = {
+                    Text(
+                        "Выйти из аккаунта?",
+                        color = NexoColors.TextPrimary,
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                text = {
+                    Text(
+                        "Сессия на этом устройстве будет завершена. Для следующего входа потребуется авторизация.",
+                        color = NexoColors.TextSecondary
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showSignOutConfirmation = false
+                            onSignOut()
+                        }
+                    ) {
+                        Text("Выйти", color = NexoColors.DangerRed, fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showSignOutConfirmation = false }) {
+                        Text("Отмена", color = NexoColors.TextSecondary)
+                    }
+                }
+            )
         }
     }
 }
