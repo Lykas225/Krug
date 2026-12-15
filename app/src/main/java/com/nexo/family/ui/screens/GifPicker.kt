@@ -41,11 +41,13 @@ fun GifPickerDialog(
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var sending by remember { mutableStateOf(false) }
+    var retryKey by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(query) {
+    LaunchedEffect(query, retryKey) {
         if (query.isNotBlank()) delay(450)
         loading = true
         error = null
+        gifs = emptyList()
         val res = GiphyClient.search(apiKey, query)
         res.onSuccess { gifs = it }
         res.onFailure { error = it.localizedMessage ?: "Не удалось загрузить GIF" }
@@ -98,13 +100,27 @@ fun GifPickerDialog(
                             modifier = Modifier.align(Alignment.Center),
                             color = NexoColors.Turquoise
                         )
-                        error != null -> Text(
-                            error ?: "",
-                            color = NexoColors.DangerRed,
-                            fontSize = 14.sp,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.align(Alignment.Center).padding(24.dp)
-                        )
+                        error != null -> Column(
+                            modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Text(
+                                error ?: "Не удалось загрузить GIF",
+                                color = NexoColors.DangerRed,
+                                fontSize = 14.sp,
+                                textAlign = TextAlign.Center
+                            )
+                            Button(
+                                onClick = { retryKey++ },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = NexoColors.Turquoise,
+                                    contentColor = NexoColors.OnAccent
+                                )
+                            ) {
+                                Text("Повторить")
+                            }
+                        }
                         gifs.isEmpty() -> Text(
                             "Ничего не найдено",
                             color = NexoColors.TextSecondary,
