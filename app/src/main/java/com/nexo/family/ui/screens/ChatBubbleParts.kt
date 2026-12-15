@@ -332,14 +332,21 @@ fun MessageActionsDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(13.dp))
                             .clickable { a.onClick() }
-                            .padding(horizontal = 6.dp, vertical = 11.dp),
+                            .defaultMinSize(minHeight = 48.dp)
+                            .padding(horizontal = 7.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(a.icon, contentDescription = null, tint = a.tint, modifier = Modifier.size(22.dp))
-                        Spacer(Modifier.width(16.dp))
-                        Text(a.title, color = a.tint, fontSize = 16.sp)
+                        Box(
+                            Modifier.size(34.dp).clip(RoundedCornerShape(10.dp))
+                                .background(a.tint.copy(alpha = if (a.tint == NexoColors.DangerRed) 0.12f else 0.10f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(a.icon, contentDescription = null, tint = a.tint, modifier = Modifier.size(19.dp))
+                        }
+                        Spacer(Modifier.width(13.dp))
+                        Text(a.title, color = a.tint, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }
