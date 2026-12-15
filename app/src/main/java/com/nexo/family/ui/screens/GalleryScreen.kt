@@ -283,7 +283,7 @@ fun GalleryScreen(
                                 .background(NexoColors.GraphiteCard)
                                 .clickable(onClickLabel = "Открыть фото") { selectedPhoto = photo }
                                 .semantics {
-                                    contentDescription = photo.caption.ifBlank { photo.albumName }
+                                    contentDescription = photo.caption.ifBlank { photo.albumName.ifBlank { "Фотография" } }
                                 }
                         ) {
                             Box(
