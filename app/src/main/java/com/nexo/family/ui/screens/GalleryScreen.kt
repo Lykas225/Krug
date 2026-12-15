@@ -266,48 +266,58 @@ fun GalleryScreen(
                 }
             }
         } else {
-            val rows = displayed.chunked(2)
-            items(rows) { pair ->
+            val rows = displayed.chunked(3)
+            items(rows) { rowPhotos ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    pair.forEach { photo ->
+                    rowPhotos.forEach { photo ->
                         val bytes = galleryCache[photo.storagePath]
                         val bitmap = remember(bytes) {
                             bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
                         }
-                        NexoCard(modifier = Modifier.weight(1f)) {
-                            Column {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(NexoColors.GraphiteCard)
+                                .clickable { selectedPhoto = photo }
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(1f)
+                                    .background(NexoColors.GraphiteElevated),
+                                contentAlignment = Alignment.Center
+                            ) {
                                 if (bitmap != null) {
                                     Image(
                                         bitmap = bitmap,
-                                        contentDescription = photo.albumName,
+                                        contentDescription = photo.caption.ifBlank { photo.albumName },
                                         contentScale = ContentScale.Crop,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(150.dp)
-                                            .clickable { selectedPhoto = photo }
+                                        modifier = Modifier.fillMaxSize()
                                     )
                                 } else {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(150.dp)
-                                            .background(NexoColors.GraphiteElevated),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        CircularProgressIndicator(modifier = Modifier.size(22.dp), color = NexoColors.Turquoise, strokeWidth = 2.dp)
-                                    }
-                                }
-                                Column(modifier = Modifier.padding(10.dp)) {
-                                    Text(photo.albumName, color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1)
-                                    Text(photo.caption.ifBlank { photo.createdAt }, color = NexoColors.TextSecondary, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(20.dp),
+                                        color = NexoColors.Turquoise,
+                                        strokeWidth = 2.dp
+                                    )
                                 }
                             }
+                            Text(
+                                photo.albumName,
+                                color = NexoColors.TextPrimary,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp)
+                            )
                         }
                     }
-                    if (pair.size == 1) {
+                    repeat(3 - rowPhotos.size) {
                         Spacer(Modifier.weight(1f))
                     }
                 }
