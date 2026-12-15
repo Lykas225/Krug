@@ -23,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -106,7 +108,14 @@ fun CallOverlay(
                     .statusBarsPadding()
                     .padding(horizontal = 20.dp, vertical = 14.dp)
             ) {
-                Text(title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(
+                    title,
+                    modifier = Modifier.semantics { heading() },
+                    color = Color.White,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
+                )
                 Text(statusText, color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp)
             }
         } else {
@@ -132,7 +141,9 @@ fun CallOverlay(
                     fontSize = 30.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 24.dp)
+                    modifier = Modifier
+                        .padding(horizontal = 24.dp)
+                        .semantics { heading() }
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
