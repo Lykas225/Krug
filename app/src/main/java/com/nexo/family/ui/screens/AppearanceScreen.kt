@@ -517,7 +517,11 @@ private fun ColorRow(title: String, subtitle: String, color: Color, onClick: () 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "$title. $subtitle"
+                role = Role.Button
+            }
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -589,27 +593,41 @@ private fun ColorPickerDialog(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                     QUICK_COLORS.take(6).forEach { q ->
+                        val quickColor = Color(q)
+                        val isSelected = current().toArgb() == quickColor.toArgb()
                         Box(
                             Modifier
                                 .weight(1f)
                                 .height(28.dp)
                                 .clip(CircleShape)
-                                .background(Color(q))
+                                .background(quickColor)
                                 .border(1.dp, NexoColors.CardBorder, CircleShape)
-                                .clickable { applyColor(Color(q)) }
+                                .clickable { applyColor(quickColor) }
+                                .semantics {
+                                    contentDescription = "Выбрать цвет ${hexOf(quickColor)}"
+                                    role = Role.Button
+                                    selected = isSelected
+                                }
                         )
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                     QUICK_COLORS.drop(6).forEach { q ->
+                        val quickColor = Color(q)
+                        val isSelected = current().toArgb() == quickColor.toArgb()
                         Box(
                             Modifier
                                 .weight(1f)
                                 .height(28.dp)
                                 .clip(CircleShape)
-                                .background(Color(q))
+                                .background(quickColor)
                                 .border(1.dp, NexoColors.CardBorder, CircleShape)
-                                .clickable { applyColor(Color(q)) }
+                                .clickable { applyColor(quickColor) }
+                                .semantics {
+                                    contentDescription = "Выбрать цвет ${hexOf(quickColor)}"
+                                    role = Role.Button
+                                    selected = isSelected
+                                }
                         )
                     }
                 }
