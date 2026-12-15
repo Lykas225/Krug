@@ -174,8 +174,26 @@ fun EventsScreen(
                         )
                     }
                 }
-                IconButton(onClick = onRefresh) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = "Обновить", tint = NexoColors.Turquoise)
+                IconButton(
+                    onClick = {
+                        scope.launch {
+                            isRefreshing = true
+                            onRefresh()
+                            delay(600)
+                            isRefreshing = false
+                        }
+                    },
+                    enabled = !isRefreshing
+                ) {
+                    if (isRefreshing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = NexoColors.Turquoise,
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Icon(Icons.Rounded.Refresh, contentDescription = "Обновить", tint = NexoColors.Turquoise)
+                    }
                 }
             }
         }
