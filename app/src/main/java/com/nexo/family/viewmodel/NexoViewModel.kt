@@ -8,6 +8,7 @@ import androidx.core.content.FileProvider
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -34,9 +35,9 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
     private val lastSeenChatTimes = mutableMapOf<String, String>()
     private val notifiedCallIds = mutableSetOf<String>()
     private val handledCallIds = mutableSetOf<String>()
-    private val loadingMediaPaths = mutableSetOf<String>()
+    private val loadingMediaPaths = ConcurrentHashMap.newKeySet<String>()
     private val initialMessageLoadErrorsNotified = mutableSetOf<String>()
-    private val loadingGalleryPaths = mutableSetOf<String>()
+    private val loadingGalleryPaths = ConcurrentHashMap.newKeySet<String>()
     private var chatMediaLoadErrorShown = false
     private var galleryPhotoLoadErrorShown = false
 
@@ -784,10 +785,10 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun ensureMediaLoaded(path: String) {
-        if (_uiState.value.mediaCache.containsKey(path) || loadingMediaPaths.contains(path)) return
+        if (_uiState.value.mediaCache.containsKey(path)) return
         val config = storage.getServerConfig()
         val session = storage.getSession() ?: return
-        loadingMediaPaths.add(path)
+        if (!loadingMediaPaths.add(path)) return
         viewModelScope.launch {
             try {
                 when (val res = client.downloadChatMedia(config, session.accessToken, path)) {
@@ -1627,10 +1628,10 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun ensureGalleryPhotoLoaded(path: String) {
-        if (_uiState.value.galleryCache.containsKey(path) || loadingGalleryPaths.contains(path)) return
+        if (_uiState.value.galleryCache.containsKey(path)) return
         val config = storage.getServerConfig()
         val session = storage.getSession() ?: return
-        loadingGalleryPaths.add(path)
+        if (!loadingGalleryPaths.add(path)) return
         viewModelScope.launch {
             try {
                 when (val res = client.downloadGalleryPhotoBytes(config, session.accessToken, path)) {
