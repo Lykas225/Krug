@@ -1,6 +1,5 @@
 package com.nexo.family.ui.components
 
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,7 +20,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
@@ -31,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.nexo.family.ui.components.rememberDecodedImage
 import com.nexo.family.model.ChatMessage
 import com.nexo.family.model.MessageKind
 import com.nexo.family.ui.theme.NexoColors
@@ -166,9 +165,7 @@ fun NexoMediaPanel(
                             ) {
                                 items(photos, key = { it.id }) { message ->
                                     val bytes = message.mediaPath?.let { mediaCache[it] }
-                                    val bitmap = remember(bytes) {
-                                        bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
-                                    }
+                                    val bitmap = rememberDecodedImage(bytes)
                                     Column {
                                         Box(
                                             Modifier.fillMaxWidth().aspectRatio(1f)
