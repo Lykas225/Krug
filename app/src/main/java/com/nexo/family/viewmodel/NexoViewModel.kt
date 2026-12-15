@@ -35,6 +35,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
     private val notifiedCallIds = mutableSetOf<String>()
     private val handledCallIds = mutableSetOf<String>()
     private val loadingMediaPaths = mutableSetOf<String>()
+    private val initialMessageLoadErrorsNotified = mutableSetOf<String>()
     private val loadingGalleryPaths = mutableSetOf<String>()
     private var checkedReleaseOnce = false
     private var chatPollingJob: Job? = null
@@ -615,6 +616,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun loadMessagesOnce(config: ServerConfig, session: StoredSession, chatId: String, before: ChatMessage? = null) {
         when (val res = client.listChatMessages(config, session.accessToken, chatId, before?.createdAtIso, before?.id)) {
             is ApiResult.Success -> {
+                initialMessageLoadErrorsNotified.remove(chatId)
                 val uiMsgs = res.data.map { m ->
                     val kind = when (m.messageType) {
                         "photo" -> MessageKind.PHOTO
@@ -728,6 +730,9 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                 if (before != null) {
                     _uiState.update { it.copy(loadingOlderChatIds = it.loadingOlderChatIds - chatId) }
                     showInfoDialog("История сообщений", res.message)
+                } else if (_uiState.value.messagesByChat[chatId].isNullOrEmpty() &&
+                    initialMessageLoadErrorsNotified.add(chatId)) {
+                    showInfoDialog("Не удалось загрузить сообщения", res.message)
                 }
             }
         }
