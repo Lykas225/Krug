@@ -37,6 +37,8 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
     private val loadingMediaPaths = mutableSetOf<String>()
     private val initialMessageLoadErrorsNotified = mutableSetOf<String>()
     private val loadingGalleryPaths = mutableSetOf<String>()
+    private var chatMediaLoadErrorShown = false
+    private var galleryPhotoLoadErrorShown = false
     private var checkedReleaseOnce = false
     private var chatPollingJob: Job? = null
     private var listPollingJob: Job? = null
@@ -758,12 +760,18 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 when (val res = client.downloadChatMedia(config, session.accessToken, path)) {
                     is ApiResult.Success -> {
+                        chatMediaLoadErrorShown = false
                         _uiState.update { st ->
                             val newCache = st.mediaCache.toMutableMap().apply { put(path, res.data) }
                             st.copy(mediaCache = newCache)
                         }
                     }
-                    is ApiResult.Error -> Unit
+                    is ApiResult.Error -> {
+                        if (!chatMediaLoadErrorShown) {
+                            chatMediaLoadErrorShown = true
+                            showInfoDialog("Не удалось загрузить вложение", res.message)
+                        }
+                    }
                 }
             } finally {
                 loadingMediaPaths.remove(path)
@@ -1592,12 +1600,18 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 when (val res = client.downloadGalleryPhotoBytes(config, session.accessToken, path)) {
                     is ApiResult.Success -> {
+                        galleryPhotoLoadErrorShown = false
                         _uiState.update { st ->
                             val newCache = st.galleryCache.toMutableMap().apply { put(path, res.data) }
                             st.copy(galleryCache = newCache)
                         }
                     }
-                    is ApiResult.Error -> Unit
+                    is ApiResult.Error -> {
+                        if (!galleryPhotoLoadErrorShown) {
+                            galleryPhotoLoadErrorShown = true
+                            showInfoDialog("Не удалось загрузить фото галереи", res.message)
+                        }
+                    }
                 }
             } finally {
                 loadingGalleryPaths.remove(path)
