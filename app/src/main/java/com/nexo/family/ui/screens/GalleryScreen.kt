@@ -1,6 +1,5 @@
 package com.nexo.family.ui.screens
 
-import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -23,12 +22,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nexo.family.model.GalleryPhoto
+import com.nexo.family.ui.components.rememberDecodedImage
 import com.nexo.family.ui.components.NexoCard
 import com.nexo.family.ui.components.SectionLabel
 import com.nexo.family.ui.theme.NexoColors
@@ -266,48 +265,56 @@ fun GalleryScreen(
                 }
             }
         } else {
-            val rows = displayed.chunked(2)
-            items(rows) { pair ->
+            val rows = displayed.chunked(3)
+            items(rows) { rowPhotos ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    pair.forEach { photo ->
+                    rowPhotos.forEach { photo ->
                         val bytes = galleryCache[photo.storagePath]
-                        val bitmap = remember(bytes) {
-                            bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
-                        }
-                        NexoCard(modifier = Modifier.weight(1f)) {
-                            Column {
+                        val bitmap = rememberDecodedImage(bytes)
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(NexoColors.GraphiteCard)
+                                .clickable { selectedPhoto = photo }
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(1f)
+                                    .background(NexoColors.GraphiteElevated),
+                                contentAlignment = Alignment.Center
+                            ) {
                                 if (bitmap != null) {
                                     Image(
                                         bitmap = bitmap,
-                                        contentDescription = photo.albumName,
+                                        contentDescription = photo.caption.ifBlank { photo.albumName },
                                         contentScale = ContentScale.Crop,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(150.dp)
-                                            .clickable { selectedPhoto = photo }
+                                        modifier = Modifier.fillMaxSize()
                                     )
                                 } else {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(150.dp)
-                                            .background(NexoColors.GraphiteElevated),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        CircularProgressIndicator(modifier = Modifier.size(22.dp), color = NexoColors.Turquoise, strokeWidth = 2.dp)
-                                    }
-                                }
-                                Column(modifier = Modifier.padding(10.dp)) {
-                                    Text(photo.albumName, color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1)
-                                    Text(photo.caption.ifBlank { photo.createdAt }, color = NexoColors.TextSecondary, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(20.dp),
+                                        color = NexoColors.Turquoise,
+                                        strokeWidth = 2.dp
+                                    )
                                 }
                             }
+                            Text(
+                                photo.albumName,
+                                color = NexoColors.TextPrimary,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp)
+                            )
                         }
                     }
-                    if (pair.size == 1) {
+                    repeat(3 - rowPhotos.size) {
                         Spacer(Modifier.weight(1f))
                     }
                 }
@@ -320,9 +327,7 @@ fun GalleryScreen(
 
     selectedPhoto?.let { photo ->
         val bytes = galleryCache[photo.storagePath]
-        val bitmap = remember(bytes) {
-            bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
-        }
+        val bitmap = rememberDecodedImage(bytes)
         Dialog(
             onDismissRequest = { selectedPhoto = null },
             properties = DialogProperties(usePlatformDefaultWidth = false)

@@ -2,7 +2,6 @@ package com.nexo.family.ui.screens
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -45,7 +44,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
@@ -69,6 +67,7 @@ import com.nexo.family.model.ChatMessage
 import com.nexo.family.model.ChatPreview
 import com.nexo.family.model.FamilyMember
 import com.nexo.family.model.MessageKind
+import com.nexo.family.ui.components.rememberDecodedImage
 import com.nexo.family.ui.components.AnimatedGifView
 import com.nexo.family.ui.components.LinkPreviewCard
 import com.nexo.family.ui.components.NexoAvatar
@@ -139,7 +138,13 @@ fun ChatDetailScreen(
     val selectionMode = selectedIds.isNotEmpty()
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
-    val pinnedMsgs = messages.filter { it.isPinned }
+    val pinnedMsgs = remember(messages) { messages.filter { it.isPinned } }
+    val rawMineBubbleColor = ChatPrefs.bubbleColors[chat.id]
+    val mineBubbleColor = remember(chat.id, rawMineBubbleColor) {
+        rawMineBubbleColor?.let {
+            runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull()
+        }
+    }
     val jumpToMessage: (String) -> Unit = { id ->
         val idx = messages.indexOfFirst { it.id == id }
         if (idx >= 0) {
@@ -238,9 +243,12 @@ fun ChatDetailScreen(
         }
     }
 
+    // Read the latest recording state when this screen is disposed.
+    // DisposableEffect(Unit) otherwise captures the initial value (usually false).
+    val latestIsRecording = rememberUpdatedState(isRecording)
     DisposableEffect(Unit) {
         onDispose {
-            if (isRecording) {
+            if (latestIsRecording.value) {
                 voiceHelper.stopRecording(deleteFile = true)
             }
         }
@@ -462,16 +470,34 @@ fun ChatDetailScreen(
         }
 
         var initialScrolled by remember { mutableStateOf(false) }
-        LaunchedEffect(messages.size) {
-            if (messages.isEmpty()) return@LaunchedEffect
+        var previousMessageCount by remember { mutableIntStateOf(messages.size) }
+        var previousLastMessageId by remember { mutableStateOf(messages.lastOrNull()?.id) }
+        LaunchedEffect(messages.size, messages.lastOrNull()?.id) {
+            if (messages.isEmpty()) {
+                previousMessageCount = 0
+                previousLastMessageId = null
+                return@LaunchedEffect
+            }
             if (!initialScrolled) {
                 listState.scrollToItem(messages.size - 1)
                 initialScrolled = true
+                previousMessageCount = messages.size
+                previousLastMessageId = messages.last().id
                 return@LaunchedEffect
             }
-            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
-            if (lastVisible >= messages.size - 3 || messages.last().isMine) {
-                listState.animateScrollToItem(messages.size - 1)
+
+            // Prepending older history changes the count but keeps the last message.
+            // Only treat a changed tail as a new message when the list did not shrink.
+            val lastMessageChanged = messages.last().id != previousLastMessageId
+            val isNewTail = lastMessageChanged && messages.size >= previousMessageCount
+            previousMessageCount = messages.size
+            previousLastMessageId = messages.last().id
+
+            if (isNewTail) {
+                val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+                if (lastVisible >= messages.size - 3 || messages.last().isMine) {
+                    listState.animateScrollToItem(messages.size - 1)
+                }
             }
         }
         var olderLoadArmed by remember { mutableStateOf(true) }
@@ -525,7 +551,11 @@ fun ChatDetailScreen(
                             }
                         }
                     }
-                    itemsIndexed(messages, key = { _, m -> m.id }) { index, msg ->
+                    itemsIndexed(
+                        items = messages,
+                        key = { _, message -> message.id },
+                        contentType = { _, message -> message.kind }
+                    ) { index, msg ->
                         val prev = messages.getOrNull(index - 1)
                         val next = messages.getOrNull(index + 1)
                         val newDay = prev == null || prev.dateLabel != msg.dateLabel
@@ -568,9 +598,7 @@ fun ChatDetailScreen(
                                 onReplyClick = jumpToMessage,
                                 onReact = { emoji -> onToggleReaction(msg.id, emoji) },
                                 translation = translations[msg.id],
-                                mineBubbleColor = ChatPrefs.bubbleColors[chat.id]?.let {
-                                    runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull()
-                                }
+                                mineBubbleColor = mineBubbleColor
                             )
                             if (msg.deliveryStatus == com.nexo.family.model.MessageDeliveryStatus.FAILED) {
                                 Row(
@@ -1313,9 +1341,7 @@ private fun MessageBubbleItem(
                                 )
                             }
                         } else {
-                            val bitmap = remember(cachedBytes) {
-                                cachedBytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
-                            }
+                            val bitmap = rememberDecodedImage(cachedBytes)
                             if (bitmap != null) {
                                 Image(
                                     bitmap = bitmap,

@@ -9,8 +9,10 @@ import okhttp3.ResponseBody
 import org.json.JSONObject
 import java.net.URL
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 
 private val webHttp = OkHttpClient.Builder()
     .connectTimeout(8, TimeUnit.SECONDS)
@@ -57,22 +59,36 @@ object LinkPreviewLoader {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Preview>?): Boolean = size > 60
     }
     private val failed = HashSet<String>()
+    // Multiple visible cards may request the same URL at the same time.
+    private val inFlight = ConcurrentHashMap<String, CompletableDeferred<Preview?>>()
 
     suspend fun load(url: String): Preview? = withContext(Dispatchers.IO) {
-        val cached = synchronized(cache) { cache[url] }
-        if (cached != null) return@withContext cached
+        synchronized(cache) { cache[url] }?.let { return@withContext it }
         if (synchronized(failed) { url in failed }) return@withContext null
-        val result = try {
-            fetch(url)
-        } catch (_: Throwable) {
-            null
+
+        val pending = CompletableDeferred<Preview?>()
+        val existing = inFlight.putIfAbsent(url, pending)
+        if (existing != null) return@withContext existing.await()
+
+        try {
+            val result = try {
+                fetch(url)
+            } catch (_: Exception) {
+                null
+            }
+            if (result != null) {
+                synchronized(cache) { cache[url] = result }
+            } else {
+                synchronized(failed) { failed.add(url) }
+            }
+            pending.complete(result)
+            result
+        } catch (error: Throwable) {
+            pending.completeExceptionally(error)
+            throw error
+        } finally {
+            inFlight.remove(url, pending)
         }
-        if (result != null) {
-            synchronized(cache) { cache[url] = result }
-        } else {
-            synchronized(failed) { failed.add(url) }
-        }
-        result
     }
 
     private fun isPrivateHost(host: String): Boolean {

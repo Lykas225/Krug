@@ -23,7 +23,13 @@ val WALLPAPER_PRESETS: List<Pair<String, List<Color>>> = listOf(
     "Закат" to listOf(Color(0xFF2B0F1E), Color(0xFF7B2D26)),
     "Сирень" to listOf(Color(0xFF160F2B), Color(0xFF3B2A6B)),
     "Графит" to listOf(Color(0xFF0F1115), Color(0xFF2A2F3A)),
-    "Ночь" to listOf(Color(0xFF05070D), Color(0xFF111A33))
+    "Ночь" to listOf(Color(0xFF05070D), Color(0xFF111A33)),
+    "Северное сияние" to listOf(Color(0xFF071B2C), Color(0xFF176B67)),
+    "Песок" to listOf(Color(0xFF332316), Color(0xFF80613B)),
+    "Ледник" to listOf(Color(0xFF10283A), Color(0xFF477E9B)),
+    "Вишня" to listOf(Color(0xFF260D1B), Color(0xFF762B49)),
+    "Космос" to listOf(Color(0xFF100B2D), Color(0xFF3A286F)),
+    "Мята" to listOf(Color(0xFF09251F), Color(0xFF286B55))
 )
 
 /** Фон за списком сообщений: «p0».."p5" — готовый градиент, «f:…» — своё фото. */

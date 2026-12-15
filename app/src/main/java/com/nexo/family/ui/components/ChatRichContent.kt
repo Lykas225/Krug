@@ -5,6 +5,8 @@ import android.content.Intent
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.graphics.drawable.AnimatedImageDrawable
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
 import android.widget.ImageView
@@ -16,13 +18,23 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,6 +45,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
@@ -50,6 +66,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.nexo.family.data.LinkPreviewLoader
 import com.nexo.family.ui.theme.ChatPrefs
 import com.nexo.family.ui.theme.NexoColors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 // ───────────────────────── Открытие ссылок ─────────────────────────
 
@@ -172,37 +190,87 @@ fun LinkPreviewCard(url: String, modifier: Modifier = Modifier) {
     val p = preview
     AnimatedVisibility(visible = p != null, enter = fadeIn() + expandVertically()) {
         if (p != null) {
-            Column(
+            val siteLabel = p.site.ifBlank { Uri.parse(url).host.orEmpty() }
+            Surface(
                 modifier = modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(NexoColors.GraphiteElevated.copy(alpha = 0.7f))
-                    .clickable { LinkOpener.open(context, url) }
+                    .semantics {
+                        role = Role.Button
+                        contentDescription = buildString {
+                            append("Предпросмотр ссылки: ")
+                            append(p.title?.takeIf { it.isNotBlank() } ?: siteLabel)
+                            append(". Открыть ссылку")
+                        }
+                    }
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = "Открыть ссылку"
+                    ) { LinkOpener.open(context, url) },
+                shape = RoundedCornerShape(18.dp),
+                color = NexoColors.GraphiteElevated.copy(alpha = 0.72f),
+                border = BorderStroke(1.dp, NexoColors.CardBorder.copy(alpha = 0.8f)),
+                tonalElevation = 1.dp
             ) {
-                val bmp = p.image
-                if (bmp != null) {
-                    Image(
-                        bitmap = bmp.asImageBitmap(),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 150.dp)
-                    )
-                }
-                Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
-                    Text(p.site, color = NexoColors.Turquoise, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                    if (!p.title.isNullOrBlank()) {
-                        Text(
-                            p.title, color = NexoColors.TextPrimary, fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis
+                Column {
+                    val bmp = p.image
+                    if (bmp != null) {
+                        Image(
+                            bitmap = bmp.asImageBitmap(),
+                            contentDescription = "Изображение предпросмотра ссылки",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 180.dp)
                         )
                     }
-                    if (!p.description.isNullOrBlank()) {
-                        Text(
-                            p.description, color = NexoColors.TextSecondary, fontSize = 12.sp,
-                            maxLines = 3, overflow = TextOverflow.Ellipsis
-                        )
+                    Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Rounded.Language,
+                                contentDescription = null,
+                                tint = NexoColors.Turquoise,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = siteLabel,
+                                color = NexoColors.Turquoise,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Icon(
+                                imageVector = Icons.Rounded.OpenInNew,
+                                contentDescription = null,
+                                tint = NexoColors.TextSecondary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                        if (!p.title.isNullOrBlank()) {
+                            Text(
+                                text = p.title,
+                                color = NexoColors.TextPrimary,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                lineHeight = 19.sp,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 7.dp)
+                            )
+                        }
+                        if (!p.description.isNullOrBlank()) {
+                            Text(
+                                text = p.description,
+                                color = NexoColors.TextSecondary,
+                                fontSize = 12.sp,
+                                lineHeight = 17.sp,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 5.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -222,31 +290,29 @@ fun imageAspect(bytes: ByteArray): Float? {
     return if (o.outWidth > 0 && o.outHeight > 0) o.outWidth.toFloat() / o.outHeight else null
 }
 
-@RequiresApi(Build.VERSION_CODES.P)
-private fun startGif(view: ImageView, bytes: ByteArray) {
-    try {
-        val source = ImageDecoder.createSource(java.nio.ByteBuffer.wrap(bytes))
-        val drawable = ImageDecoder.decodeDrawable(source) { decoder, info, _ ->
-            val maxSide = maxOf(info.size.width, info.size.height)
-            decoder.setTargetSampleSize(maxOf(1, maxSide / 720))
-        }
-        view.setImageDrawable(drawable)
-        if (drawable is AnimatedImageDrawable) {
-            drawable.repeatCount = AnimatedImageDrawable.REPEAT_INFINITE
-            drawable.start()
-        }
-    } catch (_: Throwable) {
-    }
-}
-
-@RequiresApi(Build.VERSION_CODES.P)
-private fun stopGif(view: ImageView) {
-    (view.drawable as? AnimatedImageDrawable)?.stop()
-}
-
-/** Анимированная GIF-картинка (на Android 9+; на старых версиях показывается первый кадр). */
+/** Анимированная GIF-картинка. Декодирование выполняется в IO-пуле, не блокируя UI. */
 @Composable
 fun AnimatedGifView(bytes: ByteArray, modifier: Modifier = Modifier, crop: Boolean = true) {
+    val context = LocalContext.current
+    val decoded by produceState<Drawable?>(initialValue = null, key1 = bytes) {
+        value = withContext(Dispatchers.IO) {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    val source = ImageDecoder.createSource(java.nio.ByteBuffer.wrap(bytes))
+                    ImageDecoder.decodeDrawable(source) { decoder, info, _ ->
+                        val maxSide = maxOf(info.size.width, info.size.height)
+                        decoder.setTargetSampleSize(maxOf(1, maxSide / 720))
+                    }
+                } else {
+                    val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    bitmap?.let { BitmapDrawable(context.resources, it) }
+                }
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+
     AndroidView(
         modifier = modifier,
         factory = { ctx ->
@@ -255,18 +321,18 @@ fun AnimatedGifView(bytes: ByteArray, modifier: Modifier = Modifier, crop: Boole
             }
         },
         update = { view ->
-            if (view.tag !== bytes) {
-                view.tag = bytes
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    startGif(view, bytes)
-                } else {
-                    val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                    if (bmp != null) view.setImageBitmap(bmp)
+            if (view.tag !== decoded) {
+                (view.drawable as? AnimatedImageDrawable)?.stop()
+                view.tag = decoded
+                view.setImageDrawable(decoded)
+                (decoded as? AnimatedImageDrawable)?.apply {
+                    repeatCount = AnimatedImageDrawable.REPEAT_INFINITE
+                    start()
                 }
             }
         },
         onRelease = { view ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) stopGif(view)
+            (view.drawable as? AnimatedImageDrawable)?.stop()
         }
     )
 }
