@@ -63,6 +63,19 @@ fun FamilyScreen(
     var invitePendingRevocation by remember { mutableStateOf<FamilyInvite?>(null) }
     var isRefreshing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val refreshFamily = {
+        if (!isRefreshing) {
+            scope.launch {
+                isRefreshing = true
+                try {
+                    onRefresh()
+                    delay(600)
+                } finally {
+                    isRefreshing = false
+                }
+            }
+        }
+    }
     var memberSearch by remember { mutableStateOf("") }
     var memberFilter by remember { mutableStateOf("Все") }
     var onlineFirst by remember { mutableStateOf(true) }
@@ -119,14 +132,7 @@ fun FamilyScreen(
 
     PullToRefreshBox(
         isRefreshing = isRefreshing,
-        onRefresh = {
-            scope.launch {
-                isRefreshing = true
-                onRefresh()
-                delay(600)
-                isRefreshing = false
-            }
-        },
+        onRefresh = refreshFamily,
         modifier = Modifier.fillMaxSize()
     ) {
         LazyColumn(
@@ -170,14 +176,7 @@ fun FamilyScreen(
                             Text("Закрытая семейная группа", color = NexoColors.TextSecondary, fontSize = 13.sp)
                         }
                         IconButton(
-                            onClick = {
-                                scope.launch {
-                                    isRefreshing = true
-                                    onRefresh()
-                                    delay(600)
-                                    isRefreshing = false
-                                }
-                            },
+                            onClick = refreshFamily,
                             enabled = !isRefreshing
                         ) {
                             if (isRefreshing) {
