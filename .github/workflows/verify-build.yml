@@ -2,7 +2,7 @@ name: Круг — проверка качества
 
 on:
   push:
-    branches: [main]
+    branches: [main, release/krug-ui-candidate-2026-12-15]
     paths:
       - 'app/**'
       - 'gradle/**'
@@ -11,7 +11,7 @@ on:
       - 'settings.gradle*'
       - '.github/workflows/verify-build.yml'
   pull_request:
-    branches: [main]
+    branches: [main, release/krug-ui-candidate-2026-12-15]
     paths:
       - 'app/**'
       - 'gradle/**'
@@ -51,7 +51,28 @@ jobs:
       - name: Проверить пробелы и конфликты патча
         run: git diff --check
 
-      - name: Собрать проверочный APK
+      - name: Проверить настройки сервера
+        shell: bash
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$SUPABASE_URL" || "$SUPABASE_URL" != https://*.supabase.co ]]; then
+            echo "::error::SUPABASE_URL отсутствует или имеет неверный формат в GitHub Secrets."
+            exit 1
+          fi
+          if [[ ${#SUPABASE_ANON_KEY} -lt 20 ]]; then
+            echo "::error::SUPABASE_ANON_KEY отсутствует в GitHub Secrets."
+            exit 1
+          fi
+
+      - name: Собрать проверочный APK с настройками сервера
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          GIPHY_API_KEY: ${{ secrets.GIPHY_API_KEY }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: gradle --no-daemon assembleDebug
 
       - name: Проверить наличие APK
