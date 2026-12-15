@@ -28,6 +28,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nexo.family.model.ChatPreview
@@ -208,22 +212,35 @@ fun ChatsScreen(
             ) {
                 val titles = listOf("Все", "Семья", "Личные", "Непрочитанные", "Архив") + folderList.map { it.name }
                 titles.forEachIndexed { i, title ->
-                    val selected = filter == i
+                    val isSelected = filter == i
                     Text(
                         text = title,
-                        color = if (selected) NexoColors.OnAccent else NexoColors.TextPrimary,
+                        color = if (isSelected) NexoColors.OnAccent else NexoColors.TextPrimary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         softWrap = false,
                         modifier = Modifier
                             .clip(RoundedCornerShape(16.dp))
-                            .background(if (selected) NexoColors.Turquoise else NexoColors.GraphiteCard)
+                            .background(if (isSelected) NexoColors.Turquoise else NexoColors.GraphiteCard)
                             .pointerInput(i, folderList.size) {
                                 detectTapGestures(
                                     onTap = { filter = i },
                                     onLongPress = { if (i >= 5) editingFolder = folderList.getOrNull(i - 5) }
                                 )
+                            }
+                            .semantics {
+                                selected = isSelected
+                                onClick(label = if (isSelected) "Выбран фильтр $title" else "Выбрать фильтр $title") {
+                                    filter = i
+                                    true
+                                }
+                                if (i >= 5) {
+                                    onLongClick(label = "Изменить папку $title") {
+                                        editingFolder = folderList.getOrNull(i - 5)
+                                        true
+                                    }
+                                }
                             }
                             .padding(horizontal = 14.dp, vertical = 7.dp)
                     )
@@ -238,7 +255,10 @@ fun ChatsScreen(
                     modifier = Modifier
                         .clip(RoundedCornerShape(16.dp))
                         .background(NexoColors.GraphiteCard)
-                        .clickable { creatingFolder = true }
+                        .clickable(
+                            onClickLabel = "Создать папку чатов",
+                            onClick = { creatingFolder = true }
+                        )
                         .padding(horizontal = 14.dp, vertical = 7.dp)
                 )
             }
