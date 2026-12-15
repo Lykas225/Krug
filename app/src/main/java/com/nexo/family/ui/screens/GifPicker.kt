@@ -170,8 +170,12 @@ fun GifPickerDialog(
 
 @Composable
 private fun GifTile(gif: GiphyClient.Gif, onClick: () -> Unit) {
-    val bytes by produceState<ByteArray?>(initialValue = null, key1 = gif.previewUrl) {
-        value = GiphyClient.download(gif.previewUrl, maxBytes = 2_500_000)
+    val preview by produceState<Pair<ByteArray?, Boolean>>(
+        initialValue = null to false,
+        key1 = gif.previewUrl
+    ) {
+        val downloaded = GiphyClient.download(gif.previewUrl, maxBytes = 2_500_000)
+        value = downloaded to (downloaded == null)
     }
     Box(
         modifier = Modifier
@@ -186,11 +190,21 @@ private fun GifTile(gif: GiphyClient.Gif, onClick: () -> Unit) {
             },
         contentAlignment = Alignment.Center
     ) {
-        val b = bytes
-        if (b != null) {
-            AnimatedGifView(bytes = b, modifier = Modifier.fillMaxSize())
-        } else {
-            CircularProgressIndicator(modifier = Modifier.size(22.dp), color = NexoColors.Turquoise, strokeWidth = 2.dp)
+        val (bytes, previewFailed) = preview
+        when {
+            bytes != null -> AnimatedGifView(bytes = bytes, modifier = Modifier.fillMaxSize())
+            previewFailed -> Text(
+                "Предпросмотр недоступен",
+                color = NexoColors.TextSecondary,
+                fontSize = 11.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(8.dp)
+            )
+            else -> CircularProgressIndicator(
+                modifier = Modifier.size(22.dp),
+                color = NexoColors.Turquoise,
+                strokeWidth = 2.dp
+            )
         }
     }
 }
