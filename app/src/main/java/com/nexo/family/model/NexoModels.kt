@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 
 enum class AppGate {
     CHECKING_SESSION,
+    SERVER_ERROR,
     AUTH,
     CREATE_FAMILY,
     MAIN
