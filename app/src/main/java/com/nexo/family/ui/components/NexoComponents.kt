@@ -92,7 +92,11 @@ fun NexoTopBar(
                     ) {
                         Icon(
                             Icons.Rounded.NotificationsNone,
-                            contentDescription = "Уведомления",
+                            contentDescription = if (unreadNotifications > 0) {
+                                "Уведомления, непрочитанных: ${if (unreadNotifications > 99) "более 99" else unreadNotifications}"
+                            } else {
+                                "Уведомления, новых нет"
+                            },
                             tint = NexoColors.TextPrimary,
                             modifier = Modifier.size(21.dp)
                         )
@@ -137,8 +141,21 @@ fun NexoBottomBar(currentTab: NexoTab, onTabSelected: (NexoTab) -> Unit) {
                     val indicatorColor = if (tab == NexoTab.AI) NexoColors.PurpleDim else NexoColors.TurquoiseDim
                     NavigationBarItem(
                         selected = selected, onClick = { onTabSelected(tab) },
-                        icon = { Icon(icon, contentDescription = tab.title,
-                            modifier = Modifier.size(if (selected) 24.dp else 22.dp)) },
+                        icon = {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(if (selected) indicatorColor else Color.Transparent),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    icon,
+                                    contentDescription = if (selected) "${tab.title}, выбрано" else tab.title,
+                                    modifier = Modifier.size(if (selected) 23.dp else 21.dp)
+                                )
+                            }
+                        },
                         label = {
                             Text(tab.title, fontSize = 10.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
