@@ -470,16 +470,34 @@ fun ChatDetailScreen(
         }
 
         var initialScrolled by remember { mutableStateOf(false) }
-        LaunchedEffect(messages.size) {
-            if (messages.isEmpty()) return@LaunchedEffect
+        var previousMessageCount by remember { mutableIntStateOf(messages.size) }
+        var previousLastMessageId by remember { mutableStateOf(messages.lastOrNull()?.id) }
+        LaunchedEffect(messages.size, messages.lastOrNull()?.id) {
+            if (messages.isEmpty()) {
+                previousMessageCount = 0
+                previousLastMessageId = null
+                return@LaunchedEffect
+            }
             if (!initialScrolled) {
                 listState.scrollToItem(messages.size - 1)
                 initialScrolled = true
+                previousMessageCount = messages.size
+                previousLastMessageId = messages.last().id
                 return@LaunchedEffect
             }
-            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
-            if (lastVisible >= messages.size - 3 || messages.last().isMine) {
-                listState.animateScrollToItem(messages.size - 1)
+
+            // Prepending older history changes the count but keeps the last message.
+            // Only treat a changed tail as a new message when the list did not shrink.
+            val lastMessageChanged = messages.last().id != previousLastMessageId
+            val isNewTail = lastMessageChanged && messages.size >= previousMessageCount
+            previousMessageCount = messages.size
+            previousLastMessageId = messages.last().id
+
+            if (isNewTail) {
+                val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+                if (lastVisible >= messages.size - 3 || messages.last().isMine) {
+                    listState.animateScrollToItem(messages.size - 1)
+                }
             }
         }
         var olderLoadArmed by remember { mutableStateOf(true) }
