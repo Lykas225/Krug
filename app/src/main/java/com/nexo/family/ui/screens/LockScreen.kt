@@ -18,6 +18,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -147,6 +149,9 @@ fun LockScreen(
                     if (pinEnabled) {
                         Spacer(Modifier.height(24.dp))
                         Row(
+                            modifier = Modifier.semantics {
+                                contentDescription = "Введено ${enteredPin.length} из 4 цифр PIN-кода"
+                            },
                             horizontalArrangement = Arrangement.spacedBy(18.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -171,7 +176,10 @@ fun LockScreen(
                                 text = errorText.orEmpty(),
                                 color = NexoColors.DangerRed,
                                 fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.semantics {
+                                    liveRegion = LiveRegionMode.Polite
+                                }
                             )
                         }
 
