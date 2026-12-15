@@ -1,5 +1,6 @@
 package com.nexo.family.ui.screens
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -64,13 +65,14 @@ fun DateChip(label: String) {
     Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
         Text(
             text = label,
-            color = NexoColors.TextSecondary,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
+            color = NexoColors.TextPrimary.copy(alpha = 0.88f),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
             modifier = Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(NexoColors.GraphiteCard.copy(alpha = 0.85f))
-                .padding(horizontal = 12.dp, vertical = 4.dp)
+                .clip(RoundedCornerShape(50))
+                .background(NexoColors.GraphiteCard.copy(alpha = 0.94f))
+                .border(1.dp, NexoColors.CardBorder.copy(alpha = 0.8f), RoundedCornerShape(50))
+                .padding(horizontal = 14.dp, vertical = 6.dp)
         )
     }
 }
@@ -81,7 +83,11 @@ fun ReplyBar(name: String, snippet: String, onClose: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 12.dp, end = 4.dp, top = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(NexoColors.GraphiteCard.copy(alpha = 0.92f))
+            .border(1.dp, NexoColors.CardBorder, RoundedCornerShape(16.dp))
+            .padding(start = 10.dp, end = 4.dp, top = 7.dp, bottom = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(Icons.AutoMirrored.Rounded.Reply, contentDescription = null, tint = NexoColors.Turquoise, modifier = Modifier.size(22.dp))
@@ -101,12 +107,14 @@ fun ReplyBar(name: String, snippet: String, onClose: () -> Unit) {
 /** Кружок выбора сообщения (режим «Выбрать»). */
 @Composable
 fun SelectDot(selected: Boolean, modifier: Modifier = Modifier) {
+    val fill by animateColorAsState(if (selected) NexoColors.Turquoise else Color.Transparent)
+    val stroke by animateColorAsState(if (selected) NexoColors.Turquoise else NexoColors.TextSecondary.copy(alpha = 0.72f))
     Box(
         modifier = modifier
             .size(22.dp)
             .clip(CircleShape)
-            .background(if (selected) NexoColors.Turquoise else Color.Transparent)
-            .border(2.dp, if (selected) NexoColors.Turquoise else NexoColors.TextSecondary, CircleShape),
+            .background(fill)
+            .border(2.dp, stroke, CircleShape),
         contentAlignment = Alignment.Center
     ) {
         if (selected) Icon(Icons.Rounded.Check, contentDescription = null, tint = NexoColors.OnAccent, modifier = Modifier.size(15.dp))
@@ -300,7 +308,11 @@ fun MessageActionsDialog(
                     replySnippet(msg),
                     color = NexoColors.TextSecondary, fontSize = 13.sp,
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(vertical = 6.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(NexoColors.GraphiteElevated.copy(alpha = 0.55f))
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
                 )
                 actions.forEach { a ->
                     Row(
@@ -330,9 +342,10 @@ fun ReactionChips(reactions: List<ReactionGroup>, onReact: (String) -> Unit) {
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
-                    .background(if (r.mine) NexoColors.Turquoise.copy(alpha = 0.32f) else Color.White.copy(alpha = 0.10f))
+                    .background(if (r.mine) NexoColors.Turquoise.copy(alpha = 0.24f) else NexoColors.GraphiteCard)
+                    .border(1.dp, if (r.mine) NexoColors.Turquoise.copy(alpha = 0.7f) else NexoColors.CardBorder, RoundedCornerShape(12.dp))
                     .clickable { onReact(r.emoji) }
-                    .padding(horizontal = 7.dp, vertical = 2.dp),
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(r.emoji, fontSize = 13.sp)
@@ -352,8 +365,9 @@ fun PinnedBanner(count: Int, snippet: String, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .background(NexoColors.SurfaceBar)
+            .border(width = 1.dp, color = NexoColors.CardBorder)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.width(3.dp).height(30.dp).clip(RoundedCornerShape(2.dp)).background(NexoColors.Turquoise))
