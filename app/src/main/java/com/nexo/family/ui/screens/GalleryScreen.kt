@@ -21,6 +21,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -279,7 +281,10 @@ fun GalleryScreen(
                                 .weight(1f)
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(NexoColors.GraphiteCard)
-                                .clickable { selectedPhoto = photo }
+                                .clickable(onClickLabel = "Открыть фото") { selectedPhoto = photo }
+                                .semantics {
+                                    contentDescription = photo.caption.ifBlank { photo.albumName }
+                                }
                         ) {
                             Box(
                                 modifier = Modifier
