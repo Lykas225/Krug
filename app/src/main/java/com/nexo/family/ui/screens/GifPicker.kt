@@ -17,6 +17,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,11 +45,13 @@ fun GifPickerDialog(
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var sending by remember { mutableStateOf(false) }
+    var retryKey by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(query) {
+    LaunchedEffect(query, retryKey) {
         if (query.isNotBlank()) delay(450)
         loading = true
         error = null
+        gifs = emptyList()
         val res = GiphyClient.search(apiKey, query)
         res.onSuccess { gifs = it }
         res.onFailure { error = it.localizedMessage ?: "Не удалось загрузить GIF" }
@@ -98,13 +104,27 @@ fun GifPickerDialog(
                             modifier = Modifier.align(Alignment.Center),
                             color = NexoColors.Turquoise
                         )
-                        error != null -> Text(
-                            error ?: "",
-                            color = NexoColors.DangerRed,
-                            fontSize = 14.sp,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.align(Alignment.Center).padding(24.dp)
-                        )
+                        error != null -> Column(
+                            modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Text(
+                                error ?: "Не удалось загрузить GIF",
+                                color = NexoColors.DangerRed,
+                                fontSize = 14.sp,
+                                textAlign = TextAlign.Center
+                            )
+                            Button(
+                                onClick = { retryKey++ },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = NexoColors.Turquoise,
+                                    contentColor = NexoColors.OnAccent
+                                )
+                            ) {
+                                Text("Повторить")
+                            }
+                        }
                         gifs.isEmpty() -> Text(
                             "Ничего не найдено",
                             color = NexoColors.TextSecondary,
@@ -150,8 +170,12 @@ fun GifPickerDialog(
 
 @Composable
 private fun GifTile(gif: GiphyClient.Gif, onClick: () -> Unit) {
-    val bytes by produceState<ByteArray?>(initialValue = null, key1 = gif.previewUrl) {
-        value = GiphyClient.download(gif.previewUrl, maxBytes = 2_500_000)
+    val preview by produceState<Pair<ByteArray?, Boolean>>(
+        initialValue = null to false,
+        key1 = gif.previewUrl
+    ) {
+        val downloaded = GiphyClient.download(gif.previewUrl, maxBytes = 2_500_000)
+        value = downloaded to (downloaded == null)
     }
     Box(
         modifier = Modifier
@@ -159,14 +183,28 @@ private fun GifTile(gif: GiphyClient.Gif, onClick: () -> Unit) {
             .height(130.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(NexoColors.GraphiteCard)
-            .clickable(onClick = onClick),
+            .clickable(onClickLabel = "Отправить GIF", onClick = onClick)
+            .semantics {
+                contentDescription = "GIF"
+                role = Role.Button
+            },
         contentAlignment = Alignment.Center
     ) {
-        val b = bytes
-        if (b != null) {
-            AnimatedGifView(bytes = b, modifier = Modifier.fillMaxSize())
-        } else {
-            CircularProgressIndicator(modifier = Modifier.size(22.dp), color = NexoColors.Turquoise, strokeWidth = 2.dp)
+        val (bytes, previewFailed) = preview
+        when {
+            bytes != null -> AnimatedGifView(bytes = bytes, modifier = Modifier.fillMaxSize())
+            previewFailed -> Text(
+                "Предпросмотр недоступен",
+                color = NexoColors.TextSecondary,
+                fontSize = 11.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(8.dp)
+            )
+            else -> CircularProgressIndicator(
+                modifier = Modifier.size(22.dp),
+                color = NexoColors.Turquoise,
+                strokeWidth = 2.dp
+            )
         }
     }
 }
