@@ -34,6 +34,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -142,6 +147,9 @@ fun ChatInfoDialog(
                     Switch(
                         checked = !muted,
                         onCheckedChange = { onMutedChange(!it) },
+                        modifier = Modifier.semantics {
+                            contentDescription = "Уведомления чата"
+                        },
                         colors = SwitchDefaults.colors(checkedThumbColor = NexoColors.OnAccent, checkedTrackColor = NexoColors.Turquoise)
                     )
                 }
@@ -162,6 +170,11 @@ fun ChatInfoDialog(
                                     .background(androidx.compose.ui.graphics.Brush.verticalGradient(colors))
                                     .border(if (on) 2.dp else 1.dp, if (on) NexoColors.Turquoise else NexoColors.CardBorder, RoundedCornerShape(12.dp))
                                     .clickable { onWallpaper("p$i") }
+                                    .semantics {
+                                        contentDescription = "Вариант фона чата ${i + 1}"
+                                        role = Role.Button
+                                        this.selected = on
+                                    }
                             )
                         }
                         Box(
@@ -202,6 +215,11 @@ fun ChatInfoDialog(
                                     .background(Color(android.graphics.Color.parseColor(hex)))
                                     .border(if (selected) 3.dp else 1.dp, if (selected) NexoColors.Turquoise else NexoColors.CardBorder, CircleShape)
                                     .clickable { onBubbleColor(hex) }
+                                    .semantics {
+                                        contentDescription = "Цвет моих сообщений ${BUBBLE_COLOR_PRESETS.indexOf(hex) + 1}"
+                                        role = Role.Button
+                                        this.selected = selected
+                                    }
                             )
                         }
                         Text(
