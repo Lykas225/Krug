@@ -1321,8 +1321,11 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                     Color(0xFFA78BFA),
                     Color(0xFF34D399)
                 )
-                val unreadCounts = (client.fetchMyChatUnreadCounts(config, session.accessToken) as? ApiResult.Success)
-                    ?.data.orEmpty().associate { it.chatId to it.unreadCount }
+                val unreadResult = client.fetchMyChatUnreadCounts(config, session.accessToken)
+                val unreadCounts = when (unreadResult) {
+                    is ApiResult.Success -> unreadResult.data.associate { it.chatId to it.unreadCount }
+                    is ApiResult.Error -> _uiState.value.chats.associate { it.id to it.unreadCount }
+                }
                 val uiChats = mapRemoteChats(res.data, palette, unreadCounts)
                 res.data.forEachIndexed { idx, remoteChat ->
                     val prevTime = lastSeenChatTimes[remoteChat.id]
@@ -1474,8 +1477,10 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         val config = storage.getServerConfig()
         val session = storage.getSession() ?: return
         viewModelScope.launch {
-            client.deleteShoppingItemRemote(config, session.accessToken, itemId)
-            refreshFamilyHubData()
+            when (val result = client.deleteShoppingItemRemote(config, session.accessToken, itemId)) {
+                is ApiResult.Success -> refreshFamilyHubData()
+                is ApiResult.Error -> showInfoDialog("Удаление покупки", result.message)
+            }
         }
     }
 
@@ -1509,8 +1514,10 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         val config = storage.getServerConfig()
         val session = storage.getSession() ?: return
         viewModelScope.launch {
-            client.deleteFamilyTaskRemote(config, session.accessToken, taskId)
-            refreshFamilyHubData()
+            when (val result = client.deleteFamilyTaskRemote(config, session.accessToken, taskId)) {
+                is ApiResult.Success -> refreshFamilyHubData()
+                is ApiResult.Error -> showInfoDialog("Удаление задачи", result.message)
+            }
         }
     }
 
@@ -1584,7 +1591,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         if (text.isEmpty()) return
         val stateSnapshot = _uiState.value
         val userMsg = AiChatItem("u_${System.currentTimeMillis()}", text, true, "Сейчас")
-        _uiState.update { it.copy(aiMessages = it.aiMessages + userMsg, isAiThinking = true) }
+        _uiState.update { it.copy(aiMessages = (it.aiMessages + userMsg).takeLast(100), isAiThinking = true) }
 
         val config = storage.getServerConfig()
         val session = storage.getSession()
@@ -1625,7 +1632,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                 false,
                 "Сейчас"
             )
-            _uiState.update { it.copy(aiMessages = it.aiMessages + botMsg, isAiThinking = false) }
+            _uiState.update { it.copy(aiMessages = (it.aiMessages + botMsg).takeLast(100), isAiThinking = false) }
         }
     }
 
