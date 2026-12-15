@@ -171,7 +171,7 @@ fun AuthScreen(
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Email") },
                     leadingIcon = { Icon(Icons.Rounded.Email, contentDescription = null, tint = NexoColors.TextSecondary) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.None, autoCorrect = false),
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp)
                 )
@@ -186,7 +186,7 @@ fun AuthScreen(
                         IconButton(onClick = { showPassword = !showPassword }) {
                             Icon(
                                 imageVector = if (showPassword) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                                contentDescription = null,
+                                contentDescription = if (showPassword) "Скрыть пароль" else "Показать пароль",
                                 tint = NexoColors.TextSecondary
                             )
                         }
