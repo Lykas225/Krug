@@ -1,6 +1,5 @@
 package com.nexo.family.ui.screens
 
-import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -23,13 +22,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nexo.family.model.GalleryPhoto
 import com.nexo.family.ui.components.NexoCard
+import com.nexo.family.ui.components.rememberDecodedImage
 import com.nexo.family.ui.components.SectionLabel
 import com.nexo.family.ui.theme.NexoColors
 import kotlinx.coroutines.delay
@@ -274,9 +273,7 @@ fun GalleryScreen(
                 ) {
                     rowPhotos.forEach { photo ->
                         val bytes = galleryCache[photo.storagePath]
-                        val bitmap = remember(bytes) {
-                            bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
-                        }
+                        val bitmap = rememberDecodedImage(bytes)
                         Column(
                             modifier = Modifier
                                 .weight(1f)
@@ -330,9 +327,7 @@ fun GalleryScreen(
 
     selectedPhoto?.let { photo ->
         val bytes = galleryCache[photo.storagePath]
-        val bitmap = remember(bytes) {
-            bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
-        }
+        val bitmap = rememberDecodedImage(bytes)
         Dialog(
             onDismissRequest = { selectedPhoto = null },
             properties = DialogProperties(usePlatformDefaultWidth = false)
