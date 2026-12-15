@@ -238,9 +238,12 @@ fun ChatDetailScreen(
         }
     }
 
+    // Read the latest recording state when this screen is disposed.
+    // DisposableEffect(Unit) otherwise captures the initial value (usually false).
+    val latestIsRecording = rememberUpdatedState(isRecording)
     DisposableEffect(Unit) {
         onDispose {
-            if (isRecording) {
+            if (latestIsRecording.value) {
                 voiceHelper.stopRecording(deleteFile = true)
             }
         }
