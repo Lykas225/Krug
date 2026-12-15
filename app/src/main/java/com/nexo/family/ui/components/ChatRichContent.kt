@@ -5,6 +5,8 @@ import android.content.Intent
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.graphics.drawable.AnimatedImageDrawable
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
 import android.widget.ImageView
@@ -64,6 +66,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.nexo.family.data.LinkPreviewLoader
 import com.nexo.family.ui.theme.ChatPrefs
 import com.nexo.family.ui.theme.NexoColors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 // ───────────────────────── Открытие ссылок ─────────────────────────
 
@@ -286,31 +290,29 @@ fun imageAspect(bytes: ByteArray): Float? {
     return if (o.outWidth > 0 && o.outHeight > 0) o.outWidth.toFloat() / o.outHeight else null
 }
 
-@RequiresApi(Build.VERSION_CODES.P)
-private fun startGif(view: ImageView, bytes: ByteArray) {
-    try {
-        val source = ImageDecoder.createSource(java.nio.ByteBuffer.wrap(bytes))
-        val drawable = ImageDecoder.decodeDrawable(source) { decoder, info, _ ->
-            val maxSide = maxOf(info.size.width, info.size.height)
-            decoder.setTargetSampleSize(maxOf(1, maxSide / 720))
-        }
-        view.setImageDrawable(drawable)
-        if (drawable is AnimatedImageDrawable) {
-            drawable.repeatCount = AnimatedImageDrawable.REPEAT_INFINITE
-            drawable.start()
-        }
-    } catch (_: Throwable) {
-    }
-}
-
-@RequiresApi(Build.VERSION_CODES.P)
-private fun stopGif(view: ImageView) {
-    (view.drawable as? AnimatedImageDrawable)?.stop()
-}
-
-/** Анимированная GIF-картинка (на Android 9+; на старых версиях показывается первый кадр). */
+/** Анимированная GIF-картинка. Декодирование выполняется в IO-пуле, не блокируя UI. */
 @Composable
 fun AnimatedGifView(bytes: ByteArray, modifier: Modifier = Modifier, crop: Boolean = true) {
+    val context = LocalContext.current
+    val decoded by produceState<Drawable?>(initialValue = null, key1 = bytes) {
+        value = withContext(Dispatchers.IO) {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    val source = ImageDecoder.createSource(java.nio.ByteBuffer.wrap(bytes))
+                    ImageDecoder.decodeDrawable(source) { decoder, info, _ ->
+                        val maxSide = maxOf(info.size.width, info.size.height)
+                        decoder.setTargetSampleSize(maxOf(1, maxSide / 720))
+                    }
+                } else {
+                    val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    bitmap?.let { BitmapDrawable(context.resources, it) }
+                }
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+
     AndroidView(
         modifier = modifier,
         factory = { ctx ->
@@ -319,18 +321,18 @@ fun AnimatedGifView(bytes: ByteArray, modifier: Modifier = Modifier, crop: Boole
             }
         },
         update = { view ->
-            if (view.tag !== bytes) {
-                view.tag = bytes
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    startGif(view, bytes)
-                } else {
-                    val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                    if (bmp != null) view.setImageBitmap(bmp)
+            if (view.tag !== decoded) {
+                (view.drawable as? AnimatedImageDrawable)?.stop()
+                view.tag = decoded
+                view.setImageDrawable(decoded)
+                (decoded as? AnimatedImageDrawable)?.apply {
+                    repeatCount = AnimatedImageDrawable.REPEAT_INFINITE
+                    start()
                 }
             }
         },
         onRelease = { view ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) stopGif(view)
+            (view.drawable as? AnimatedImageDrawable)?.stop()
         }
     )
 }
