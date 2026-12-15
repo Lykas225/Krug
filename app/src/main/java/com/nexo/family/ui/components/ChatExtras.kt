@@ -191,14 +191,21 @@ fun NexoMediaPanel(
                                             }
                                         }
                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text(
-                                                message.senderName,
-                                                color = NexoColors.TextSecondary,
-                                                fontSize = 10.sp,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier.weight(1f)
-                                            )
+                                            Column(Modifier.weight(1f)) {
+                                                Text(
+                                                    message.senderName,
+                                                    color = NexoColors.TextSecondary,
+                                                    fontSize = 10.sp,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                Text(
+                                                    message.time,
+                                                    color = NexoColors.TextSecondary.copy(alpha = 0.72f),
+                                                    fontSize = 9.sp,
+                                                    maxLines = 1
+                                                )
+                                            }
                                             IconButton(onClick = { onJumpToMessage(message.id) }, modifier = Modifier.size(28.dp)) {
                                                 Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = "К исходному сообщению", tint = NexoColors.Turquoise, modifier = Modifier.size(16.dp))
                                             }
@@ -232,7 +239,22 @@ fun NexoMediaPanel(
                                             }
                                         }
                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text(message.mediaName ?: "Видео", color = NexoColors.TextSecondary, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                            Column(Modifier.weight(1f)) {
+                                                Text(
+                                                    message.mediaName?.takeIf { it.isNotBlank() } ?: "Видео",
+                                                    color = NexoColors.TextPrimary,
+                                                    fontSize = 11.sp,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                Text(
+                                                    "${message.senderName} • ${message.time}",
+                                                    color = NexoColors.TextSecondary,
+                                                    fontSize = 9.sp,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
                                             IconButton(onClick = { onJumpToMessage(message.id) }, modifier = Modifier.size(28.dp)) {
                                                 Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = "К исходному сообщению", tint = NexoColors.Turquoise, modifier = Modifier.size(16.dp))
                                             }
@@ -258,7 +280,13 @@ fun NexoMediaPanel(
                                         Spacer(Modifier.width(12.dp))
                                         Column(Modifier.weight(1f)) {
                                             Text(message.mediaName ?: "Файл", color = NexoColors.TextPrimary, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text("${message.senderName} • ${message.time}", color = NexoColors.TextSecondary, fontSize = 12.sp, maxLines = 1)
+                                            Text(
+                                                "${message.senderName} • ${message.time} • ${message.mediaMime?.substringAfter('/')?.uppercase()?.take(12) ?: "ФАЙЛ"}",
+                                                color = NexoColors.TextSecondary,
+                                                fontSize = 11.sp,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
                                         }
                                         IconButton(onClick = { onJumpToMessage(message.id) }) {
                                             Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = "К исходному сообщению", tint = NexoColors.Turquoise)
