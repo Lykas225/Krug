@@ -139,6 +139,12 @@ fun ChatDetailScreen(
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     val pinnedMsgs = remember(messages) { messages.filter { it.isPinned } }
+    val rawMineBubbleColor = ChatPrefs.bubbleColors[chat.id]
+    val mineBubbleColor = remember(chat.id, rawMineBubbleColor) {
+        rawMineBubbleColor?.let {
+            runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull()
+        }
+    }
     val jumpToMessage: (String) -> Unit = { id ->
         val idx = messages.indexOfFirst { it.id == id }
         if (idx >= 0) {
@@ -574,9 +580,7 @@ fun ChatDetailScreen(
                                 onReplyClick = jumpToMessage,
                                 onReact = { emoji -> onToggleReaction(msg.id, emoji) },
                                 translation = translations[msg.id],
-                                mineBubbleColor = ChatPrefs.bubbleColors[chat.id]?.let {
-                                    runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull()
-                                }
+                                mineBubbleColor = mineBubbleColor
                             )
                             if (msg.deliveryStatus == com.nexo.family.model.MessageDeliveryStatus.FAILED) {
                                 Row(
