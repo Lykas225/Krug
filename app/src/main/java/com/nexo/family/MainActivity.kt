@@ -276,6 +276,51 @@ fun NexoFamilyApp(activity: MainActivity, vm: NexoViewModel = viewModel()) {
                 }
             }
 
+            AppGate.SERVER_ERROR -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(28.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        "Не удалось подключиться к семейным данным",
+                        color = NexoColors.TextPrimary,
+                        fontSize = 21.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        state.authError ?: "Проверьте интернет-соединение и повторите попытку.",
+                        color = NexoColors.TextSecondary,
+                        fontSize = 14.sp
+                    )
+                    Spacer(Modifier.height(22.dp))
+                    Button(
+                        onClick = { vm.refreshFamilyFromServer() },
+                        enabled = !state.isLoading,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = NexoColors.Turquoise,
+                            contentColor = NexoColors.OnAccent
+                        )
+                    ) {
+                        if (state.isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = NexoColors.OnAccent
+                            )
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        Text(if (state.isLoading) "Повторное подключение…" else "Повторить")
+                    }
+                    TextButton(onClick = { vm.signOut() }, enabled = !state.isLoading) {
+                        Text("Выйти из аккаунта", color = NexoColors.TextSecondary)
+                    }
+                }
+            }
+
             AppGate.AUTH -> {
                 AuthScreen(
                     supabaseUrl = state.supabaseUrl,
