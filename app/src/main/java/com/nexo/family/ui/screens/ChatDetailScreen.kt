@@ -138,7 +138,7 @@ fun ChatDetailScreen(
     val selectionMode = selectedIds.isNotEmpty()
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
-    val pinnedMsgs = messages.filter { it.isPinned }
+    val pinnedMsgs = remember(messages) { messages.filter { it.isPinned } }
     val jumpToMessage: (String) -> Unit = { id ->
         val idx = messages.indexOfFirst { it.id == id }
         if (idx >= 0) {
@@ -527,7 +527,11 @@ fun ChatDetailScreen(
                             }
                         }
                     }
-                    itemsIndexed(messages, key = { _, m -> m.id }) { index, msg ->
+                    itemsIndexed(
+                        items = messages,
+                        key = { _, message -> message.id },
+                        contentType = { _, message -> message.kind }
+                    ) { index, msg ->
                         val prev = messages.getOrNull(index - 1)
                         val next = messages.getOrNull(index + 1)
                         val newDay = prev == null || prev.dateLabel != msg.dateLabel
