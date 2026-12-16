@@ -1,4 +1,4 @@
-NEXO FAMILY — PUSH-УВЕДОМЛЕНИЯ ПРИ ЗАКРЫТОМ ПРИЛОЖЕНИИ (v1.0.3)
+КРУГ — PUSH-УВЕДОМЛЕНИЯ ПРИ ЗАКРЫТОМ ПРИЛОЖЕНИИ (v1.0.3)
 
 ШАГ 1. Firebase (console.firebase.google.com)
  1. Создайте проект (Google Analytics можно отключить).
