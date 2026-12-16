@@ -509,10 +509,11 @@ fun ChatDetailScreen(
         LaunchedEffect(messages.firstOrNull()?.id, isLoadingOlderMessages) {
             val currentFirstId = messages.firstOrNull()?.id
             val previousFirstId = previousFirstMessageId
-            if (currentFirstId != null && previousFirstId != null &&
-                currentFirstId != previousFirstId && scrollAnchorId != null &&
-                !isLoadingOlderMessages
-            ) {
+            val prependedHistory = currentFirstId != null && previousFirstId != null &&
+                currentFirstId != previousFirstId
+            if (prependedHistory && scrollAnchorId != null) {
+                // Wait until the loading row is removed so message indices match the list.
+                if (isLoadingOlderMessages) return@LaunchedEffect
                 val anchorId = scrollAnchorId
                 val anchorOffset = scrollAnchorOffset
                 withFrameNanos { }
