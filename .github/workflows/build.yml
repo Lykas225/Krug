@@ -2,7 +2,8 @@ name: Круг OTA Build
 
 on:
   push:
-    branches: [main]
+    tags:
+      - 'v*'
   workflow_dispatch:
 
 permissions:
@@ -15,18 +16,40 @@ jobs:
     steps:
       - name: Получить исходный код
         uses: actions/checkout@v4
-
       - name: Установить Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - name: Установить Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-
+      - name: Проверить версию и причину выпуска
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION=$(grep -E 'versionName[[:space:]]*=' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
+          test -n "$VERSION"
+          TAG="v$VERSION"
+          if [[ "${GITHUB_EVENT_NAME}" == "push" ]]; then
+            if [[ "${GITHUB_REF}" != "refs/tags/$TAG" ]]; then
+              echo "::error::Тег ${GITHUB_REF} не совпадает с версией приложения $TAG."
+              exit 1
+            fi
+          else
+            if [[ "${GITHUB_REF}" != "refs/heads/main" ]]; then
+              echo "::error::Ручной выпуск разрешён только из main."
+              exit 1
+            fi
+            if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+              echo "::error::Тег $TAG уже существует. Измените versionName для нового выпуска."
+              exit 1
+            fi
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
       - name: Подготовить ключ подписи
         shell: bash
         env:
@@ -39,7 +62,6 @@ jobs:
           fi
           echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/nexo-upload.jks"
           echo "KEYSTORE_PATH=$RUNNER_TEMP/nexo-upload.jks" >> "$GITHUB_ENV"
-
       - name: Подготовить Firebase для уведомлений
         shell: bash
         env:
@@ -55,7 +77,6 @@ jobs:
           echo "FIREBASE_SENDER_ID=$(jq -r '.project_info.project_number' "$RUNNER_TEMP/gs.json")" >> "$GITHUB_ENV"
           echo "FIREBASE_APP_ID=$(jq -r '[.client[] | select(.client_info.android_client_info.package_name=="com.nexo.family")][0].client_info.mobilesdk_app_id' "$RUNNER_TEMP/gs.json")" >> "$GITHUB_ENV"
           echo "FIREBASE_API_KEY=$(jq -r '[.client[] | select(.client_info.android_client_info.package_name=="com.nexo.family")][0].api_key[0].current_key' "$RUNNER_TEMP/gs.json")" >> "$GITHUB_ENV"
-
       - name: Собрать подписанный APK
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -66,24 +87,18 @@ jobs:
           KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: gradle --no-daemon assembleRelease
-
       - name: Подготовить файлы релиза
-        id: meta
         shell: bash
         run: |
           set -euo pipefail
-          VERSION=$(grep -E 'versionName[[:space:]]*=' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
-          test -n "$VERSION"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           mkdir -p output
           cp app/build/outputs/apk/release/app-release.apk output/NEXO-Family.apk
           sha256sum output/NEXO-Family.apk > output/SHA256SUMS.txt
-
       - name: Опубликовать OTA-релиз
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ steps.meta.outputs.version }}
-          name: Круг v${{ steps.meta.outputs.version }}
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Круг ${{ steps.meta.outputs.tag }}
           generate_release_notes: true
           make_latest: true
           overwrite_files: true
