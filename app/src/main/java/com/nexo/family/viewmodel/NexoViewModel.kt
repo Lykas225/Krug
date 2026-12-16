@@ -763,7 +763,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 }
                 // Pre-download photos that aren't cached yet
-                uiMsgs.filter { it.kind == MessageKind.PHOTO && !it.mediaPath.isNullOrBlank() }.forEach { msg ->
+                uiMsgs.filter { (it.kind == MessageKind.PHOTO || it.mediaName?.startsWith("circle_") == true) && !it.mediaPath.isNullOrBlank() }.forEach { msg ->
                     ensureMediaLoaded(msg.mediaPath!!)
                 }
             }
@@ -835,6 +835,11 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                         if (!queried.isNullOrBlank()) fileName = queried
                     }
                 }
+                var type = mime
+                uri.lastPathSegment?.takeIf { uri.scheme == "file" && it.startsWith("circle_") }?.let {
+                    fileName = it
+                    type = "video/mp4"
+                }
                 val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
                 if (bytes == null || bytes.isEmpty()) {
                     _uiState.update { it.copy(isUploadingMedia = false) }
@@ -846,13 +851,13 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                     showInfoDialog("Файл слишком большой", "Максимальный размер вложения — 25 МБ.")
                     return@launch
                 }
-                when (val up = client.uploadChatMedia(config, session.accessToken, chatId, fileName, mime, bytes)) {
+                when (val up = client.uploadChatMedia(config, session.accessToken, chatId, fileName, type, bytes)) {
                     is ApiResult.Success -> {
                         val objectPath = up.data
                         val meta = JSONObject()
                             .put("path", objectPath)
                             .put("name", fileName)
-                            .put("mime", mime)
+                            .put("mime", type)
                             .toString()
                         val msgType = if (isPhoto) "photo" else "file"
                         if (isPhoto) {

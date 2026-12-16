@@ -371,6 +371,7 @@ fun NexoFamilyApp(activity: MainActivity, vm: NexoViewModel = viewModel()) {
                             onSendFile = { uri -> vm.sendMediaFromUri(activeChat.id, uri, isPhoto = false) },
                             onSendGif = { bytes -> vm.sendGifBytes(activeChat.id, bytes) },
                             onSendVoice = { bytes, dur -> vm.sendVoiceBytes(activeChat.id, bytes, dur) },
+                            onSendCircle = { uri -> vm.sendMediaFromUri(activeChat.id, uri, isPhoto = false) },
                             onToggleVoicePlay = { msg -> vm.toggleVoicePlayback(msg) },
                             onCycleVoiceSpeed = { vm.cycleVoiceSpeed() },
                             onOpenFile = { msg -> vm.openFileAttachment(msg) },

@@ -100,6 +100,7 @@ fun ChatDetailScreen(
     onSendFile: (Uri) -> Unit,
     onSendGif: (ByteArray) -> Unit = {},
     onSendVoice: (ByteArray, String) -> Unit,
+    onSendCircle: (Uri) -> Unit,
     onToggleVoicePlay: (ChatMessage) -> Unit,
     onCycleVoiceSpeed: () -> Unit,
     onOpenFile: (ChatMessage) -> Unit,
@@ -134,6 +135,8 @@ fun ChatDetailScreen(
     val enter = remember { Animatable(0f) }
     LaunchedEffect(Unit) { enter.animateTo(1f, tween(260)) }
     var isRecording by remember { mutableStateOf(false) }
+    var showCircle by remember { mutableStateOf(false) }
+    if (showCircle) CircleRecorderDialog(onSend = onSendCircle, onDismiss = { showCircle = false })
     var menuMessage by remember { mutableStateOf<ChatMessage?>(null) }
     var replyTo by remember { mutableStateOf<ChatMessage?>(null) }
     var selectedIds by remember { mutableStateOf(setOf<String>()) }
@@ -814,7 +817,10 @@ fun ChatDetailScreen(
                             },
                             label = "SendMicSwap"
                         ) { isEmptyDraft ->
-                            if (isEmptyDraft) {
+                            if (isEmptyDraft) Row {
+                                IconButton(onClick = { showCircle = true }) {
+                                    Icon(Icons.Rounded.RadioButtonChecked, contentDescription = "Кружочек", tint = NexoColors.Purple)
+                                }
                                 Box(
                                     modifier = Modifier
                                         .size(40.dp)
@@ -1461,7 +1467,9 @@ private fun MessageBubbleItem(
                         }
                     }
 
-                    MessageKind.FILE -> {
+                    MessageKind.FILE -> if (msg.mediaName?.startsWith("circle_") == true) {
+                        CircleVideoPlayer(cachedBytes, msg.id, onLongPress)
+                    } else {
                         Row(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(12.dp))
