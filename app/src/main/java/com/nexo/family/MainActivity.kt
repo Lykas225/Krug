@@ -507,13 +507,6 @@ fun NexoFamilyApp(activity: MainActivity, vm: NexoViewModel = viewModel()) {
                                             onUploadPhoto = { uri, album -> vm.uploadGalleryPhoto(uri, album) },
                                             onRefresh = { vm.refreshFamilyHubData() }
                                         )
-
-                                        NexoTab.AI -> AiScreen(
-                                            tools = state.aiTools,
-                                            messages = state.aiMessages,
-                                            isThinking = state.isAiThinking,
-                                            onSendPrompt = { vm.sendAiPreviewPrompt(it) }
-                                        )
                                     }
                                 }
                             }

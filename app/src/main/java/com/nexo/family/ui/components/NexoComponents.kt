@@ -129,13 +129,12 @@ fun NexoBottomBar(currentTab: NexoTab, onTabSelected: (NexoTab) -> Unit) {
                     NexoTab.CHATS to Icons.Rounded.ChatBubbleOutline,
                     NexoTab.FAMILY to Icons.Rounded.Groups,
                     NexoTab.EVENTS to Icons.Rounded.CalendarMonth,
-                    NexoTab.GALLERY to Icons.Rounded.PhotoLibrary,
-                    NexoTab.AI to Icons.Rounded.AutoAwesome
+                    NexoTab.GALLERY to Icons.Rounded.PhotoLibrary
                 )
                 items.forEach { (tab, icon) ->
                     val selected = currentTab == tab
-                    val activeColor = if (tab == NexoTab.AI) NexoColors.Purple else NexoColors.Turquoise
-                    val indicatorColor = if (tab == NexoTab.AI) NexoColors.PurpleDim else NexoColors.TurquoiseDim
+                    val activeColor = NexoColors.Turquoise
+                    val indicatorColor = NexoColors.TurquoiseDim
                     NavigationBarItem(
                         selected = selected, onClick = { onTabSelected(tab) },
                         icon = {
