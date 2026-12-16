@@ -140,8 +140,8 @@ fun ChatsScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -153,7 +153,7 @@ fun ChatsScreen(
                     Text(
                         text = "Чаты",
                         color = NexoColors.TextPrimary,
-                        fontSize = 28.sp,
+                        fontSize = 24.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = (-0.7).sp
                     )
@@ -332,7 +332,7 @@ fun ChatsScreen(
         }
 
         item {
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(2.dp))
             NexoCard(
                 containerColor = NexoColors.TurquoiseDim.copy(alpha = 0.35f),
                 borderColor = NexoColors.Turquoise.copy(alpha = 0.3f)
@@ -430,24 +430,24 @@ private fun ChatRowCard(
                         true
                     }
                 }
-                .padding(horizontal = 13.dp, vertical = 13.dp),
+                .padding(horizontal = 11.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             NexoAvatar(
                 initials = chat.initials,
                 accentColor = chat.accentColor,
-                size = 56.dp,
+                size = 48.dp,
                 isOnline = chat.isOnline,
                 avatarBytes = chat.avatarBytes
             )
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = chat.title,
                         color = NexoColors.TextPrimary,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 16.sp,
+                        fontSize = 15.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
@@ -490,7 +490,7 @@ private fun ChatRowCard(
                 Text(
                     text = chat.lastMessage,
                     color = if (chat.hasMissedCall) NexoColors.DangerRed else NexoColors.TextSecondary,
-                    fontSize = 13.sp,
+                    fontSize = 12.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

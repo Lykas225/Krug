@@ -41,21 +41,21 @@ fun NexoTopBar(
         Column {
             Row(
                 modifier = Modifier.fillMaxWidth().statusBarsPadding()
-                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
-                    modifier = Modifier.size(46.dp).clip(RoundedCornerShape(16.dp))
+                    modifier = Modifier.size(40.dp).clip(RoundedCornerShape(14.dp))
                         .background(Brush.linearGradient(listOf(NexoColors.Turquoise, NexoColors.Purple))),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("К", color = NexoColors.OnAccent, fontSize = 25.sp, fontWeight = FontWeight.Black)
+                    Text("К", color = NexoColors.OnAccent, fontSize = 22.sp, fontWeight = FontWeight.Black)
                 }
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(9.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Круг", color = NexoColors.TextPrimary, fontSize = 20.sp,
+                    Text("Круг", color = NexoColors.TextPrimary, fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.4).sp)
-                    Spacer(Modifier.height(3.dp))
+                    Spacer(Modifier.height(1.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(7.dp).clip(CircleShape).background(NexoColors.SuccessGreen))
                         Spacer(Modifier.width(6.dp))
@@ -64,7 +64,7 @@ fun NexoTopBar(
                     }
                 }
                 Box(
-                    modifier = Modifier.size(42.dp).clip(RoundedCornerShape(14.dp))
+                    modifier = Modifier.size(38.dp).clip(RoundedCornerShape(12.dp))
                         .background(NexoColors.GraphiteCard)
                         .clickable(
                             role = Role.Button,
@@ -102,7 +102,7 @@ fun NexoTopBar(
                 Spacer(Modifier.width(10.dp))
                 NexoAvatar(
                     initials = userDisplayName.trim().take(2).uppercase().ifEmpty { "?" },
-                    accentColor = NexoColors.Turquoise, size = 42.dp,
+                    accentColor = NexoColors.Turquoise, size = 38.dp,
                     modifier = Modifier.clickable(
                         role = Role.Button,
                         onClickLabel = "Открыть профиль",
@@ -123,7 +123,7 @@ fun NexoBottomBar(currentTab: NexoTab, onTabSelected: (NexoTab) -> Unit) {
             NavigationBar(
                 containerColor = NexoColors.SurfaceBar,
                 tonalElevation = 0.dp,
-                modifier = Modifier.navigationBarsPadding().height(76.dp)
+                modifier = Modifier.navigationBarsPadding().height(64.dp)
             ) {
                 val items: List<Pair<NexoTab, ImageVector>> = listOf(
                     NexoTab.CHATS to Icons.Rounded.ChatBubbleOutline,
