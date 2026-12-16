@@ -501,9 +501,40 @@ fun ChatDetailScreen(
             }
         }
         var olderLoadArmed by remember { mutableStateOf(true) }
+        var scrollAnchorId by remember { mutableStateOf<String?>(null) }
+        var scrollAnchorOffset by remember { mutableIntStateOf(0) }
+        var previousFirstMessageId by remember { mutableStateOf(messages.firstOrNull()?.id) }
+
+        // Keep the first visible message anchored while an older page is prepended.
+        LaunchedEffect(messages.firstOrNull()?.id, isLoadingOlderMessages) {
+            val currentFirstId = messages.firstOrNull()?.id
+            val previousFirstId = previousFirstMessageId
+            val prependedHistory = currentFirstId != null && previousFirstId != null &&
+                currentFirstId != previousFirstId
+            if (prependedHistory && scrollAnchorId != null) {
+                // Wait until the loading row is removed so message indices match the list.
+                if (isLoadingOlderMessages) return@LaunchedEffect
+                val anchorId = scrollAnchorId
+                val anchorOffset = scrollAnchorOffset
+                withFrameNanos { }
+                val newIndex = messages.indexOfFirst { it.id == anchorId }
+                if (newIndex >= 0) {
+                    listState.scrollToItem(newIndex, -anchorOffset)
+                }
+                scrollAnchorId = null
+            }
+            previousFirstMessageId = currentFirstId
+        }
+
         LaunchedEffect(listState.firstVisibleItemIndex, messages.size, hasOlderMessages, isLoadingOlderMessages) {
             if (listState.firstVisibleItemIndex > 1) olderLoadArmed = true
             if (listState.firstVisibleItemIndex <= 1 && olderLoadArmed && hasOlderMessages && !isLoadingOlderMessages) {
+                val anchor = listState.layoutInfo.visibleItemsInfo.firstOrNull { item ->
+                    val key = item.key?.toString()
+                    key != null && key != "older_loading" && messages.any { it.id == key }
+                }
+                scrollAnchorId = anchor?.key?.toString()
+                scrollAnchorOffset = anchor?.offset ?: 0
                 olderLoadArmed = false
                 onLoadOlderMessages()
             }
