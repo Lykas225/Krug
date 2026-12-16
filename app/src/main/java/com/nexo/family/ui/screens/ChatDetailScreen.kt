@@ -52,6 +52,10 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -1455,12 +1459,20 @@ private fun MessageBubbleItem(
                                     .size(38.dp)
                                     .clip(CircleShape)
                                     .background(NexoColors.Purple.copy(alpha = 0.25f))
-                                    .clickable { onToggleVoicePlay() },
+                                    .clickable(
+                                        onClickLabel = if (isPlayingVoice) "Приостановить голосовое сообщение" else "Воспроизвести голосовое сообщение",
+                                        role = Role.Button,
+                                        onClick = { onToggleVoicePlay() }
+                                    )
+                                    .semantics {
+                                        contentDescription = if (isPlayingVoice) "Приостановить голосовое сообщение" else "Воспроизвести голосовое сообщение"
+                                        role = Role.Button
+                                    },
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = if (isPlayingVoice) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                    contentDescription = "Воспроизвести",
+                                    contentDescription = null,
                                     tint = NexoColors.Purple
                                 )
                             }
@@ -1476,12 +1488,21 @@ private fun MessageBubbleItem(
                                         fontWeight = FontWeight.Medium
                                     )
                                     Spacer(Modifier.width(10.dp))
+                                    val speedLabel = if (playbackSpeed == 1.0f) "1×" else if (playbackSpeed == 1.5f) "1.5×" else "2×"
                                     Surface(
                                         color = NexoColors.GraphiteElevated,
                                         shape = RoundedCornerShape(8.dp),
-                                        modifier = Modifier.clickable { onCycleVoiceSpeed() }
+                                        modifier = Modifier
+                                            .clickable(
+                                                onClickLabel = "Изменить скорость воспроизведения, сейчас $speedLabel",
+                                                role = Role.Button,
+                                                onClick = { onCycleVoiceSpeed() }
+                                            )
+                                            .semantics {
+                                                contentDescription = "Скорость воспроизведения $speedLabel. Изменить скорость"
+                                                role = Role.Button
+                                            }
                                     ) {
-                                        val speedLabel = if (playbackSpeed == 1.0f) "1×" else if (playbackSpeed == 1.5f) "1.5×" else "2×"
                                         Text(
                                             text = speedLabel,
                                             color = NexoColors.Turquoise,
