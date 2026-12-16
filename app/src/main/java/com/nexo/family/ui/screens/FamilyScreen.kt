@@ -137,8 +137,8 @@ fun FamilyScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
         item {
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -158,7 +158,7 @@ fun FamilyScreen(
         }
         item {
             NexoCard(borderColor = NexoColors.Turquoise.copy(alpha = 0.4f)) {
-                Column(modifier = Modifier.padding(18.dp)) {
+                Column(modifier = Modifier.padding(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             modifier = Modifier
@@ -169,7 +169,7 @@ fun FamilyScreen(
                         ) {
                             Icon(Icons.Rounded.Groups, contentDescription = null, tint = NexoColors.OnAccent, modifier = Modifier.size(32.dp))
                         }
-                        Spacer(Modifier.width(14.dp))
+                        Spacer(Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(familyName, color = NexoColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(3.dp))
@@ -191,20 +191,20 @@ fun FamilyScreen(
                         }
                     }
 
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(10.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Участников: ${members.size} из $memberLimit",
+                            text = "${members.size} / $memberLimit участников",
                             color = NexoColors.TextPrimary,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "Свободно мест: $freeSlots",
+                            text = "Свободно: $freeSlots",
                             color = NexoColors.SuccessGreen,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold
@@ -223,7 +223,7 @@ fun FamilyScreen(
                         trackColor = NexoColors.GraphiteElevated
                     )
 
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(10.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -247,7 +247,7 @@ fun FamilyScreen(
                     }
 
                     if (canManageInvites) {
-                        Spacer(Modifier.height(16.dp))
+                        Spacer(Modifier.height(10.dp))
                         Button(
                             onClick = onOpenInviteDialog,
                             enabled = freeSlots > 0,
@@ -274,7 +274,7 @@ fun FamilyScreen(
             SectionLabel("Участники семьи", "${visibleMembers.size} из ${members.size}")
         }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedTextField(
                     value = memberSearch,
                     onValueChange = { memberSearch = it },
@@ -336,16 +336,16 @@ fun FamilyScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(14.dp),
+                        .padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     NexoAvatar(
                         initials = member.initials,
                         accentColor = member.avatarColor,
-                        size = 52.dp,
+                        size = 46.dp,
                         isOnline = member.isOnline
                     )
-                    Spacer(Modifier.width(14.dp))
+                    Spacer(Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
@@ -367,7 +367,10 @@ fun FamilyScreen(
                         Text(
                             text = "В группе с ${member.joinedDate}",
                             color = NexoColors.TextSecondary.copy(alpha = 0.8f),
-                            fontSize = 11.sp
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                         )
                     }
 
@@ -453,7 +456,7 @@ fun FamilyScreen(
                 Text("Одноразовые приглашения", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Код действует 24 часа и срабатывает ровно один раз. Сервер автоматически проверяет лимит в 20 участников.",
                         color = NexoColors.TextSecondary,
@@ -467,7 +470,7 @@ fun FamilyScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
-                                modifier = Modifier.padding(14.dp),
+                                modifier = Modifier.padding(10.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text("Новый код приглашения:", color = NexoColors.TextSecondary, fontSize = 11.sp)
@@ -796,7 +799,7 @@ private fun FamilyStatCard(
         )
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 11.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
