@@ -83,17 +83,23 @@ fun EventsScreen(
         matchesFilter && (taskSearch.isBlank() || task.title.contains(taskSearch.trim(), ignoreCase = true) || task.assignee.contains(taskSearch.trim(), ignoreCase = true) || task.deadline.contains(taskSearch.trim(), ignoreCase = true))
     }
     val scope = rememberCoroutineScope()
+    val refreshEvents = {
+        if (!isRefreshing) {
+            scope.launch {
+                isRefreshing = true
+                try {
+                    onRefresh()
+                    delay(600)
+                } finally {
+                    isRefreshing = false
+                }
+            }
+        }
+    }
 
     PullToRefreshBox(
         isRefreshing = isRefreshing,
-        onRefresh = {
-            scope.launch {
-                isRefreshing = true
-                onRefresh()
-                delay(600)
-                isRefreshing = false
-            }
-        },
+        onRefresh = refreshEvents,
         modifier = Modifier.fillMaxSize()
     ) {
         LazyColumn(
@@ -175,14 +181,7 @@ fun EventsScreen(
                     }
                 }
                 IconButton(
-                    onClick = {
-                        scope.launch {
-                            isRefreshing = true
-                            onRefresh()
-                            delay(600)
-                            isRefreshing = false
-                        }
-                    },
+                    onClick = refreshEvents,
                     enabled = !isRefreshing
                 ) {
                     if (isRefreshing) {
