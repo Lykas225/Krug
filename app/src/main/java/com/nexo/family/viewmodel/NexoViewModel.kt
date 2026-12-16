@@ -399,6 +399,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun loadFamilyAndRoute(config: ServerConfig, session: StoredSession) {
+        val previousGate = _uiState.value.gate
         when (val bundleRes = client.fetchMyFamilyBundle(config, session)) {
             is ApiResult.Success -> {
                 val bundle = bundleRes.data
@@ -476,14 +477,19 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             is ApiResult.Error -> {
-                _uiState.update {
-                    it.copy(
-                        gate = AppGate.CREATE_FAMILY,
-                        isLoading = false,
-                        currentUserId = session.userId,
-                        currentUserEmail = session.email,
-                        authError = bundleRes.message
-                    )
+                if (previousGate == AppGate.MAIN) {
+                    _uiState.update { it.copy(isLoading = false) }
+                    showInfoDialog("Не удалось обновить семейные данные", bundleRes.message)
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            gate = AppGate.SERVER_ERROR,
+                            isLoading = false,
+                            currentUserId = session.userId,
+                            currentUserEmail = session.email,
+                            authError = bundleRes.message
+                        )
+                    }
                 }
             }
         }
