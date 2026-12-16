@@ -384,6 +384,16 @@ fun ChatsScreen(
                     title = emptyTitle,
                     subtitle = emptySubtitle
                 )
+                if (searchQuery.isNotBlank()) {
+                    TextButton(
+                        onClick = { onSearchChange("") },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Rounded.Close, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text("Очистить поиск", color = NexoColors.Turquoise)
+                    }
+                }
             }
         }
     }
