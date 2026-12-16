@@ -43,7 +43,22 @@ object ThemeManager {
         preset("royal", "Royal Blue", 0xFF356DFF, 0xFF7EA1FF, 0xFF0A1028, 0xFF171F3D, 0xFFF5F7FF),
         preset("ice", "Лёд", 0xFF168DCE, 0xFF72D5F5, 0xFF071A24, 0xFF102B38, 0xFFF0FBFF),
         preset("graphite", "Синий графит", 0xFF579BFF, 0xFF91BFFF, 0xFF101827, 0xFF1A2A40, 0xFFF3F7FC),
-        preset("light", "Светлая", 0xFF1769D2, 0xFF3998E8, 0xFFF1F6FC, 0xFFFFFFFF, 0xFF10243B)
+        preset("light", "Светлая", 0xFF1769D2, 0xFF3998E8, 0xFFF1F6FC, 0xFFFFFFFF, 0xFF10243B),
+        preset("midnight", "Полночь", 0xFF8B7CFF, 0xFFB9AEFF, 0xFF090816, 0xFF16142B, 0xFFF6F7FB),
+        preset("aurora", "Северное сияние", 0xFF2EE6A6, 0xFF6FB8FF, 0xFF041318, 0xFF0D252B, 0xFFF6F7FB),
+        preset("emerald", "Изумруд", 0xFF22C583, 0xFF8BE8BE, 0xFF06140F, 0xFF10261D, 0xFFF6F7FB),
+        preset("forest", "Тайга", 0xFF7BC043, 0xFFC3E58A, 0xFF0B1308, 0xFF182413, 0xFFF6F7FB),
+        preset("sunset", "Закат", 0xFFFF7A45, 0xFFFF5C8A, 0xFF180C12, 0xFF2A1720, 0xFFF6F7FB),
+        preset("ruby", "Рубин", 0xFFF0426A, 0xFFFF92A9, 0xFF17070D, 0xFF29101A, 0xFFF6F7FB),
+        preset("sakura", "Сакура", 0xFFFF85B3, 0xFFFFC2D9, 0xFF1A0F17, 0xFF2D1B28, 0xFFF6F7FB),
+        preset("amethyst", "Аметист", 0xFFB465F5, 0xFFE0A8FF, 0xFF130A1C, 0xFF241534, 0xFFF6F7FB),
+        preset("gold", "Чёрное золото", 0xFFE8B84A, 0xFFFFDC8A, 0xFF0B0A07, 0xFF1B1812, 0xFFF6F7FB),
+        preset("coffee", "Кофе", 0xFFD29A6A, 0xFFF0C9A0, 0xFF140E0A, 0xFF261C15, 0xFFF6F7FB),
+        preset("neon", "Неон", 0xFF00E5FF, 0xFFFF3DF2, 0xFF05060D, 0xFF111322, 0xFFF6F7FB),
+        preset("mono", "Монохром", 0xFFE6E6E6, 0xFFA0A0A0, 0xFF000000, 0xFF141414, 0xFFF6F7FB),
+        preset("mint", "Мята", 0xFF0E8F6E, 0xFF22B08A, 0xFFF0FAF6, 0xFFFFFFFF, 0xFF10302A),
+        preset("peach", "Персик", 0xFFC4532D, 0xFFE0764A, 0xFFFFF5F0, 0xFFFFFFFF, 0xFF3A1F16),
+        preset("lavender", "Лаванда", 0xFF6D4FD1, 0xFF8E72E8, 0xFFF5F2FF, 0xFFFFFFFF, 0xFF221A40)
     )
 
     val default: NexoThemeConfig get() = presets.first().config
