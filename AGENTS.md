@@ -4,7 +4,7 @@
 - Android family communication app: «Круг» (repository: `Lykas225/Krug`).
 - Kotlin + Jetpack Compose + Supabase.
 - Application ID / namespace: `com.nexo.family`. Never change it.
-- Current stable release: `1.3.4` (`versionCode = 1003004`).
+- Current stable release: `1.3.7` (`versionCode = 1003007`).
 - Android configuration: compileSdk 35, minSdk 26, targetSdk 35, Java/Kotlin JVM target 17.
 - Compose BOM: `2025.01.00`; CI workflows use Gradle 8.9.
 
@@ -20,7 +20,7 @@
 ## UI and architecture
 - UI screens are under `app/src/main/java/com/nexo/family/ui/screens/`.
 - Shared UI components are under `ui/components/`; theme configuration is under `ui/theme/`.
-- Main screens include Chats, Family, Events, Gallery, AI, Profile/Appearance, and call-related screens.
+- Main navigation tabs are Chats, Family, Events, and Gallery. Profile/Appearance and call-related screens are opened from their respective flows. The AI tab is not part of the current main navigation.
 - The app uses Jetpack Compose and Material 3. Follow existing component, color, spacing, and typography conventions rather than adding a second design system.
 - Theme colors are exposed through `NexoColors`; appearance presets and chat preferences are managed in `ui/theme/ThemeManager.kt`.
 - Empty states should use the shared `NexoEmptyState` component where appropriate.
