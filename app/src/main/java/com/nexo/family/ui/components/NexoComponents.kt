@@ -47,7 +47,7 @@ fun NexoTopBar(
                 Icon(Icons.Rounded.Groups, contentDescription = null, tint = NexoColors.Turquoise, modifier = Modifier.size(34.dp))
                 Spacer(Modifier.width(9.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(familyName, maxLines = 1, color = NexoColors.TextPrimary, fontSize = 18.sp,
+                    Text("Круг", maxLines = 1, color = NexoColors.TextPrimary, fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.4).sp)
                     Spacer(Modifier.height(1.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {

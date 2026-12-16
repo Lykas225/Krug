@@ -120,6 +120,7 @@ private val NexoShapes = Shapes(
 
 @Composable
 fun NexoTheme(content: @Composable () -> Unit) {
+    ThemeManager.config // перерисовать при смене темы
     val isLight = NexoColors.IsLight
     val scheme = if (isLight) {
         lightColorScheme(
