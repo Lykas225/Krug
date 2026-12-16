@@ -629,6 +629,7 @@ fun ChatDetailScreen(
                                 cachedBytes = msg.mediaPath?.let { mediaCache[it] },
                                 isPlayingVoice = playingVoiceId == msg.id,
                                 playbackSpeed = voicePlaybackSpeed,
+                                voiceHelper = voiceHelper,
                                 onToggleVoicePlay = { onToggleVoicePlay(msg) },
                                 onCycleVoiceSpeed = onCycleVoiceSpeed,
                                 onOpenFile = { onOpenFile(msg) },
@@ -1232,6 +1233,24 @@ fun ChatDetailScreen(
 
 }
 
+private fun parseVoiceDurationMs(value: String?): Int {
+    val parts = value?.split(":") ?: return 0
+    return try {
+        when (parts.size) {
+            2 -> (parts[0].toInt() * 60 + parts[1].toInt()) * 1000
+            3 -> (parts[0].toInt() * 3600 + parts[1].toInt() * 60 + parts[2].toInt()) * 1000
+            else -> 0
+        }.coerceAtLeast(0)
+    } catch (_: NumberFormatException) {
+        0
+    }
+}
+
+private fun formatVoiceTime(milliseconds: Int): String {
+    val totalSeconds = (milliseconds.coerceAtLeast(0) / 1000)
+    return "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
+}
+
 @Composable
 private fun MessageBubbleItem(
     modifier: Modifier = Modifier,
@@ -1246,6 +1265,7 @@ private fun MessageBubbleItem(
     cachedBytes: ByteArray?,
     isPlayingVoice: Boolean,
     playbackSpeed: Float,
+    voiceHelper: VoiceMediaHelper,
     onToggleVoicePlay: () -> Unit,
     onCycleVoiceSpeed: () -> Unit,
     onOpenFile: () -> Unit,
@@ -1258,6 +1278,20 @@ private fun MessageBubbleItem(
     mineBubbleColor: Color? = null
 ) {
     val scope = rememberCoroutineScope()
+    var voicePositionMs by remember(msg.id) { mutableStateOf(0) }
+    var voiceDurationMs by remember(msg.id) { mutableStateOf(parseVoiceDurationMs(msg.voiceDuration)) }
+    LaunchedEffect(msg.id, isPlayingVoice, voiceHelper) {
+        if (isPlayingVoice) {
+            while (true) {
+                val actualDuration = voiceHelper.durationMs()
+                if (actualDuration > 0) voiceDurationMs = actualDuration
+                voicePositionMs = voiceHelper.currentPositionMs().coerceAtMost(voiceDurationMs)
+                delay(150)
+            }
+        } else {
+            voicePositionMs = 0
+        }
+    }
     val density = LocalDensity.current
     val triggerPx = with(density) { 56.dp.toPx() }
     val maxDragPx = with(density) { 80.dp.toPx() }
@@ -1477,12 +1511,12 @@ private fun MessageBubbleItem(
                                 )
                             }
                             Spacer(Modifier.width(10.dp))
-                            Column {
+                            Column(modifier = Modifier.widthIn(min = 150.dp, max = 230.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = NexoColors.Turquoise, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
                                     Text(
-                                        text = msg.voiceDuration ?: "0:05",
+                                        text = formatVoiceTime(if (voiceDurationMs > 0) voiceDurationMs else parseVoiceDurationMs(msg.voiceDuration)),
                                         color = NexoColors.TextPrimary,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Medium
@@ -1512,11 +1546,36 @@ private fun MessageBubbleItem(
                                         )
                                     }
                                 }
-                                Text(
-                                    text = if (isPlayingVoice) "Воспроизводится…" else "Голосовое сообщение",
-                                    color = NexoColors.TextSecondary,
-                                    fontSize = 10.sp
-                                )
+                                if (voiceDurationMs > 0) {
+                                    Slider(
+                                        value = voicePositionMs.coerceIn(0, voiceDurationMs).toFloat(),
+                                        onValueChange = { value ->
+                                            voicePositionMs = value.toInt()
+                                            voiceHelper.seekTo(voicePositionMs)
+                                        },
+                                        valueRange = 0f..voiceDurationMs.toFloat(),
+                                        enabled = isPlayingVoice,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(24.dp)
+                                            .semantics {
+                                                contentDescription = "Позиция голосового сообщения: ${formatVoiceTime(voicePositionMs)} из ${formatVoiceTime(voiceDurationMs)}"
+                                            }
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(formatVoiceTime(voicePositionMs), color = NexoColors.TextSecondary, fontSize = 10.sp)
+                                        Text(formatVoiceTime(voiceDurationMs), color = NexoColors.TextSecondary, fontSize = 10.sp)
+                                    }
+                                } else {
+                                    Text(
+                                        text = if (isPlayingVoice) "Загрузка аудио…" else "Голосовое сообщение",
+                                        color = NexoColors.TextSecondary,
+                                        fontSize = 10.sp
+                                    )
+                                }
                             }
                         }
                     }
