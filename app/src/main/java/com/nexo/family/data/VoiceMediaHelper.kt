@@ -97,6 +97,33 @@ class VoiceMediaHelper(private val context: Context) {
         }
     }
 
+    fun currentPositionMs(): Int = try {
+        player?.currentPosition?.coerceAtLeast(0) ?: 0
+    } catch (_: Exception) {
+        0
+    }
+
+    fun durationMs(): Int = try {
+        player?.duration?.coerceAtLeast(0) ?: 0
+    } catch (_: Exception) {
+        0
+    }
+
+    fun seekTo(positionMs: Int) {
+        try {
+            val mp = player ?: return
+            val duration = mp.duration.coerceAtLeast(0)
+            mp.seekTo(positionMs.coerceIn(0, duration))
+        } catch (_: Exception) {
+        }
+    }
+
+    fun isPlaybackActive(): Boolean = try {
+        player?.isPlaying == true
+    } catch (_: Exception) {
+        false
+    }
+
     fun setPlaybackSpeed(speed: Float) {
         try {
             player?.let { mp ->
