@@ -429,7 +429,7 @@ fun ChatDetailScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .statusBarsPadding()
-                            .padding(horizontal = 8.dp, vertical = 9.dp),
+                            .padding(horizontal = 6.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         IconButton(onClick = onBack) {
@@ -442,24 +442,24 @@ fun ChatDetailScreen(
                         NexoAvatar(
                             initials = chat.initials,
                             accentColor = chat.accentColor,
-                            size = 44.dp,
+                            size = 38.dp,
                             isOnline = chat.isOnline,
                             avatarBytes = chat.avatarBytes
                         )
-                        Spacer(Modifier.width(10.dp))
+                        Spacer(Modifier.width(8.dp))
                         Column(modifier = Modifier.weight(1f).clickable { showInfo = true }) {
                             Text(
                                 text = chat.title,
                                 color = NexoColors.TextPrimary,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 17.sp,
+                                fontSize = 15.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = if (chat.isFamilyChat) "Общий семейный чат" else "Личная переписка",
                                 color = if (chat.isOnline) NexoColors.SuccessGreen else NexoColors.TextSecondary,
-                                fontSize = 12.sp
+                                fontSize = 11.sp
                             )
                         }
                         IconButton(onClick = { searchMode = true }) {
@@ -765,7 +765,7 @@ fun ChatDetailScreen(
                             .fillMaxWidth()
                             .navigationBarsPadding()
                             .imePadding()
-                            .padding(horizontal = 12.dp, vertical = 11.dp),
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         IconButton(onClick = { showAttachDialog = true }) {
@@ -817,7 +817,7 @@ fun ChatDetailScreen(
                             if (isEmptyDraft) {
                                 Box(
                                     modifier = Modifier
-                                        .size(46.dp)
+                                        .size(40.dp)
                                         .clip(CircleShape)
                                         .background(NexoColors.PurpleDim),
                                     contentAlignment = Alignment.Center
