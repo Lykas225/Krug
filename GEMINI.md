@@ -10,12 +10,15 @@
 
 ## Required workflow
 - Read the relevant source files and existing project conventions before editing.
-- Make the smallest coherent implementation that fully addresses the request.
+- Make the smallest coherent implementation that fully addresses one task.
 - Run available checks; report checks that could not be run.
 - All code changes must be committed to a new branch named `ai/gemini-<issue-number>-<short-slug>`.
-- Open a Pull Request targeting `main`. Never push changes directly to `main`, merge a PR, publish a release, or trigger the signed OTA release workflow.
+- Open a Pull Request targeting `main`. Never push changes directly to `main`.
+- Routine low-risk UI, accessibility, documentation, and performance PRs may be squash-merged automatically after a full diff review and successful completion of all required GitHub Actions checks, provided they are mergeable and do not touch protected areas.
+- Do not auto-merge failing, pending, skipped-required, conflicting, broad, critical-flow, or insufficiently reviewed changes.
+- Never publish a release or trigger the signed OTA release workflow as a release action without separate, explicit maintainer approval.
 - Explain changed files, behavior, tests, and remaining risks in the PR description and issue comment.
-- If the request is ambiguous or could cause data loss, ask a question instead of editing.
+- If the task is ambiguous or could cause data loss, ask a question instead of editing.
 
 ## Protected areas
 Do not modify any of these without explicit, specific maintainer approval in the task:
