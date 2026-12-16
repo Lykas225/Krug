@@ -1,10 +1,10 @@
 # Project notes — Круг
 
 ## Project identity
-- Android family communication app: «Круг» (repository: `Lykas225/NEXO-Family`).
+- Android family communication app: «Круг» (repository: `Lykas225/Krug`).
 - Kotlin + Jetpack Compose + Supabase.
 - Application ID / namespace: `com.nexo.family`. Never change it.
-- Current version on `main`: `1.3.2` (`versionCode = 1003002`).
+- Current stable release: `1.3.4` (`versionCode = 1003004`).
 - Android configuration: compileSdk 35, minSdk 26, targetSdk 35, Java/Kotlin JVM target 17.
 - Compose BOM: `2025.01.00`; CI workflows use Gradle 8.9.
 

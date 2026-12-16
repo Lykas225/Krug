@@ -2,7 +2,7 @@
 
 ## Project identity
 - Android family communication app named «Круг».
-- Repository: Lykas225/NEXO-Family.
+- Repository: Lykas225/Krug.
 - Kotlin + Jetpack Compose; Supabase backend.
 - Android applicationId/namespace: com.nexo.family. Never change it.
 - Keep the default branch `main`; do not create or push to another long-lived default branch.
