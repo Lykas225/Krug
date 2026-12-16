@@ -14,8 +14,7 @@ enum class NexoTab(val title: String) {
     CHATS("Чаты"),
     FAMILY("Семья"),
     EVENTS("События"),
-    GALLERY("Галерея"),
-    AI("ИИ")
+    GALLERY("Галерея")
 }
 
 enum class MemberRole(val label: String) {
