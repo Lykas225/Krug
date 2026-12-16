@@ -1487,6 +1487,7 @@ private fun MessageBubbleItem(
                                         fontWeight = FontWeight.Medium
                                     )
                                     Spacer(Modifier.width(10.dp))
+                                    val speedLabel = if (playbackSpeed == 1.0f) "1×" else if (playbackSpeed == 1.5f) "1.5×" else "2×"
                                     Surface(
                                         color = NexoColors.GraphiteElevated,
                                         shape = RoundedCornerShape(8.dp),
@@ -1501,7 +1502,6 @@ private fun MessageBubbleItem(
                                                 role = Role.Button
                                             }
                                     ) {
-                                        val speedLabel = if (playbackSpeed == 1.0f) "1×" else if (playbackSpeed == 1.5f) "1.5×" else "2×"
                                         Text(
                                             text = speedLabel,
                                             color = NexoColors.Turquoise,
