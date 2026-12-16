@@ -287,6 +287,21 @@ fun ChatDetailScreen(
                             modifier = Modifier.weight(1f),
                             singleLine = true,
                             placeholder = { Text("Текст, имя или название файла", color = NexoColors.TextSecondary) },
+                            trailingIcon = {
+                                if (searchQuery.isNotEmpty()) {
+                                    IconButton(onClick = {
+                                        searchQuery = ""
+                                        highlightId = null
+                                        searchIndex = 0
+                                    }) {
+                                        Icon(
+                                            Icons.Rounded.Close,
+                                            contentDescription = "Очистить поиск",
+                                            tint = NexoColors.TextSecondary
+                                        )
+                                    }
+                                }
+                            },
                             shape = RoundedCornerShape(24.dp),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedContainerColor = NexoColors.GraphiteCard,
