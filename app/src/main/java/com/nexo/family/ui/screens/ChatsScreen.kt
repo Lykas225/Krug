@@ -141,35 +141,8 @@ fun ChatsScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "Чаты",
-                        color = NexoColors.TextPrimary,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = (-0.7).sp
-                    )
-                    Surface(color = NexoColors.TurquoiseDim, shape = RoundedCornerShape(12.dp)) {
-                        Text(
-                            text = "Чатов: ${filtered.size}",
-                            color = NexoColors.Turquoise,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                        )
-                    }
-                }
-            }
-        }
-
         item {
             OutlinedTextField(
                 value = searchQuery,
@@ -189,7 +162,7 @@ fun ChatsScreen(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(50),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = NexoColors.GraphiteCard,
                     unfocusedContainerColor = NexoColors.GraphiteCard,
@@ -217,7 +190,7 @@ fun ChatsScreen(
                         maxLines = 1,
                         softWrap = false,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(16.dp))
+                            .clip(RoundedCornerShape(50))
                             .background(if (isSelected) NexoColors.Turquoise else NexoColors.GraphiteCard)
                             .pointerInput(i, folderList.size) {
                                 detectTapGestures(
@@ -249,7 +222,7 @@ fun ChatsScreen(
                     maxLines = 1,
                     softWrap = false,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(RoundedCornerShape(50))
                         .background(NexoColors.GraphiteCard)
                         .clickable(
                             onClickLabel = "Создать папку чатов",
@@ -287,7 +260,7 @@ fun ChatsScreen(
                         }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(if (missedCount == 1) "Пропущенный вызов" else "$missedCount чатов с пропущенными вызовами", color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            Text(if (missedCount == 1) "Пропущенный вызов" else "Чатов с пропущенными вызовами: $missedCount", color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                             Text(firstMissedChat?.title ?: "Откройте чат, чтобы посмотреть вызов", color = NexoColors.TextSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = NexoColors.TextSecondary)
@@ -297,7 +270,6 @@ fun ChatsScreen(
         }
 
         if (pinned.isNotEmpty()) {
-            item { SectionLabel("Закреплённые", "${pinned.size}") }
             items(pinned, key = { it.id }) { chat ->
                 Box(Modifier.animateItem()) {
                     ChatRowCard(
@@ -312,7 +284,6 @@ fun ChatsScreen(
         }
 
         if (others.isNotEmpty()) {
-            item { SectionLabel("Недавние чаты", "${others.size}") }
             items(others, key = { it.id }) { chat ->
                 Box(Modifier.animateItem()) {
                     ChatRowCard(
@@ -322,36 +293,6 @@ fun ChatsScreen(
                         onClick = { onChatClick(chat.id) },
                         onLongPress = { menuChat = chat }
                     )
-                }
-            }
-        }
-
-        item {
-            Spacer(Modifier.height(2.dp))
-            NexoCard(
-                containerColor = NexoColors.TurquoiseDim.copy(alpha = 0.35f),
-                borderColor = NexoColors.Turquoise.copy(alpha = 0.3f)
-            ) {
-                Row(
-                    modifier = Modifier.padding(15.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Rounded.Lock, contentDescription = null, tint = NexoColors.Turquoise, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text(
-                            text = "Личное семейное пространство",
-                            color = NexoColors.TextPrimary,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = "Только приглашённые близкие • без рекламы и открытых чатов",
-                            color = NexoColors.TextSecondary,
-                            fontSize = 12.sp
-                        )
-                    }
                 }
             }
         }
@@ -403,10 +344,11 @@ private fun ChatRowCard(
     onClick: () -> Unit,
     onLongPress: () -> Unit
 ) {
-    NexoCard(
-        containerColor = if (chat.unreadCount > 0) NexoColors.GraphiteElevated else NexoColors.GraphiteCard,
-        borderColor = if (chat.unreadCount > 0) NexoColors.Turquoise.copy(alpha = 0.28f)
-            else NexoColors.CardBorder.copy(alpha = 0.45f)
+    Column(
+        Modifier.background(
+            if (chat.unreadCount > 0) NexoColors.GraphiteCard else androidx.compose.ui.graphics.Color.Transparent,
+            RoundedCornerShape(14.dp)
+        )
     ) {
         Row(
             modifier = Modifier
@@ -425,13 +367,13 @@ private fun ChatRowCard(
                         true
                     }
                 }
-                .padding(horizontal = 10.dp, vertical = 5.dp),
+                .padding(horizontal = 6.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             NexoAvatar(
                 initials = chat.initials,
                 accentColor = chat.accentColor,
-                size = 42.dp,
+                size = 52.dp,
                 isOnline = chat.isOnline,
                 avatarBytes = chat.avatarBytes
             )
@@ -519,12 +461,16 @@ private fun ChatRowCard(
                     Icon(
                         imageVector = Icons.Rounded.DoneAll,
                         contentDescription = "Прочитано",
-                        tint = NexoColors.SuccessGreen,
+                        tint = NexoColors.Turquoise,
                         modifier = Modifier.size(16.dp)
                     )
                 }
             }
         }
+        HorizontalDivider(
+            modifier = Modifier.padding(start = 68.dp),
+            color = NexoColors.CardBorder.copy(alpha = 0.5f)
+        )
     }
 }
 

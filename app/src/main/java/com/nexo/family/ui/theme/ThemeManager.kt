@@ -38,7 +38,7 @@ object ThemeManager {
 
     /** Варианты отличаются яркостью и глубиной синего, но сохраняют единый стиль NEXO. */
     val presets: List<NexoPreset> = listOf(
-        preset("nexo", "NEXO Blue", 0xFF3985FF, 0xFF67B7FF, 0xFF071426, 0xFF10233D, 0xFFF4F8FF),
+        preset("nexo", "NEXO Blue", 0xFF0A6CFF, 0xFF4DB5FF, 0xFF070B16, 0xFF121A2B, 0xFFF4F7FF),
         preset("ocean", "Океан", 0xFF20A4F3, 0xFF65C7FF, 0xFF061A2B, 0xFF102B45, 0xFFF1F8FF),
         preset("royal", "Royal Blue", 0xFF356DFF, 0xFF7EA1FF, 0xFF0A1028, 0xFF171F3D, 0xFFF5F7FF),
         preset("ice", "Лёд", 0xFF168DCE, 0xFF72D5F5, 0xFF071A24, 0xFF102B38, 0xFFF0FBFF),
@@ -104,17 +104,17 @@ object ThemeManager {
         val bg = c.background
         val text = c.text
         if (sameBase(c, default)) {
-            NexoColors.DeepNavy = Color(0xFF071426)
-            NexoColors.SurfaceBar = Color(0xFF0B1B30)
-            NexoColors.GraphiteCard = Color(0xFF10233D)
-            NexoColors.GraphiteElevated = Color(0xFF193454)
-            NexoColors.CardBorder = Color(0xFF29496D)
-            NexoColors.Turquoise = Color(0xFF3985FF)
-            NexoColors.TurquoiseDim = Color(0xFF1B477E)
-            NexoColors.Purple = Color(0xFF67B7FF)
-            NexoColors.PurpleDim = Color(0xFF204D76)
-            NexoColors.TextPrimary = Color(0xFFF4F8FF)
-            NexoColors.TextSecondary = Color(0xFFA8BED8)
+            NexoColors.DeepNavy = Color(0xFF070B16)
+            NexoColors.SurfaceBar = Color(0xFF0A0F1D)
+            NexoColors.GraphiteCard = Color(0xFF121A2B)
+            NexoColors.GraphiteElevated = Color(0xFF1A2438)
+            NexoColors.CardBorder = Color(0xFF222E47)
+            NexoColors.Turquoise = Color(0xFF0A6CFF)
+            NexoColors.TurquoiseDim = Color(0xFF0E2A5E)
+            NexoColors.Purple = Color(0xFF4DB5FF)
+            NexoColors.PurpleDim = Color(0xFF163A63)
+            NexoColors.TextPrimary = Color(0xFFF4F7FF)
+            NexoColors.TextSecondary = Color(0xFFA3B0C8)
         } else {
             NexoColors.DeepNavy = bg
             NexoColors.SurfaceBar = lerp(bg, text, 0.04f)
@@ -129,8 +129,8 @@ object ThemeManager {
             NexoColors.TextSecondary = lerp(text, bg, 0.40f)
         }
         NexoColors.OnAccent = if (c.accent.luminance() > 0.45f) Color(0xFF0A101F) else Color.White
-        NexoColors.BubbleMine = c.bubbleMine ?: NexoColors.TurquoiseDim
-        NexoColors.BubbleOther = c.bubbleOther ?: NexoColors.GraphiteCard
+        NexoColors.BubbleMine = c.bubbleMine ?: if (sameBase(c, default)) Color(0xFF0E4AB8) else NexoColors.TurquoiseDim
+        NexoColors.BubbleOther = c.bubbleOther ?: if (sameBase(c, default)) Color(0xFF161F31) else NexoColors.GraphiteCard
         NexoColors.IsLight = bg.luminance() > 0.5f
     }
 }

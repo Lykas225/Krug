@@ -44,22 +44,16 @@ fun NexoTopBar(
                     .padding(horizontal = 16.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier.size(40.dp).clip(RoundedCornerShape(14.dp))
-                        .background(Brush.linearGradient(listOf(NexoColors.Turquoise, NexoColors.Purple))),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("К", color = NexoColors.OnAccent, fontSize = 22.sp, fontWeight = FontWeight.Black)
-                }
+                Icon(Icons.Rounded.Groups, contentDescription = null, tint = NexoColors.Turquoise, modifier = Modifier.size(34.dp))
                 Spacer(Modifier.width(9.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Круг", color = NexoColors.TextPrimary, fontSize = 18.sp,
+                    Text(familyName, maxLines = 1, color = NexoColors.TextPrimary, fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.4).sp)
                     Spacer(Modifier.height(1.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(7.dp).clip(CircleShape).background(NexoColors.SuccessGreen))
                         Spacer(Modifier.width(6.dp))
-                        Text("$familyName  ·  ${onlineCount.coerceAtLeast(0)} в сети", color = NexoColors.TextSecondary,
+                        Text("${onlineCount.coerceAtLeast(0)} в сети", color = NexoColors.TextSecondary,
                             fontSize = 11.sp, maxLines = 1)
                     }
                 }
