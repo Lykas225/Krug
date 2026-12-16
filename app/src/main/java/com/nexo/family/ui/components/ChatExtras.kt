@@ -156,7 +156,7 @@ fun NexoMediaPanel(
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when (tab) {
                         MediaTab.PHOTOS -> {
-                            if (photos.isEmpty()) MediaEmpty(if (query.isBlank()) "Фото пока нет" else "Фото не найдены", Icons.Rounded.Photo)
+                            if (photos.isEmpty()) MediaEmpty(if (query.isBlank()) "Фото пока нет" else "Фото не найдены", Icons.Rounded.Photo, onClearSearch = if (query.isNotBlank()) ({ query = "" }) else null)
                             else LazyVerticalGrid(
                                 columns = GridCells.Adaptive(minSize = 108.dp),
                                 contentPadding = PaddingValues(6.dp),
@@ -215,7 +215,7 @@ fun NexoMediaPanel(
                             }
                         }
                         MediaTab.VIDEOS -> {
-                            if (videos.isEmpty()) MediaEmpty(if (query.isBlank()) "Видео пока нет" else "Видео не найдены", Icons.Rounded.Videocam)
+                            if (videos.isEmpty()) MediaEmpty(if (query.isBlank()) "Видео пока нет" else "Видео не найдены", Icons.Rounded.Videocam, onClearSearch = if (query.isNotBlank()) ({ query = "" }) else null)
                             else LazyVerticalGrid(
                                 columns = GridCells.Adaptive(minSize = 108.dp),
                                 contentPadding = PaddingValues(6.dp),
@@ -264,7 +264,7 @@ fun NexoMediaPanel(
                             }
                         }
                         MediaTab.DOCS -> {
-                            if (docs.isEmpty()) MediaEmpty(if (query.isBlank()) "Документов пока нет" else "Документы не найдены", Icons.Rounded.Description)
+                            if (docs.isEmpty()) MediaEmpty(if (query.isBlank()) "Документов пока нет" else "Документы не найдены", Icons.Rounded.Description, onClearSearch = if (query.isNotBlank()) ({ query = "" }) else null)
                             else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 items(docs, key = { it.id }) { message ->
                                     Row(
@@ -297,7 +297,7 @@ fun NexoMediaPanel(
                             }
                         }
                         MediaTab.LINKS -> {
-                            if (links.isEmpty()) MediaEmpty(if (query.isBlank()) "Ссылок пока нет" else "Ссылки не найдены", Icons.Rounded.Link)
+                            if (links.isEmpty()) MediaEmpty(if (query.isBlank()) "Ссылок пока нет" else "Ссылки не найдены", Icons.Rounded.Link, onClearSearch = if (query.isNotBlank()) ({ query = "" }) else null)
                             else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 items(links, key = { it.id }) { message ->
                                     val messageLinks = remember(message.text) { linksIn(message.text) }
@@ -356,7 +356,7 @@ fun NexoMediaPanel(
 }
 
 @Composable
-private fun MediaEmpty(title: String, icon: ImageVector) {
+private fun MediaEmpty(title: String, icon: ImageVector, onClearSearch: (() -> Unit)? = null) {
     Column(
         Modifier.fillMaxSize().padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -370,5 +370,11 @@ private fun MediaEmpty(title: String, icon: ImageVector) {
         }
         Spacer(Modifier.height(12.dp))
         Text(title, color = NexoColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        if (onClearSearch != null) {
+            Spacer(Modifier.height(8.dp))
+            TextButton(onClick = onClearSearch) {
+                Text("Очистить поиск", color = NexoColors.Turquoise)
+            }
+        }
     }
 }
