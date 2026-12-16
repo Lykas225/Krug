@@ -43,13 +43,26 @@ jobs:
               echo "::error::Ручной выпуск разрешён только из main."
               exit 1
             fi
-            if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
-              echo "::error::Тег $TAG уже существует. Измените versionName для нового выпуска."
-              exit 1
-            fi
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - name: Проверить отсутствие опубликованного тега
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/github-script@v7
+        env:
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+        with:
+          script: |
+            try {
+              await github.rest.git.getRef({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                ref: `tags/${process.env.RELEASE_TAG}`
+              });
+              core.setFailed(`Тег ${process.env.RELEASE_TAG} уже существует. Измените versionName для нового выпуска.`);
+            } catch (error) {
+              if (error.status !== 404) throw error;
+            }
       - name: Подготовить ключ подписи
         shell: bash
         env:
