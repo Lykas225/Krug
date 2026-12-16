@@ -1,5 +1,8 @@
 package com.nexo.family.ui.theme
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import android.app.Activity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -81,7 +84,7 @@ private fun nexoTypography(): Typography = Typography(
         color = NexoColors.TextPrimary
     ),
     bodyLarge = TextStyle(
-        fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Normal,
+        fontSize = 16.sp, fontWeight = FontWeight.Normal,
         color = NexoColors.TextPrimary
     ),
     bodyMedium = TextStyle(
@@ -154,6 +157,13 @@ fun NexoTheme(content: @Composable () -> Unit) {
         colorScheme = scheme,
         typography = nexoTypography(),
         shapes = NexoShapes,
-        content = content
+        content = {
+            // Ограничиваем системное увеличение шрифта, чтобы интерфейс не разъезжался
+            val d = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(d.density, d.fontScale.coerceAtMost(1.1f)),
+                content = content
+            )
+        }
     )
 }

@@ -140,8 +140,8 @@ fun ChatsScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -159,7 +159,7 @@ fun ChatsScreen(
                     )
                     Surface(color = NexoColors.TurquoiseDim, shape = RoundedCornerShape(12.dp)) {
                         Text(
-                            text = "${filtered.size} чатов",
+                            text = "Чатов: ${filtered.size}",
                             color = NexoColors.Turquoise,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -167,11 +167,6 @@ fun ChatsScreen(
                         )
                     }
                 }
-                Text(
-                    text = "Общение с семьёй и близкими в одном месте",
-                    color = NexoColors.TextSecondary,
-                    fontSize = 12.sp
-                )
             }
         }
 
@@ -181,7 +176,7 @@ fun ChatsScreen(
                 onValueChange = onSearchChange,
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = {
-                    Text("Поиск по чатам и сообщениям", color = NexoColors.TextSecondary, fontSize = 14.sp)
+                    Text("Поиск", color = NexoColors.TextSecondary, fontSize = 14.sp, maxLines = 1)
                 },
                 leadingIcon = {
                     Icon(Icons.Rounded.Search, contentDescription = null, tint = NexoColors.TextSecondary)
@@ -243,7 +238,7 @@ fun ChatsScreen(
                                     }
                                 }
                             }
-                            .padding(horizontal = 14.dp, vertical = 7.dp)
+                            .padding(horizontal = 12.dp, vertical = 5.dp)
                     )
                 }
                 Text(
@@ -260,7 +255,7 @@ fun ChatsScreen(
                             onClickLabel = "Создать папку чатов",
                             onClick = { creatingFolder = true }
                         )
-                        .padding(horizontal = 14.dp, vertical = 7.dp)
+                        .padding(horizontal = 12.dp, vertical = 5.dp)
                 )
             }
         }
@@ -430,13 +425,13 @@ private fun ChatRowCard(
                         true
                     }
                 }
-                .padding(horizontal = 11.dp, vertical = 8.dp),
+                .padding(horizontal = 10.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             NexoAvatar(
                 initials = chat.initials,
                 accentColor = chat.accentColor,
-                size = 48.dp,
+                size = 42.dp,
                 isOnline = chat.isOnline,
                 avatarBytes = chat.avatarBytes
             )
@@ -486,7 +481,7 @@ private fun ChatRowCard(
                         )
                     }
                 }
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(1.dp))
                 Text(
                     text = chat.lastMessage,
                     color = if (chat.hasMissedCall) NexoColors.DangerRed else NexoColors.TextSecondary,
@@ -503,7 +498,7 @@ private fun ChatRowCard(
                     fontSize = 11.sp,
                     fontWeight = if (chat.unreadCount > 0) FontWeight.SemiBold else FontWeight.Normal
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(3.dp))
                 if (chat.unreadCount > 0) {
                     Box(
                         modifier = Modifier

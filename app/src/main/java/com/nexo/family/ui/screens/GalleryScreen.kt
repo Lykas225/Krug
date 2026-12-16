@@ -255,8 +255,7 @@ fun GalleryScreen(
 
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SectionLabel("Фотографии семьи", "${displayed.size}")
-                Spacer(Modifier.weight(1f))
+                Box(Modifier.weight(1f)) { SectionLabel("Фотографии семьи", "${displayed.size}") }
                 TextButton(onClick = { newestFirst = !newestFirst }) {
                     Icon(Icons.Rounded.Sort, contentDescription = null, modifier = Modifier.size(17.dp), tint = NexoColors.Turquoise)
                     Spacer(Modifier.width(4.dp))

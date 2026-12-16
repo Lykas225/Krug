@@ -1436,7 +1436,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                 id = c.id,
                 title = c.title,
                 lastMessage = preview,
-                time = formatShortTime(c.lastMessageAt).ifEmpty { "Сейчас" },
+                time = com.nexo.family.data.TimeFormat.listTime(c.lastMessageAt).ifEmpty { "Сейчас" },
                 unreadCount = unreadCounts[c.id] ?: 0,
                 initials = if (isFam) "NF" else c.title.trim().take(2).uppercase().ifEmpty { "Ч" },
                 accentColor = if (isFam) NexoColors.Turquoise else palette[(idx + 1) % palette.size],

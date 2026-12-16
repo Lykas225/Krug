@@ -72,6 +72,13 @@ object TimeFormat {
         return if (t != -1 && iso.length >= t + 6) iso.substring(t + 1, t + 6) else ""
     }
 
+    /** Для списка чатов: сегодня — время, раньше — дата. */
+    fun listTime(iso: String): String {
+        val z = parse(iso) ?: return time(iso)
+        return if (z.toLocalDate() == LocalDate.now()) time(iso)
+        else "%02d.%02d".format(z.dayOfMonth, z.monthValue)
+    }
+
     fun dateLabel(iso: String): String {
         val z = parse(iso) ?: return ""
         val d = z.toLocalDate()
