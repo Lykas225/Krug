@@ -142,7 +142,7 @@ class MainActivity : FragmentActivity() {
             }
         )
         val info = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("Вход в NEXO Family")
+            .setTitle("Вход в Круг")
             .setSubtitle("Подтвердите личность для доступа к семейным чатам")
             .setAllowedAuthenticators(
                 BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL
@@ -192,7 +192,7 @@ fun NexoFamilyApp(activity: MainActivity, vm: NexoViewModel = viewModel()) {
                 onDismissRequest = { if (!otaBusy) otaUpdate = null },
                 containerColor = NexoColors.GraphiteCard,
                 shape = RoundedCornerShape(22.dp),
-                title = { Text("Доступно обновление NEXO Family ${otaUpdate!!.tag}", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold) },
+                title = { Text("Доступно обновление Круга ${otaUpdate!!.tag}", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(otaUpdate!!.notes.take(1200), color = NexoColors.TextSecondary)
@@ -217,7 +217,7 @@ fun NexoFamilyApp(activity: MainActivity, vm: NexoViewModel = viewModel()) {
                                 } else {
                                     try {
                                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !activity.packageManager.canRequestPackageInstalls()) {
-                                            otaError = "Разрешите установку неизвестных приложений для NEXO Family, затем нажмите «Установить» ещё раз."
+                                            otaError = "Разрешите установку неизвестных приложений для Круга, затем нажмите «Установить» ещё раз."
                                             activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}")))
                                         } else {
                                             OtaUpdater.install(activity, apk)
@@ -272,7 +272,7 @@ fun NexoFamilyApp(activity: MainActivity, vm: NexoViewModel = viewModel()) {
                 ) {
                     CircularProgressIndicator(color = NexoColors.Turquoise)
                     Spacer(Modifier.height(14.dp))
-                    Text("Проверка сессии NEXO Family…", color = NexoColors.TextSecondary, fontSize = 14.sp)
+                    Text("Проверка сессии Круга…", color = NexoColors.TextSecondary, fontSize = 14.sp)
                 }
             }
 
@@ -382,7 +382,7 @@ fun NexoFamilyApp(activity: MainActivity, vm: NexoViewModel = viewModel()) {
                                     unreadNotifications = state.unreadNotificationsCount,
                                     onNotificationsClick = {
                                         vm.showInfoDialog(
-                                            "Уведомления NEXO Family",
+                                            "Уведомления Круга",
                                             "Системные уведомления о новых сообщениях активны. Разрешите уведомления в настройках Android, если не видите их в шторке."
                                         )
                                     },
@@ -537,7 +537,7 @@ fun NexoFamilyApp(activity: MainActivity, vm: NexoViewModel = viewModel()) {
                 },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Введите 4 цифры для защиты входа в NEXO Family:", color = NexoColors.TextSecondary, fontSize = 13.sp)
+                        Text("Введите 4 цифры для защиты входа в Круг:", color = NexoColors.TextSecondary, fontSize = 13.sp)
                         OutlinedTextField(
                             value = pinInput,
                             onValueChange = { if (it.length <= 4 && it.all { ch -> ch.isDigit() }) pinInput = it },
@@ -577,7 +577,7 @@ fun NexoFamilyApp(activity: MainActivity, vm: NexoViewModel = viewModel()) {
                 containerColor = NexoColors.GraphiteCard,
                 shape = RoundedCornerShape(22.dp),
                 title = { Text("Доступна новая версия ${state.updateNoticeTag}", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp) },
-                text = { Text("Вышла новая версия NEXO Family. Открыть страницу загрузки на GitHub?", color = NexoColors.TextSecondary, fontSize = 14.sp) },
+                text = { Text("Вышла новая версия Круга. Открыть страницу загрузки на GitHub?", color = NexoColors.TextSecondary, fontSize = 14.sp) },
                 confirmButton = {
                     Button(
                         onClick = {
