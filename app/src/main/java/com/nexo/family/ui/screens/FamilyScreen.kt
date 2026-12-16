@@ -198,13 +198,13 @@ fun FamilyScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Участников: ${members.size} из $memberLimit",
+                            text = "${members.size} / $memberLimit участников",
                             color = NexoColors.TextPrimary,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "Свободно мест: $freeSlots",
+                            text = "Свободно: $freeSlots",
                             color = NexoColors.SuccessGreen,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold
