@@ -894,13 +894,14 @@ class SupabaseClient {
             var memberLimit = 20
             http.newCall(familyReq).execute().use { resp ->
                 val raw = resp.body?.string().orEmpty()
-                if (resp.isSuccessful) {
-                    val arr = JSONArray(raw)
-                    if (arr.length() > 0) {
-                        val f = arr.getJSONObject(0)
-                        familyName = f.optString("name", "NEXO Family")
-                        memberLimit = f.optInt("member_limit", 20)
-                    }
+                if (!resp.isSuccessful) {
+                    return@withContext ApiResult.Error(parseError(raw, "Ошибка загрузки семьи (${resp.code})"), resp.code)
+                }
+                val arr = JSONArray(raw)
+                if (arr.length() > 0) {
+                    val f = arr.getJSONObject(0)
+                    familyName = f.optString("name", "NEXO Family")
+                    memberLimit = f.optInt("member_limit", 20)
                 }
             }
 
@@ -914,19 +915,20 @@ class SupabaseClient {
             val members = mutableListOf<RemoteFamilyMember>()
             http.newCall(allMembersReq).execute().use { resp ->
                 val raw = resp.body?.string().orEmpty()
-                if (resp.isSuccessful) {
-                    val arr = JSONArray(raw)
-                    for (i in 0 until arr.length()) {
-                        val obj = arr.getJSONObject(i)
-                        members.add(
-                            RemoteFamilyMember(
-                                userId = obj.optString("user_id", ""),
-                                displayName = obj.optString("display_name", "Участник"),
-                                role = obj.optString("role", "member"),
-                                joinedAt = obj.optString("joined_at", "").take(10)
-                            )
+                if (!resp.isSuccessful) {
+                    return@withContext ApiResult.Error(parseError(raw, "Ошибка загрузки участников семьи (${resp.code})"), resp.code)
+                }
+                val arr = JSONArray(raw)
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    members.add(
+                        RemoteFamilyMember(
+                            userId = obj.optString("user_id", ""),
+                            displayName = obj.optString("display_name", "Участник"),
+                            role = obj.optString("role", "member"),
+                            joinedAt = obj.optString("joined_at", "").take(10)
                         )
-                    }
+                    )
                 }
             }
 
@@ -940,18 +942,19 @@ class SupabaseClient {
             val chats = mutableListOf<RemoteChat>()
             http.newCall(chatsReq).execute().use { resp ->
                 val raw = resp.body?.string().orEmpty()
-                if (resp.isSuccessful) {
-                    val arr = JSONArray(raw)
-                    for (i in 0 until arr.length()) {
-                        val obj = arr.getJSONObject(i)
-                        chats.add(
-                            RemoteChat(
-                                id = obj.optString("id", ""),
-                                title = obj.optString("title", "Чат"),
-                                kind = obj.optString("kind", "family")
-                            )
+                if (!resp.isSuccessful) {
+                    return@withContext ApiResult.Error(parseError(raw, "Ошибка загрузки чатов (${resp.code})"), resp.code)
+                }
+                val arr = JSONArray(raw)
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    chats.add(
+                        RemoteChat(
+                            id = obj.optString("id", ""),
+                            title = obj.optString("title", "Чат"),
+                            kind = obj.optString("kind", "family")
                         )
-                    }
+                    )
                 }
             }
 
