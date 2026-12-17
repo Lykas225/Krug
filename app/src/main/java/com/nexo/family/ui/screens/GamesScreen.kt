@@ -359,6 +359,7 @@ private fun OnlineChessGame(
         session.currentTurnUserId == currentUserId && session.winnerId == null
     val sideToMove = if (turnName == "white") "w" else "b"
     val kingInCheck = chessIsInCheck(board, sideToMove)
+    val checkedKingSquare = if (kingInCheck) board.indexOf(sideToMove + "K") else -1
     val statusText = when {
         session.status == "waiting" -> "Приглашение отправлено. Ожидаем соперника."
         session.status == "cancelled" -> "Партия отменена"
@@ -389,6 +390,7 @@ private fun OnlineChessGame(
                         val light = ((index / 8) + (index % 8)) % 2 == 0
                         val square = when {
                             index == selected -> NexoColors.Turquoise.copy(alpha = 0.55f)
+                            index == checkedKingSquare -> MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
                             index in moves -> NexoColors.Turquoise.copy(alpha = 0.22f)
                             light -> Color(0xFFE7E0D4)
                             else -> Color(0xFF59718A)
@@ -767,9 +769,17 @@ private fun LocalChessGame(onBack: () -> Unit) {
     var selected by remember { mutableIntStateOf(-1) }
     var winner by remember { mutableStateOf<String?>(null) }
     val moves = if (selected >= 0) chessMoves(board, selected) else emptyList()
+    val currentSide = if (whiteTurn) "w" else "b"
+    val checkedKingSquare = if (winner == null && chessIsInCheck(board, currentSide)) board.indexOf(currentSide + "K") else -1
+    val localStatus = winner ?: when {
+        checkedKingSquare >= 0 && whiteTurn -> "Шах белым · ход белых"
+        checkedKingSquare >= 0 -> "Шах чёрным · ход чёрных"
+        whiteTurn -> "Ход белых"
+        else -> "Ход чёрных"
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         GameHeader("Шахматы", onBack)
-        Text(winner ?: if (whiteTurn) "Ход белых" else "Ход чёрных", color = NexoColors.Turquoise, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(localStatus, color = NexoColors.Turquoise, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         Spacer(Modifier.height(10.dp))
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             for (row in 0..7) {
@@ -780,6 +790,7 @@ private fun LocalChessGame(onBack: () -> Unit) {
                         val light = (row + col) % 2 == 0
                         val square = when {
                             index == selected -> NexoColors.Turquoise.copy(alpha = 0.55f)
+                            index == checkedKingSquare -> MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
                             index in moves -> NexoColors.Turquoise.copy(alpha = 0.22f)
                             light -> Color(0xFFE7E0D4)
                             else -> Color(0xFF59718A)
