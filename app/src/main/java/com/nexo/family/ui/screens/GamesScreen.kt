@@ -849,9 +849,15 @@ private fun chessIsInCheck(board: List<String?>, side: String): Boolean {
     return chessIsSquareAttacked(board, king, enemy)
 }
 
-private fun chessHasLegalMove(board: List<String?>, side: String): Boolean =
+private fun chessHasLegalMove(
+    board: List<String?>,
+    side: String,
+    castlingRights: String = "",
+    enPassantTarget: Int? = null
+): Boolean =
     board.indices.any { index ->
-        board[index]?.startsWith(side) == true && chessMoves(board, index).isNotEmpty()
+        board[index]?.startsWith(side) == true &&
+            chessMoves(board, index, castlingRights, enPassantTarget).isNotEmpty()
     }
 
 private fun chessSymbol(piece: String): String = when (piece) {
@@ -884,7 +890,7 @@ private fun LocalChessGame(onBack: () -> Unit) {
         selected = -1
         pendingPromotionTo = -1
         val nextSide = if (whiteTurn) "b" else "w"
-        if (!chessHasLegalMove(updated, nextSide)) {
+        if (!chessHasLegalMove(updated, nextSide, castlingRights, enPassantTarget)) {
             winner = if (chessIsInCheck(updated, nextSide)) {
                 if (nextSide == "w") "Победили чёрные · мат" else "Победили белые · мат"
             } else {
