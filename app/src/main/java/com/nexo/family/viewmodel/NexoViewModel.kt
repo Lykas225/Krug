@@ -1684,6 +1684,46 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun loadGalleryPhotoShares(photoId: String) {
+        val config = storage.getServerConfig()
+        val session = storage.getSession() ?: return
+        viewModelScope.launch {
+            when (val result = client.listGalleryPhotoShares(config, session.accessToken, photoId)) {
+                is ApiResult.Success -> {
+                    val shares = result.data.map {
+                        GalleryPhotoShare(it.friendUserId, it.displayName, it.revokedAt)
+                    }
+                    _uiState.update {
+                        it.copy(galleryPhotoSharesById = it.galleryPhotoSharesById + (photoId to shares))
+                    }
+                }
+                is ApiResult.Error -> showInfoDialog("Доступ к фотографии", result.message)
+            }
+        }
+    }
+
+    fun shareGalleryPhotoWithFriend(photoId: String, friendUserId: String) {
+        val config = storage.getServerConfig()
+        val session = storage.getSession() ?: return
+        viewModelScope.launch {
+            when (val result = client.shareGalleryPhotoWithFriend(config, session.accessToken, photoId, friendUserId)) {
+                is ApiResult.Success -> loadGalleryPhotoShares(photoId)
+                is ApiResult.Error -> showInfoDialog("Не удалось открыть доступ", result.message)
+            }
+        }
+    }
+
+    fun revokeGalleryPhotoShare(photoId: String, friendUserId: String) {
+        val config = storage.getServerConfig()
+        val session = storage.getSession() ?: return
+        viewModelScope.launch {
+            when (val result = client.revokeGalleryPhotoShare(config, session.accessToken, photoId, friendUserId)) {
+                is ApiResult.Success -> loadGalleryPhotoShares(photoId)
+                is ApiResult.Error -> showInfoDialog("Не удалось отозвать доступ", result.message)
+            }
+        }
+    }
+
     /** album == null — удалить, иначе перенести в альбом. */
     fun changeGalleryItem(item: com.nexo.family.model.GalleryPhoto, album: String?) {
         val config = storage.getServerConfig()
