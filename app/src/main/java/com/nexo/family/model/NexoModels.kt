@@ -49,7 +49,8 @@ data class ChatPreview(
     val isOnline: Boolean = false,
     val hasMissedCall: Boolean = false,
     val avatarPath: String? = null,
-    val avatarBytes: ByteArray? = null
+    val avatarBytes: ByteArray? = null,
+    val encryptionKeyId: String? = null
 )
 
 data class ChatMessage(
@@ -92,6 +93,27 @@ data class FamilyMember(
     val avatarColor: Color,
     val isCurrentUser: Boolean = false
 )
+
+data class FriendContact(
+    val id: String,
+    val name: String
+)
+
+data class FriendRequest(
+    val id: String,
+    val peerUserId: String,
+    val peerName: String,
+    val direction: String,
+    val createdAt: String
+)
+
+data class GalleryPhotoShare(
+    val friendUserId: String,
+    val friendName: String,
+    val revokedAt: String?
+) {
+    val isActive: Boolean get() = revokedAt == null
+}
 
 data class FamilyInvite(
     val id: String,
@@ -151,7 +173,9 @@ data class GalleryPhoto(
     val albumName: String,
     val storagePath: String,
     val caption: String,
-    val createdAt: String
+    val createdAt: String,
+    val familyId: String = "",
+    val isSharedWithMe: Boolean = false
 )
 
 data class AiTool(
@@ -207,6 +231,10 @@ data class NexoUiState(
     val voicePlaybackSpeed: Float = 1.0f,
     val isUploadingMedia: Boolean = false,
     val members: List<FamilyMember> = emptyList(),
+    val friends: List<FriendContact> = emptyList(),
+    val friendRequests: List<FriendRequest> = emptyList(),
+    val friendRequestInfo: String? = null,
+    val galleryPhotoSharesById: Map<String, List<GalleryPhotoShare>> = emptyMap(),
     val invites: List<FamilyInvite> = emptyList(),
     val lastGeneratedInviteCode: String? = null,
     val showInviteDialog: Boolean = false,
