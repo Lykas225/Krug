@@ -256,11 +256,7 @@ begin
       v_expected_piece := v_piece;
     end if;
     if v_is_castle then
-      if v_side = 'w' then
-        v_expected_castling := replace(replace(v_castling_old,'K',''),'Q','');
-      else
-        v_expected_castling := replace(replace(v_castling_old,'k',''),'q','');
-      end if;
+      v_expected_castling := replace(replace(replace(replace(v_castling_old,'K',''),'Q',''),'k',''),'q','');
     else
       v_expected_castling := v_castling_old;
       if v_piece = 'wK' then v_expected_castling := replace(replace(v_expected_castling,'K',''),'Q',''); end if;
