@@ -121,9 +121,11 @@ fun NexoBottomBar(currentTab: NexoTab, onTabSelected: (NexoTab) -> Unit) {
             ) {
                 val items: List<Pair<NexoTab, ImageVector>> = listOf(
                     NexoTab.CHATS to Icons.Rounded.ChatBubbleOutline,
+                    NexoTab.FAVORITES to Icons.Rounded.Bookmark,
+                    NexoTab.MEDIA to Icons.Rounded.PhotoLibrary,
                     NexoTab.FAMILY to Icons.Rounded.Groups,
-                    NexoTab.EVENTS to Icons.Rounded.CalendarMonth,
-                    NexoTab.GALLERY to Icons.Rounded.PhotoLibrary
+                    NexoTab.GAMES to Icons.Rounded.SportsEsports,
+                    NexoTab.SETTINGS to Icons.Rounded.Settings
                 )
                 items.forEach { (tab, icon) ->
                     val selected = currentTab == tab
