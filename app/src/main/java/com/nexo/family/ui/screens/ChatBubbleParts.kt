@@ -55,8 +55,16 @@ import com.nexo.family.ui.theme.NexoColors
 
 /** Короткая подпись сообщения для цитаты и панели ответа. */
 fun friendlyGameInviteText(text: String): String? {
-    val slug = text.removePrefix("krug://game-invite/")
-    if (slug == text || slug !in setOf("tic_tac_toe", "chess", "checkers", "battleship")) return null
+    val slug = when {
+        text.startsWith("krug://game-invite/") ->
+            text.removePrefix("krug://game-invite/")
+        text.trim() == "Приглашение в игру: Крестики-нолики" -> "tic_tac_toe"
+        text.trim() == "Приглашение в игру: Шахматы" -> "chess"
+        text.trim() == "Приглашение в игру: Шашки" -> "checkers"
+        text.trim() == "Приглашение в игру: Морской бой" -> "battleship"
+        else -> return null
+    }
+    if (slug !in setOf("tic_tac_toe", "chess", "checkers", "battleship")) return null
     val game = when (slug) {
         "tic_tac_toe" -> "Крестики-нолики"
         "chess" -> "Шахматы"
