@@ -699,12 +699,12 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         val authSession = storage.getSession()
         if (!config.isConfigured || authSession == null || sessionId.isBlank()) return
 
-        // Cancel both the previous initial load and its polling loop. This prevents
-        // a slow response for an older game from replacing the game currently open.
         gameSessionLoadJob?.cancel()
         gamePollingJob?.cancel()
         gameSessionLoadJob = viewModelScope.launch {
-            _uiState.update { it.copy(isOnlineGameLoading = true, onlineGameError = null) }
+            _uiState.update {
+                it.copy(isOnlineGameLoading = true, onlineGameError = null, onlineBattleshipFleet = emptyList())
+            }
             var shouldPoll = false
             when (val fetched = client.fetchGameSession(config, authSession.accessToken, sessionId)) {
                 is ApiResult.Success -> {
@@ -715,8 +715,25 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                             is ApiResult.Error -> _uiState.update { it.copy(onlineGameError = accepted.message) }
                         }
                     }
+                    var ownFleet = emptyList<Int>()
+                    var fleetError: String? = null
+                    if (loadedSession.gameType == "battleship") {
+                        when (val fleet = client.fetchMyBattleshipFleet(config, authSession.accessToken, sessionId)) {
+                            is ApiResult.Success -> ownFleet = fleet.data
+                            is ApiResult.Error -> fleetError = fleet.message
+                        }
+                    }
                     shouldPoll = loadedSession.status in setOf("waiting", "active")
-                    _uiState.update { it.copy(onlineGameSession = loadedSession, isOnlineGameLoading = false) }
+                    _uiState.update { state ->
+                        if (state.onlineGameSession?.id == null || state.onlineGameSession?.id == sessionId) {
+                            state.copy(
+                                onlineGameSession = loadedSession,
+                                onlineBattleshipFleet = ownFleet,
+                                isOnlineGameLoading = false,
+                                onlineGameError = fleetError
+                            )
+                        } else state.copy(isOnlineGameLoading = false)
+                    }
                 }
                 is ApiResult.Error -> {
                     _uiState.update { it.copy(isOnlineGameLoading = false, onlineGameError = fetched.message) }
@@ -732,6 +749,22 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                                     if (state.onlineGameSession?.id == sessionId) {
                                         state.copy(onlineGameSession = refreshed.data, onlineGameError = null)
                                     } else state
+                                }
+                                if (refreshed.data.gameType == "battleship" &&
+                                    _uiState.value.onlineGameSession?.id == sessionId &&
+                                    _uiState.value.onlineBattleshipFleet.isEmpty()
+                                ) {
+                                    when (val fleet = client.fetchMyBattleshipFleet(config, authSession.accessToken, sessionId)) {
+                                        is ApiResult.Success -> _uiState.update { state ->
+                                            if (state.onlineGameSession?.id == sessionId) {
+                                                state.copy(onlineBattleshipFleet = fleet.data, onlineGameError = null)
+                                            } else state
+                                        }
+                                        is ApiResult.Error -> _uiState.update { state ->
+                                            if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameError = fleet.message)
+                                            else state
+                                        }
+                                    }
                                 }
                                 if (refreshed.data.status !in setOf("waiting", "active")) break
                             }
@@ -778,6 +811,26 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun submitOnlineBattleshipShot(sessionId: String, cell: Int) {
+        val config = storage.getServerConfig()
+        val authSession = storage.getSession()
+        if (!config.isConfigured || authSession == null || cell !in 0..99) return
+        if (_uiState.value.onlineGameSession?.let { it.id == sessionId && it.gameType == "battleship" } != true) return
+        _uiState.update { it.copy(onlineGameError = null) }
+        viewModelScope.launch {
+            when (val result = client.submitBattleshipShot(config, authSession.accessToken, sessionId, cell)) {
+                is ApiResult.Success -> _uiState.update { state ->
+                    if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameSession = result.data, onlineGameError = null)
+                    else state
+                }
+                is ApiResult.Error -> _uiState.update { state ->
+                    if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameError = result.message)
+                    else state
+                }
+            }
+        }
+    }
+
     fun cancelOnlineGameInvite(sessionId: String) {
         val config = storage.getServerConfig()
         val authSession = storage.getSession()
@@ -800,7 +853,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         gameSessionLoadJob = null
         gamePollingJob?.cancel()
         gamePollingJob = null
-        _uiState.update { it.copy(onlineGameSession = null, isOnlineGameLoading = false, onlineGameError = null) }
+        _uiState.update { it.copy(onlineGameSession = null, onlineBattleshipFleet = emptyList(), isOnlineGameLoading = false, onlineGameError = null) }
     }
 
     fun sendMessage(chatId: String, rawText: String, reply: com.nexo.family.data.MessagePayload.Reply? = null) {
