@@ -1,5 +1,7 @@
 package com.nexo.family.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -54,6 +56,13 @@ fun FavoritesDialog(onClose: () -> Unit) {
     }
     LaunchedEffect(Unit) { sync() }
     var draft by remember { mutableStateOf("") }
+    var searchQuery by remember { mutableStateOf("") }
+    val visibleFiles = remember(files, searchQuery) {
+        if (searchQuery.isBlank()) files else files.filter { file ->
+            file.name.substringAfter('_').contains(searchQuery, ignoreCase = true) ||
+                (file.name.endsWith(".note") && runCatching { file.readText().contains(searchQuery, ignoreCase = true) }.getOrDefault(false))
+        }
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris: List<Uri> ->
         uris.forEach { uri ->
             runCatching {
@@ -162,9 +171,33 @@ fun FavoritesDialog(onClose: () -> Unit) {
                     Text(status, color = NexoColors.TextSecondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
 
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                    placeholder = { Text("Поиск по избранному…", fontSize = 13.sp) },
+                    leadingIcon = { Icon(Icons.Rounded.Search, null, modifier = Modifier.size(18.dp), tint = NexoColors.TextSecondary) },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { searchQuery = "" }, modifier = Modifier.size(34.dp)) {
+                                Icon(Icons.Rounded.Close, "Очистить поиск", modifier = Modifier.size(17.dp))
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = NexoColors.Turquoise,
+                        unfocusedBorderColor = NexoColors.CardBorder.copy(alpha = 0.55f),
+                        focusedTextColor = NexoColors.TextPrimary,
+                        unfocusedTextColor = NexoColors.TextPrimary,
+                        cursorColor = NexoColors.Turquoise
+                    )
+                )
+
                 DriveRow(dir, files) { files = load(); sync() }
 
-                if (files.isEmpty()) {
+                if (files.isEmpty() || visibleFiles.isEmpty()) {
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(
@@ -174,7 +207,7 @@ fun FavoritesDialog(onClose: () -> Unit) {
                                 Icon(Icons.Rounded.BookmarkBorder, null, tint = NexoColors.Turquoise, modifier = Modifier.size(30.dp))
                             }
                             Spacer(Modifier.height(12.dp))
-                            Text("Здесь будет важное", color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+                            Text(if (files.isEmpty()) "Здесь будет важное" else "Ничего не найдено", color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.height(4.dp))
                             Text("Сохраняйте заметки и файлы,\nчтобы быстро найти их позже", color = NexoColors.TextSecondary, fontSize = 12.sp)
                         }
@@ -186,7 +219,7 @@ fun FavoritesDialog(onClose: () -> Unit) {
                         contentPadding = PaddingValues(top = 2.dp, bottom = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        items(files, key = { it.name }) { f ->
+                        items(visibleFiles, key = { it.name }) { f ->
                             val note = f.name.endsWith(".note")
                             Row(
                                 Modifier
@@ -232,6 +265,18 @@ fun FavoritesDialog(onClose: () -> Unit) {
                                         }
                                     }
                                 }
+                                if (note) {
+                                    IconButton(
+                                        onClick = {
+                                            val clipboard = context.getSystemService(ClipboardManager::class.java)
+                                            clipboard.setPrimaryClip(ClipData.newPlainText("Избранное", f.readText()))
+                                            say("Заметка скопирована")
+                                        },
+                                        modifier = Modifier.size(34.dp)
+                                    ) {
+                                        Icon(Icons.Rounded.ContentCopy, "Копировать заметку", tint = NexoColors.TextSecondary, modifier = Modifier.size(17.dp))
+                                    }
+                                }
                                 IconButton(
                                     onClick = {
                                         scope.launch {
@@ -239,9 +284,9 @@ fun FavoritesDialog(onClose: () -> Unit) {
                                             files = load()
                                         }
                                     },
-                                    modifier = Modifier.size(36.dp)
+                                    modifier = Modifier.size(34.dp)
                                 ) {
-                                    Icon(Icons.Rounded.DeleteOutline, "Удалить", tint = NexoColors.TextSecondary, modifier = Modifier.size(19.dp))
+                                    Icon(Icons.Rounded.DeleteOutline, "Удалить", tint = NexoColors.TextSecondary, modifier = Modifier.size(18.dp))
                                 }
                             }
                         }
