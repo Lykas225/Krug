@@ -1800,15 +1800,18 @@ class SupabaseClient {
         familyId: String
     ): ApiResult<List<RemoteCallSession>> = withContext(Dispatchers.IO) {
         try {
+            // The RPC scopes active calls by chat membership, so calls in chats
+            // with friends from other families are visible to both participants.
             val req = Request.Builder()
-                .url("${config.url}/rest/v1/call_sessions?select=id,chat_id,starter_name,call_type,room_code,started_by,created_at&family_id=eq.$familyId&status=eq.active&order=created_at.desc&limit=5")
+                .url("${config.url}/rest/v1/rpc/list_my_active_calls")
                 .addHeader("apikey", config.anonKey)
                 .addHeader("Authorization", "Bearer $accessToken")
-                .get()
+                .addHeader("Content-Type", "application/json")
+                .post("{}".toRequestBody(jsonMediaType))
                 .build()
             http.newCall(req).execute().use { resp ->
                 val raw = resp.body?.string().orEmpty()
-                if (!resp.isSuccessful) return@withContext ApiResult.Error("Ошибка проверки звонков", resp.code)
+                if (!resp.isSuccessful) return@withContext ApiResult.Error(parseError(raw, "Ошибка проверки звонков"), resp.code)
                 val arr = JSONArray(raw)
                 val list = mutableListOf<RemoteCallSession>()
                 for (i in 0 until arr.length()) {
