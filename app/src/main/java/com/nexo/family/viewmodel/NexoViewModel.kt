@@ -744,6 +744,23 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun cancelOnlineGameInvite(sessionId: String) {
+        val config = storage.getServerConfig()
+        val authSession = storage.getSession()
+        if (!config.isConfigured || authSession == null || sessionId.isBlank()) return
+        viewModelScope.launch {
+            when (val cancelled = client.cancelGameSession(config, authSession.accessToken, sessionId)) {
+                is ApiResult.Success -> {
+                    when (val refreshed = client.fetchGameSession(config, authSession.accessToken, sessionId)) {
+                        is ApiResult.Success -> _uiState.update { it.copy(onlineGameSession = refreshed.data, onlineGameError = null) }
+                        is ApiResult.Error -> _uiState.update { it.copy(onlineGameError = refreshed.message) }
+                    }
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(onlineGameError = cancelled.message) }
+            }
+        }
+    }
+
     fun closeOnlineGameSession() {
         gameSessionLoadJob?.cancel()
         gameSessionLoadJob = null
