@@ -54,7 +54,7 @@ import com.nexo.family.ui.components.LinkifiedText
 import com.nexo.family.ui.theme.NexoColors
 
 /** Короткая подпись сообщения для цитаты и панели ответа. */
-private fun friendlyGameInviteText(text: String): String? {
+fun friendlyGameInviteText(text: String): String? {
     val slug = text.removePrefix("krug://game-invite/")
     if (slug == text || slug !in setOf("tic_tac_toe", "chess", "checkers", "battleship")) return null
     val game = when (slug) {
