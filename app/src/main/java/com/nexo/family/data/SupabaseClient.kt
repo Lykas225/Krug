@@ -1424,7 +1424,7 @@ class SupabaseClient {
                 .addHeader("Prefer", "return=representation")
             val row = request("${config.url}/rest/v1/gallery_photos?id=eq.$id")
             if (album == null) row.delete()
-            else row.patch(okhttp3.RequestBody.create("application/json".toMediaType(), org.json.JSONObject().put("album_name", album).toString()))
+            else row.patch(org.json.JSONObject().put("album_name", album).toString().toRequestBody("application/json".toMediaType()))
             val changed = http.newCall(row.build()).execute().use {
                 it.isSuccessful && it.body?.string().orEmpty().length > 2
             }

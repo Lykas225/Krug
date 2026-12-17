@@ -1368,7 +1368,8 @@ private fun MessageBubbleItem(
                 if (stickerLike) {
                     Text(msg.text.trim(), fontSize = 44.sp, lineHeight = 52.sp)
                     Box(Modifier.align(Alignment.End)) { MessageMeta(msg) }
-                } else val editMedia = LocalMediaEdit.current
+                } else {
+                val editMedia = LocalMediaEdit.current
                 if (cachedBytes != null && msg.mediaName?.startsWith("circle_") != true &&
                     (msg.kind == MessageKind.PHOTO || (msg.kind == MessageKind.FILE && isGalleryVideo(msg.mediaName.orEmpty())))
                 ) {
@@ -1573,6 +1574,7 @@ private fun MessageBubbleItem(
                             }
                         }
                     }
+                }
                 }
 
                 if (msg.reactions.isNotEmpty()) {
