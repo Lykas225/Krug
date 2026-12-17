@@ -1440,6 +1440,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         val famId = _uiState.value.familyId
         return chats.mapIndexed { idx, c ->
             val isFam = c.kind == "family"
+            val encryptionKey = if (c.encryptionScope == "chat") c.id else famId
             val decryptedPreview = com.nexo.family.data.MessagePayload.parse(
                 CryptoHelper.decryptText(encryptionKey, c.lastMessage)
             ).text
@@ -1456,7 +1457,8 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                 accentColor = if (isFam) NexoColors.Turquoise else palette[(idx + 1) % palette.size],
                 isFamilyChat = isFam,
                 isPinned = isFam,
-                isOnline = true
+                isOnline = true,
+                encryptionKeyId = encryptionKey
             )
         }
     }
