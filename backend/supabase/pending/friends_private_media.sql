@@ -174,6 +174,23 @@ begin
        (shared_by_user_id = p_friend_user_id and shared_with_user_id = auth.uid())
      );
 
+  -- End any active calls before removing both participants from the chat.
+  -- Otherwise the call session would remain active but become unreachable.
+  update public.call_sessions as cs
+     set status = 'ended',
+         ended_at = pg_catalog.now()
+   where cs.status = 'active'
+     and cs.chat_id in (
+       select c.id
+       from public.chats as c
+       join public.chat_members as cm1
+         on cm1.chat_id = c.id and cm1.user_id = auth.uid()
+       join public.chat_members as cm2
+         on cm2.chat_id = c.id and cm2.user_id = p_friend_user_id
+       where c.kind = 'direct'
+         and c.encryption_scope = 'chat'
+     );
+
   -- Close cross-family direct chats created by the friend feature.
   -- Existing same-family direct chats and the shared family chat remain untouched.
   delete from public.chat_members as cm
