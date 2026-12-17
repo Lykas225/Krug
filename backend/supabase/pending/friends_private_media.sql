@@ -259,7 +259,7 @@ revoke all on function public.respond_friend_request(uuid, boolean) from public,
 revoke all on function public.remove_friend(uuid) from public, anon;
 revoke all on function public.list_my_friend_requests() from public, anon;
 revoke all on function public.list_my_friends() from public, anon;
-grant execute on function public.are_friends(uuid, uuid) to authenticated;
+-- are_friends is an internal authorization helper; it is not exposed as a client RPC.
 grant execute on function public.request_friend_by_email(text) to authenticated;
 grant execute on function public.respond_friend_request(uuid, boolean) to authenticated;
 grant execute on function public.remove_friend(uuid) to authenticated;
