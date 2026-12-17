@@ -910,22 +910,16 @@ private fun LocalCheckersGame(onBack: () -> Unit) {
                                         val movingSide = moving.lowercase()
                                         val captured = capturedIndex >= 0 && kotlin.math.abs(index / 8 - selected / 8) == 2
                                         val canContinueWithPiece = captured && checkerCaptureMoves(board, index).isNotEmpty()
-                                        val anotherCaptureAvailable = board.indices.any { candidate ->
-                                            board[candidate]?.lowercase() == movingSide &&
-                                                checkerCaptureMoves(board, candidate).isNotEmpty()
-                                        }
                                         if (canContinueWithPiece) {
                                             selected = index
                                             mustContinueCapture = true
                                         } else {
                                             selected = -1
                                             mustContinueCapture = false
-                                            if (!anotherCaptureAvailable) {
-                                                redTurn = !redTurn
-                                                val nextSide = if (redTurn) "r" else "b"
-                                                if (board.none { it?.lowercase() == nextSide } || !hasCheckerMove(board, nextSide)) {
-                                                    winner = if (movingSide == "r") "Победили красные" else "Победили синие"
-                                                }
+                                            redTurn = !redTurn
+                                            val nextSide = if (redTurn) "r" else "b"
+                                            if (board.none { it?.lowercase() == nextSide } || !hasCheckerMove(board, nextSide)) {
+                                                winner = if (movingSide == "r") "Победили красные" else "Победили синие"
                                             }
                                         }
                                     } else if (piece != null && piece.lowercase() == if (redTurn) "r" else "b") {
