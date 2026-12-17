@@ -431,7 +431,8 @@ com.nexo.family.ui.screens.MediaEditHost(onSave = { uri, photo -> vm.sendMediaFr
                             },
                             onCreateGameInvite = { gameType ->
                                 vm.createOnlineGameInvite(activeChat.id, gameType)
-                            }
+                            },
+                            onlineGameError = state.onlineGameError
                         )
 }
 }
