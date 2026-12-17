@@ -135,6 +135,14 @@ private fun OnlineTicTacToeGame(
     onMove: (String, String, String, String?, String?, Boolean) -> Unit,
     onBack: () -> Unit
 ) {
+    var isSubmittingMove by remember(session.id) { mutableStateOf(false) }
+    var submittedFromState by remember(session.id) { mutableStateOf<String?>(null) }
+    LaunchedEffect(session.stateJson, error) {
+        if (error != null || (submittedFromState != null && session.stateJson != submittedFromState)) {
+            isSubmittingMove = false
+            submittedFromState = null
+        }
+    }
     val board = remember(session.stateJson) {
         runCatching {
             val state = JSONObject(session.stateJson)
@@ -152,7 +160,7 @@ private fun OnlineTicTacToeGame(
         if (mark.isNotEmpty() && line.all { board[it] == mark }) mark else null
     }
     val myMark = if (currentUserId == session.createdBy) "X" else "O"
-    val canMove = session.status == "active" &&
+    val canMove = !isSubmittingMove && session.status == "active" &&
         session.currentTurnUserId == currentUserId &&
         session.winnerId == null && !session.isDraw && localWinner == null
     val statusText = when {
@@ -161,6 +169,7 @@ private fun OnlineTicTacToeGame(
         session.status == "finished" && session.isDraw -> "Ничья"
         session.status == "finished" && session.winnerId == currentUserId -> "Вы победили"
         session.status == "finished" -> "Победил соперник"
+        isSubmittingMove -> "Отправляем ход…"
         canMove -> "Ваш ход ($myMark)"
         else -> "Ход соперника"
     }
@@ -188,6 +197,8 @@ private fun OnlineTicTacToeGame(
                             Modifier.size(92.dp).clip(RoundedCornerShape(16.dp))
                                 .background(NexoColors.GraphiteCard)
                                 .clickable(enabled = canMove && board[index].isEmpty()) {
+                                    isSubmittingMove = true
+                                    submittedFromState = session.stateJson
                                     val nextBoard = board.toMutableList().also { it[index] = myMark }
                                     val winner = lines.any { line -> line.all { nextBoard[it] == myMark } }
                                     val draw = !winner && nextBoard.all { it.isNotEmpty() }
