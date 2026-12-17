@@ -88,7 +88,13 @@ private fun paint(filter: Int, brightness: Float, contrast: Float): Paint {
     return Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = ColorMatrixColorFilter(m) }
 }
 
-private fun paintOver(canvas: android.graphics.Canvas, w: Int, h: Int, strokes: List<List<PointF>>, text: String) {
+private fun paintOver(
+    canvas: android.graphics.Canvas, w: Int, h: Int,
+    strokes: List<List<PointF>>, text: String,
+    textPosition: PointF = PointF(w / 2f, h * 0.88f),
+    sticker: String = "",
+    stickerPosition: PointF = PointF(w * 0.82f, h * 0.18f)
+) {
     val pen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = android.graphics.Color.RED
         style = Paint.Style.STROKE
@@ -103,7 +109,16 @@ private fun paintOver(canvas: android.graphics.Canvas, w: Int, h: Int, strokes: 
             textAlign = Paint.Align.CENTER
             setShadowLayer(8f, 0f, 2f, android.graphics.Color.BLACK)
         }
-        canvas.drawText(text, w / 2f, h - t.textSize, t)
+        canvas.drawText(text, textPosition.x, textPosition.y, t)
+    }
+    if (sticker.isNotBlank()) {
+        val mark = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.WHITE
+            textSize = w / 9f
+            textAlign = Paint.Align.CENTER
+            setShadowLayer(10f, 0f, 3f, android.graphics.Color.BLACK)
+        }
+        canvas.drawText(sticker, stickerPosition.x, stickerPosition.y, mark)
     }
 }
 
@@ -125,25 +140,46 @@ private fun ColumnScope.PhotoEditor(bytes: ByteArray, onSave: (Uri, Boolean) -> 
     var cropY by remember { mutableStateOf(0f..1f) }
     var strokes by remember { mutableStateOf(listOf<List<PointF>>()) }
     var drawingEnabled by remember { mutableStateOf(false) }
+    var editMode by remember { mutableStateOf("draw") }
+    var sticker by remember { mutableStateOf("") }
+    var textPosition by remember { mutableStateOf(PointF(original.width / 2f, original.height * 0.88f)) }
+    var stickerPosition by remember { mutableStateOf(PointF(original.width * 0.82f, original.height * 0.18f)) }
 
     fun transform(rotate: Float, flip: Boolean) {
         val m = Matrix().apply { postRotate(rotate); if (flip) postScale(-1f, 1f) }
         image = Bitmap.createBitmap(image, 0, 0, image.width, image.height, m, true)
         strokes = emptyList()
+        textPosition = PointF(image.width / 2f, image.height * 0.88f)
+        stickerPosition = PointF(image.width * 0.82f, image.height * 0.18f)
         cropX = 0f..1f
         cropY = 0f..1f
     }
 
     Canvas(
         Modifier.weight(1f).fillMaxWidth().pointerInput(image, drawingEnabled) {
-            if (drawingEnabled) {
-            fun point(x: Float, y: Float): PointF {
-                val k = minOf(size.width / image.width.toFloat(), size.height / image.height.toFloat())
-                return PointF((x - (size.width - image.width * k) / 2) / k, (y - (size.height - image.height * k) / 2) / k)
-            }
-            detectDragGestures(onDragStart = { strokes = strokes + listOf(listOf(point(it.x, it.y))) }) { change, _ ->
-                strokes = strokes.dropLast(1) + listOf(strokes.last() + point(change.position.x, change.position.y))
-            }
+            if (drawingEnabled || editMode != "draw") {
+                fun point(x: Float, y: Float): PointF {
+                    val k = minOf(size.width / image.width.toFloat(), size.height / image.height.toFloat())
+                    return PointF(
+                        ((x - (size.width - image.width * k) / 2) / k).coerceIn(0f, image.width.toFloat()),
+                        ((y - (size.height - image.height * k) / 2) / k).coerceIn(0f, image.height.toFloat())
+                    )
+                }
+                detectDragGestures(onDragStart = {
+                    val p = point(it.x, it.y)
+                    when (editMode) {
+                        "text" -> textPosition = p
+                        "sticker" -> stickerPosition = p
+                        else -> strokes = strokes + listOf(listOf(p))
+                    }
+                }) { change, _ ->
+                    val p = point(change.position.x, change.position.y)
+                    when (editMode) {
+                        "text" -> textPosition = p
+                        "sticker" -> stickerPosition = p
+                        else -> if (strokes.isNotEmpty()) strokes = strokes.dropLast(1) + listOf(strokes.last() + p)
+                    }
+                }
             }
         }
     ) {
@@ -154,7 +190,7 @@ private fun ColumnScope.PhotoEditor(bytes: ByteArray, onSave: (Uri, Boolean) -> 
             c.translate((size.width - image.width * k) / 2, (size.height - image.height * k) / 2)
             c.scale(k, k)
             c.drawBitmap(image, 0f, 0f, paint(filter, brightness, contrast))
-            paintOver(c, image.width, image.height, strokes, text)
+            paintOver(c, image.width, image.height, strokes, text, textPosition, sticker, stickerPosition)
             val frame = Paint().apply { style = Paint.Style.STROKE; color = android.graphics.Color.YELLOW; strokeWidth = 3f / k }
             c.drawRect(cropX.start * image.width, cropY.start * image.height, cropX.endInclusive * image.width, cropY.endInclusive * image.height, frame)
             c.restore()
@@ -164,9 +200,11 @@ private fun ColumnScope.PhotoEditor(bytes: ByteArray, onSave: (Uri, Boolean) -> 
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         AssistChip(onClick = { transform(90f, false) }, label = { Text("Повернуть") })
         AssistChip(onClick = { transform(0f, true) }, label = { Text("Отразить") })
-        FilterChip(selected = drawingEnabled, onClick = { drawingEnabled = !drawingEnabled }, label = { Text(if (drawingEnabled) "Рисование: вкл." else "Рисование") })
+        FilterChip(selected = editMode == "draw" && drawingEnabled, onClick = { editMode = "draw"; drawingEnabled = !drawingEnabled }, label = { Text("Кисть") })
+        FilterChip(selected = editMode == "text", onClick = { editMode = "text" }, label = { Text("Переместить текст") })
+        FilterChip(selected = editMode == "sticker", onClick = { editMode = "sticker" }, label = { Text("Переместить стикер") })
         AssistChip(onClick = { if (strokes.isNotEmpty()) strokes = strokes.dropLast(1) }, label = { Text("Отменить") })
-        AssistChip(onClick = { filter = 0; brightness = 0f; contrast = 1f; text = ""; strokes = emptyList(); cropX = 0f..1f; cropY = 0f..1f }, label = { Text("Сбросить") })
+        AssistChip(onClick = { filter = 0; brightness = 0f; contrast = 1f; text = ""; sticker = ""; strokes = emptyList(); cropX = 0f..1f; cropY = 0f..1f; textPosition = PointF(image.width / 2f, image.height * 0.88f); stickerPosition = PointF(image.width * 0.82f, image.height * 0.18f) }, label = { Text("Сбросить") })
         listOf("Оригинал", "Ч/б", "Сепия", "Тепло").forEachIndexed { i, label ->
             FilterChip(selected = filter == i, onClick = { filter = i }, label = { Text(label) })
         }
@@ -177,7 +215,13 @@ private fun ColumnScope.PhotoEditor(bytes: ByteArray, onSave: (Uri, Boolean) -> 
     Text("Обрезка по ширине и высоте")
     RangeSlider(cropX, { if (it.endInclusive - it.start > 0.1f) cropX = it })
     RangeSlider(cropY, { if (it.endInclusive - it.start > 0.1f) cropY = it })
-    OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Подпись на фото") })
+    OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Текст на фото") })
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf("❤️", "😂", "🔥", "👍", "🎉", "⭐", "😍", "🌿").forEach { emoji ->
+            FilterChip(selected = sticker == emoji, onClick = { sticker = if (sticker == emoji) "" else emoji; editMode = "sticker" }, label = { Text(emoji) })
+        }
+    }
+    Text("Перетаскивай текст и стикер прямо по фото", style = MaterialTheme.typography.bodySmall, color = NexoColors.TextSecondary)
     EditorButtons(busy = false, onDismiss = onDismiss) {
         runCatching {
             val result = Bitmap.createBitmap(image.width, image.height, Bitmap.Config.ARGB_8888)
@@ -191,7 +235,7 @@ private fun ColumnScope.PhotoEditor(bytes: ByteArray, onSave: (Uri, Boolean) -> 
                 (cropX.endInclusive * image.width).toInt() - x,
                 (cropY.endInclusive * image.height).toInt() - y
             ).copy(Bitmap.Config.ARGB_8888, true)
-            paintOver(android.graphics.Canvas(cut), cut.width, cut.height, emptyList(), text)
+            paintOver(android.graphics.Canvas(cut), cut.width, cut.height, emptyList(), text, PointF(textPosition.x - x, textPosition.y - y), sticker, PointF(stickerPosition.x - x, stickerPosition.y - y))
             val file = File(context.cacheDir, "edit_${System.currentTimeMillis()}.jpg")
             file.outputStream().use { cut.compress(Bitmap.CompressFormat.JPEG, 92, it) }
             onSave(Uri.fromFile(file), true)
