@@ -11,6 +11,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -123,6 +124,7 @@ private fun ColumnScope.PhotoEditor(bytes: ByteArray, onSave: (Uri, Boolean) -> 
     var cropX by remember { mutableStateOf(0f..1f) }
     var cropY by remember { mutableStateOf(0f..1f) }
     var strokes by remember { mutableStateOf(listOf<List<PointF>>()) }
+    var drawingEnabled by remember { mutableStateOf(false) }
 
     fun transform(rotate: Float, flip: Boolean) {
         val m = Matrix().apply { postRotate(rotate); if (flip) postScale(-1f, 1f) }
@@ -133,13 +135,15 @@ private fun ColumnScope.PhotoEditor(bytes: ByteArray, onSave: (Uri, Boolean) -> 
     }
 
     Canvas(
-        Modifier.weight(1f).fillMaxWidth().pointerInput(image) {
+        Modifier.weight(1f).fillMaxWidth().pointerInput(image, drawingEnabled) {
+            if (drawingEnabled) {
             fun point(x: Float, y: Float): PointF {
                 val k = minOf(size.width / image.width.toFloat(), size.height / image.height.toFloat())
                 return PointF((x - (size.width - image.width * k) / 2) / k, (y - (size.height - image.height * k) / 2) / k)
             }
             detectDragGestures(onDragStart = { strokes = strokes + listOf(listOf(point(it.x, it.y))) }) { change, _ ->
                 strokes = strokes.dropLast(1) + listOf(strokes.last() + point(change.position.x, change.position.y))
+            }
             }
         }
     ) {
@@ -159,7 +163,8 @@ private fun ColumnScope.PhotoEditor(bytes: ByteArray, onSave: (Uri, Boolean) -> 
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         AssistChip(onClick = { transform(90f, false) }, label = { Text("Повернуть") })
         AssistChip(onClick = { transform(0f, true) }, label = { Text("Отразить") })
-        AssistChip(onClick = { strokes = strokes.dropLast(1) }, label = { Text("Отменить штрих") })
+        FilterChip(selected = drawingEnabled, onClick = { drawingEnabled = !drawingEnabled }, label = { Text(if (drawingEnabled) "Рисование: вкл." else "Рисование") })
+        AssistChip(onClick = { if (strokes.isNotEmpty()) strokes = strokes.dropLast(1) }, label = { Text("Отменить") })
         listOf("Оригинал", "Ч/б", "Сепия", "Тепло").forEachIndexed { i, label ->
             FilterChip(selected = filter == i, onClick = { filter = i }, label = { Text(label) })
         }
