@@ -411,11 +411,16 @@ begin
     case when c.kind = 'direct' then coalesce(
       (
         select coalesce(
-          fm.display_name,
+          (
+            select fm.display_name
+            from public.family_members as fm
+            where fm.user_id = cm_other.user_id
+            order by fm.joined_at asc
+            limit 1
+          ),
           nullif(pg_catalog.split_part(u.email, '@', 1), '')
         )
         from public.chat_members as cm_other
-        left join public.family_members as fm on fm.user_id = cm_other.user_id
         left join auth.users as u on u.id = cm_other.user_id
         where cm_other.chat_id = c.id and cm_other.user_id <> v_user_id
         limit 1
@@ -494,10 +499,16 @@ begin
          page.ciphertext, page.message_type, page.created_at
   from (
     select m.id, m.chat_id, m.sender_id,
-      coalesce(fm.display_name, nullif(pg_catalog.split_part(u.email, '@', 1), ''), 'Участник') as sender_name,
+      coalesce(sender.display_name, nullif(pg_catalog.split_part(u.email, '@', 1), ''), 'Участник') as sender_name,
       m.ciphertext, m.message_type, m.created_at
     from public.messages as m
-    left join public.family_members as fm on fm.user_id = m.sender_id
+    left join lateral (
+      select fm.display_name
+      from public.family_members as fm
+      where fm.user_id = m.sender_id
+      order by fm.joined_at asc
+      limit 1
+    ) as sender on true
     left join auth.users as u on u.id = m.sender_id
     where m.chat_id = p_chat_id and m.deleted_at is null
       and (p_before_created_at is null or (m.created_at, m.id) < (p_before_created_at, p_before_id))
@@ -564,7 +575,13 @@ create index if not exists gallery_photo_shares_recipient_idx
 alter table public.gallery_photo_shares enable row level security;
 revoke all on table public.gallery_photo_shares from anon, authenticated;
 
-create or replace function public.can_read_shared_gallery_object(target_path text)
+-- Keep this helper outside the Data API's exposed public schema. RLS policies
+-- can call it, while clients cannot invoke it as a public PostgREST RPC.
+create schema if not exists app_private;
+revoke all on schema app_private from public, anon;
+grant usage on schema app_private to authenticated;
+
+create or replace function app_private.can_read_shared_gallery_object(target_path text)
 returns boolean
 language sql
 stable
@@ -698,14 +715,14 @@ on storage.objects for select
 to authenticated
 using (
   bucket_id = 'family-gallery'
-  and public.can_read_shared_gallery_object(name)
+  and app_private.can_read_shared_gallery_object(name)
 );
 
 drop policy if exists "friends can view photos shared with them" on public.gallery_photos;
 create policy "friends can view photos shared with them"
 on public.gallery_photos for select
 to authenticated
-using (public.can_read_shared_gallery_object(storage_path));
+using (app_private.can_read_shared_gallery_object(storage_path));
 
 drop policy if exists "family members can read photo share state" on public.gallery_photo_shares;
 create policy "family members can read photo share state"
@@ -719,11 +736,11 @@ using (
   )
 );
 
-revoke all on function public.can_read_shared_gallery_object(text) from public, anon;
+revoke all on function app_private.can_read_shared_gallery_object(text) from public, anon;
 revoke all on function public.share_gallery_photo_with_friend(uuid, uuid) from public, anon;
 revoke all on function public.revoke_gallery_photo_share(uuid, uuid) from public, anon;
 revoke all on function public.list_gallery_photo_shares(uuid) from public, anon;
-grant execute on function public.can_read_shared_gallery_object(text) to authenticated;
+grant execute on function app_private.can_read_shared_gallery_object(text) to authenticated;
 grant execute on function public.share_gallery_photo_with_friend(uuid, uuid) to authenticated;
 grant execute on function public.revoke_gallery_photo_share(uuid, uuid) to authenticated;
 grant execute on function public.list_gallery_photo_shares(uuid) to authenticated;
