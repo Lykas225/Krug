@@ -595,6 +595,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                     _uiState.update { it.copy(friendRequestInfo = "Друг удалён из списка") }
                     refreshFriends()
                     refreshChats()
+                    refreshFamilyHubData()
                 }
                 is ApiResult.Error -> _uiState.update { it.copy(friendRequestInfo = result.message) }
             }
