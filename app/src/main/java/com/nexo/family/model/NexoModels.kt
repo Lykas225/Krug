@@ -12,7 +12,11 @@ enum class AppGate {
 
 enum class NexoTab(val title: String) {
     CHATS("Чаты"),
+    FAVORITES("Избранное"),
+    MEDIA("Медиа"),
     FAMILY("Семья"),
+    GAMES("Игры"),
+    SETTINGS("Настройки"),
     EVENTS("События"),
     GALLERY("Галерея")
 }
