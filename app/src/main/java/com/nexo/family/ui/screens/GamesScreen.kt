@@ -42,6 +42,7 @@ fun GamesScreen(
     onlineGameError: String? = null,
     recentOnlineGames: List<OnlineGameSession> = emptyList(),
     isRecentOnlineGamesLoading: Boolean = false,
+    recentOnlineGamesError: String? = null,
     currentUserId: String = "",
     onLoadRecentGames: () -> Unit = {},
     onInitialGameSessionConsumed: () -> Unit = {},
@@ -198,6 +199,7 @@ fun GamesScreen(
         games = games,
         recentGames = recentOnlineGames,
         isRecentGamesLoading = isRecentOnlineGamesLoading,
+        recentGamesError = recentOnlineGamesError,
         currentUserId = currentUserId,
         onSelect = { selectedGame = it },
         onOpenOnlineSession = { sessionId ->
@@ -463,6 +465,7 @@ private fun LazyGamesList(
     games: List<GameInfo>,
     recentGames: List<OnlineGameSession>,
     isRecentGamesLoading: Boolean,
+    recentGamesError: String?,
     currentUserId: String,
     onSelect: (String) -> Unit,
     onOpenOnlineSession: (String) -> Unit,
@@ -489,6 +492,9 @@ private fun LazyGamesList(
             TextButton(onClick = onRefreshRecentGames, enabled = !isRecentGamesLoading) {
                 Text(if (isRecentGamesLoading) "Загрузка…" else "Обновить", color = NexoColors.Turquoise)
             }
+        }
+        if (!recentGamesError.isNullOrBlank()) {
+            Text(recentGamesError, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
         }
         recentGames.forEach { session ->
             val gameTitle = when (session.gameType) {
