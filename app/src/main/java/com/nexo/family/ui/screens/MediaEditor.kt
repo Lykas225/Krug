@@ -197,7 +197,7 @@ private fun ColumnScope.PhotoEditor(bytes: ByteArray, onSave: (Uri, Boolean) -> 
         }
     }
     Column(Modifier.fillMaxWidth().heightIn(max = 240.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         AssistChip(onClick = { transform(90f, false) }, label = { Text("Повернуть") })
         AssistChip(onClick = { transform(0f, true) }, label = { Text("Отразить") })
         FilterChip(selected = editMode == "draw" && drawingEnabled, onClick = { editMode = "draw"; drawingEnabled = !drawingEnabled }, label = { Text("Кисть") })
@@ -209,19 +209,19 @@ private fun ColumnScope.PhotoEditor(bytes: ByteArray, onSave: (Uri, Boolean) -> 
             FilterChip(selected = filter == i, onClick = { filter = i }, label = { Text(label) })
         }
     }
-    Text("Яркость и контраст")
+    Text("Свет и контраст", style = MaterialTheme.typography.labelMedium, color = NexoColors.TextSecondary)
     Slider(brightness, { brightness = it }, valueRange = -80f..80f)
     Slider(contrast, { contrast = it }, valueRange = 0.5f..1.6f)
-    Text("Обрезка по ширине и высоте")
+    Text("Обрезка", style = MaterialTheme.typography.labelMedium, color = NexoColors.TextSecondary)
     RangeSlider(cropX, { if (it.endInclusive - it.start > 0.1f) cropX = it })
     RangeSlider(cropY, { if (it.endInclusive - it.start > 0.1f) cropY = it })
-    OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Текст на фото") })
+    OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().heightIn(min = 48.dp), singleLine = true, textStyle = MaterialTheme.typography.bodyMedium, label = { Text("Подпись на фото", style = MaterialTheme.typography.labelSmall) })
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         listOf("❤️", "😂", "🔥", "👍", "🎉", "⭐", "😍", "🌿").forEach { emoji ->
             FilterChip(selected = sticker == emoji, onClick = { sticker = if (sticker == emoji) "" else emoji; editMode = "sticker" }, label = { Text(emoji) })
         }
     }
-    Text("Перетаскивай текст и стикер прямо по фото", style = MaterialTheme.typography.bodySmall, color = NexoColors.TextSecondary)
+    Text("Текст и стикер можно двигать по фото", style = MaterialTheme.typography.labelSmall, color = NexoColors.TextSecondary)
     EditorButtons(busy = false, onDismiss = onDismiss) {
         runCatching {
             val result = Bitmap.createBitmap(image.width, image.height, Bitmap.Config.ARGB_8888)
@@ -248,9 +248,9 @@ private fun ColumnScope.PhotoEditor(bytes: ByteArray, onSave: (Uri, Boolean) -> 
 @Composable
 private fun EditorButtons(busy: Boolean, onDismiss: () -> Unit, onSave: () -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = onDismiss) { Text("Отмена") }
+        TextButton(onClick = onDismiss, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) { Text("Отмена") }
         if (busy) CircularProgressIndicator(Modifier.size(24.dp))
-        Button(onClick = onSave, enabled = !busy) { Text("Сохранить копию") }
+        Button(onClick = onSave, enabled = !busy, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) { Text("Сохранить") }
     }
 }
 
