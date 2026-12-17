@@ -105,7 +105,8 @@ fun CallScreen(
                 .setConfigOverride("resolution", targetHeight)
                 .setConfigOverride("constraints", constraintsBundle)
                 // Своя камера без зеркального отражения (настройка: Профиль → Оформление и чаты → Звонки)
-                .setConfigOverride("disableLocalVideoFlip", !ChatPrefs.mirrorSelf)
+                // Jitsi: не отражать локальное видео, если пользователь не включил зеркальный предпросмотр.
+                .setConfigOverride("doNotFlipLocalVideo", !ChatPrefs.mirrorSelf)
                 .setFeatureFlag("welcomepage.enabled", false)
                 .setFeatureFlag("prejoinpage.enabled", false)
                 .setFeatureFlag("pip.enabled", true)
