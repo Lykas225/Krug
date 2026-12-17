@@ -149,7 +149,7 @@ fun NexoBottomBar(currentTab: NexoTab, onTabSelected: (NexoTab) -> Unit) {
                             }
                         },
                         label = {
-                            Text(tab.title, fontSize = 10.sp,
+                            Text(when (tab) { NexoTab.FAVORITES -> "Избр."; NexoTab.SETTINGS -> "Настр."; else -> tab.title }, fontSize = 10.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                 maxLines = 1, softWrap = false)
                         },
