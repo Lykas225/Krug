@@ -513,6 +513,7 @@ com.nexo.family.ui.screens.MediaEditHost(onSave = { uri, photo -> vm.sendMediaFr
                                             initialGame = pendingGame,
                                             initialGameSessionId = pendingGameSessionId,
                                             onlineGameSession = state.onlineGameSession,
+                                            onlineBattleshipFleet = state.onlineBattleshipFleet,
                                             isOnlineGameLoading = state.isOnlineGameLoading,
                                             onlineGameError = state.onlineGameError,
                                             currentUserId = state.currentUserId,
@@ -523,7 +524,8 @@ com.nexo.family.ui.screens.MediaEditHost(onSave = { uri, photo -> vm.sendMediaFr
                                                 vm.submitOnlineGameMove(id, move, newState, nextTurn, winner, draw)
                                             },
                                             onCloseOnlineGame = { vm.closeOnlineGameSession() },
-                                            onCancelOnlineInvite = { vm.cancelOnlineGameInvite(it) }
+                                            onCancelOnlineInvite = { vm.cancelOnlineGameInvite(it) },
+                                            onSubmitBattleshipShot = { id, cell -> vm.submitOnlineBattleshipShot(id, cell) }
                                         )
 
                                         NexoTab.SETTINGS -> ProfileScreen(
