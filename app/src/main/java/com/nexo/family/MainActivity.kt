@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.SystemBarStyle
@@ -28,6 +29,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -37,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nexo.family.model.AppGate
 import com.nexo.family.model.NexoTab
@@ -54,6 +57,20 @@ class MainActivity : FragmentActivity() {
     override fun onStart() {
         super.onStart()
         com.nexo.family.data.NotificationHelper.appInForeground = true
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Jitsi may leave its window/system-bar styling active when the call screen closes.
+        // Reapply the saved chat palette and the main app's transparent edge-to-edge bars.
+        com.nexo.family.ui.theme.ThemeManager.init(applicationContext)
+        window.setBackgroundDrawable(ColorDrawable(NexoColors.DeepNavy.toArgb()))
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = NexoColors.IsLight
+            isAppearanceLightNavigationBars = NexoColors.IsLight
+        }
     }
 
     override fun onStop() {
