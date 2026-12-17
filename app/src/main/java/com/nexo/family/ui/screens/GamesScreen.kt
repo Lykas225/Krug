@@ -3,8 +3,9 @@ package com.nexo.family.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -12,68 +13,79 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nexo.family.ui.components.NexoCard
 import com.nexo.family.ui.theme.NexoColors
+import kotlin.random.Random
 
-private data class GameInfo(val title: String, val subtitle: String, val players: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+private data class GameInfo(
+    val title: String,
+    val subtitle: String,
+    val players: String,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector
+)
 
 @Composable
 fun GamesScreen() {
     val games = listOf(
-        GameInfo("Крестики-нолики", "Быстрая партия на двоих", "2 игрока", Icons.Rounded.Grid3x3),
-        GameInfo("Шахматы", "Классическая стратегия", "2 игрока", Icons.Rounded.Extension),
-        GameInfo("Шашки", "Простая игра для компании", "2 игрока", Icons.Rounded.Dashboard),
-        GameInfo("Морской бой", "Найди корабли соперника", "2 игрока", Icons.Rounded.Sailing)
+        GameInfo("Крестики-нолики", "Быстрая партия на двоих", "2 игрока · локально", Icons.Rounded.Grid3x3),
+        GameInfo("Шахматы", "Классическая стратегия", "2 игрока · локально", Icons.Rounded.Extension),
+        GameInfo("Шашки", "Тактика и цепочки взятий", "2 игрока · локально", Icons.Rounded.Dashboard),
+        GameInfo("Морской бой", "Найди корабли соперника", "Игрок против компьютера", Icons.Rounded.Sailing)
     )
     var selectedGame by remember { mutableStateOf<String?>(null) }
-    var unavailableGame by remember { mutableStateOf<String?>(null) }
 
-    unavailableGame?.let { game ->
-        AlertDialog(
-            onDismissRequest = { unavailableGame = null },
-            containerColor = NexoColors.GraphiteCard,
-            title = { Text(game, color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold) },
-            text = { Text("Эта игра пока не подключена. Сейчас доступна локальная партия в крестики-нолики. Остальные игры будут добавлены отдельными этапами.", color = NexoColors.TextSecondary) },
-            confirmButton = { TextButton(onClick = { unavailableGame = null }) { Text("Понятно", color = NexoColors.Turquoise) } }
-        )
+    when (selectedGame) {
+        "Крестики-нолики" -> {
+            TicTacToeGame(onBack = { selectedGame = null })
+            return
+        }
+        "Шахматы" -> {
+            LocalChessGame(onBack = { selectedGame = null })
+            return
+        }
+        "Шашки" -> {
+            LocalCheckersGame(onBack = { selectedGame = null })
+            return
+        }
+        "Морской бой" -> {
+            LocalBattleshipGame(onBack = { selectedGame = null })
+            return
+        }
     }
 
-    if (selectedGame == "Крестики-нолики") {
-        TicTacToeGame(onBack = { selectedGame = null })
-        return
-    }
+    LazyGamesList(games = games, onSelect = { selectedGame = it })
+}
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+@Composable
+private fun LazyGamesList(
+    games: List<GameInfo>,
+    onSelect: (String) -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
-            Text("Игры", color = NexoColors.TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(4.dp))
-            Text("Настольные игры для семьи и друзей", color = NexoColors.TextSecondary, fontSize = 13.sp)
-        }
-        item {
-            NexoCard(containerColor = NexoColors.Turquoise.copy(alpha = 0.12f), borderColor = NexoColors.Turquoise.copy(alpha = 0.45f)) {
-                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Groups, null, tint = NexoColors.Turquoise, modifier = Modifier.size(34.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Играй вместе", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Text("Приглашения друзьям и семейные партии появятся в следующих этапах", color = NexoColors.TextSecondary, fontSize = 12.sp)
-                    }
+        Text("Игры", color = NexoColors.TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Text("Настольные игры для семьи и друзей", color = NexoColors.TextSecondary, fontSize = 13.sp)
+        NexoCard(containerColor = NexoColors.Turquoise.copy(alpha = 0.10f), borderColor = NexoColors.Turquoise.copy(alpha = 0.35f)) {
+            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Groups, null, tint = NexoColors.Turquoise, modifier = Modifier.size(30.dp))
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Играй вместе", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text("Сейчас доступны локальные партии на одном устройстве. Онлайн-приглашения и синхронизация будут добавлены отдельно.", color = NexoColors.TextSecondary, fontSize = 12.sp)
                 }
             }
         }
-        items(games.size) { index ->
-            val game = games[index]
-            NexoCard(onClick = { if (game.title == "Крестики-нолики") selectedGame = game.title else unavailableGame = game.title }) {
-                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)).background(NexoColors.Turquoise.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
-                        Icon(game.icon, null, tint = NexoColors.Turquoise, modifier = Modifier.size(25.dp))
+        games.forEach { game ->
+            NexoCard(onClick = { onSelect(game.title) }) {
+                Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(NexoColors.Turquoise.copy(alpha = 0.13f)), contentAlignment = Alignment.Center) {
+                        Icon(game.icon, null, tint = NexoColors.Turquoise, modifier = Modifier.size(24.dp))
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
@@ -85,9 +97,16 @@ fun GamesScreen() {
                 }
             }
         }
-        item {
-            Text("Партии по приглашению из чата, синхронизация ходов и история игр будут подключены отдельным этапом.", color = NexoColors.TextSecondary, fontSize = 12.sp, lineHeight = 17.sp)
+    }
+}
+
+@Composable
+private fun GameHeader(title: String, onBack: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
+            Icon(Icons.Rounded.ArrowBack, "Назад", tint = NexoColors.TextPrimary)
         }
+        Text(title, color = NexoColors.TextPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -106,21 +125,17 @@ private fun TicTacToeGame(onBack: () -> Unit) {
     }
     val draw = winner == null && cells.all { it.isNotEmpty() }
     Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, "Назад", tint = NexoColors.TextPrimary) }
-            Text("Крестики-нолики", color = NexoColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        }
-        Spacer(Modifier.height(28.dp))
+        GameHeader("Крестики-нолики", onBack)
+        Spacer(Modifier.height(26.dp))
         Text(when { winner != null -> "Победили: $winner"; draw -> "Ничья"; else -> "Ход: ${if (xTurn) "X" else "O"}" }, color = NexoColors.Turquoise, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(16.dp))
         Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
             for (row in 0..2) {
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     for (col in 0..2) {
                         val index = row * 3 + col
                         Box(
-                            Modifier.size(92.dp).clip(RoundedCornerShape(16.dp))
-                                .background(NexoColors.GraphiteCard)
+                            Modifier.size(92.dp).clip(RoundedCornerShape(16.dp)).background(NexoColors.GraphiteCard)
                                 .clickable(enabled = winner == null && !draw && cells[index].isEmpty()) {
                                     cells = cells.toMutableList().also { it[index] = if (xTurn) "X" else "O" }
                                     xTurn = !xTurn
@@ -137,6 +152,431 @@ private fun TicTacToeGame(onBack: () -> Unit) {
         Button(onClick = { cells = List(9) { "" }; xTurn = true }, colors = ButtonDefaults.buttonColors(containerColor = NexoColors.Turquoise)) {
             Text("Новая партия", color = NexoColors.OnAccent)
         }
-        Text("Локальная демонстрационная партия на одном устройстве", color = NexoColors.TextSecondary, fontSize = 11.sp)
+        Text("Локальная партия на одном устройстве", color = NexoColors.TextSecondary, fontSize = 11.sp)
+    }
+}
+
+private fun initialChessBoard(): List<String?> {
+    val back = listOf("R", "N", "B", "Q", "K", "B", "N", "R")
+    return List(64) { index ->
+        val row = index / 8
+        val col = index % 8
+        when (row) {
+            0 -> "b${back[col]}"
+            1 -> "bP"
+            6 -> "wP"
+            7 -> "w${back[col]}"
+            else -> null
+        }
+    }
+}
+
+private fun chessMoves(board: List<String?>, from: Int): List<Int> {
+    val piece = board.getOrNull(from) ?: return emptyList()
+    val side = piece[0]
+    val kind = piece[1]
+    val row = from / 8
+    val col = from % 8
+    val moves = mutableListOf<Int>()
+    fun add(r: Int, c: Int): Boolean {
+        if (r !in 0..7 || c !in 0..7) return false
+        val target = r * 8 + c
+        val occupant = board[target]
+        if (occupant == null) {
+            moves += target
+            return true
+        }
+        if (occupant[0] != side) moves += target
+        return false
+    }
+    when (kind) {
+        'P' -> {
+            val direction = if (side == 'w') -1 else 1
+            val startRow = if (side == 'w') 6 else 1
+            val one = row + direction
+            if (one in 0..7 && board[one * 8 + col] == null) {
+                moves += one * 8 + col
+                val two = row + direction * 2
+                if (row == startRow && board[two * 8 + col] == null) moves += two * 8 + col
+            }
+            for (dc in listOf(-1, 1)) {
+                val r = row + direction
+                val c = col + dc
+                if (r in 0..7 && c in 0..7) {
+                    val target = board[r * 8 + c]
+                    if (target != null && target[0] != side) moves += r * 8 + c
+                }
+            }
+        }
+        'N' -> listOf(-2 to -1, -2 to 1, -1 to -2, -1 to 2, 1 to -2, 1 to 2, 2 to -1, 2 to 1)
+            .forEach { (dr, dc) -> add(row + dr, col + dc) }
+        'K' -> for (dr in -1..1) for (dc in -1..1) if (dr != 0 || dc != 0) add(row + dr, col + dc)
+        else -> {
+            val directions = when (kind) {
+                'R' -> listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)
+                'B' -> listOf(-1 to -1, -1 to 1, 1 to -1, 1 to 1)
+                else -> listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1, -1 to -1, -1 to 1, 1 to -1, 1 to 1)
+            }
+            directions.forEach { (dr, dc) ->
+                var r = row + dr
+                var c = col + dc
+                while (add(r, c)) { r += dr; c += dc }
+            }
+        }
+    }
+    return moves
+}
+
+private fun chessSymbol(piece: String): String = when (piece) {
+    "wK" -> "♔"; "wQ" -> "♕"; "wR" -> "♖"; "wB" -> "♗"; "wN" -> "♘"; "wP" -> "♙"
+    "bK" -> "♚"; "bQ" -> "♛"; "bR" -> "♜"; "bB" -> "♝"; "bN" -> "♞"; "bP" -> "♟"
+    else -> ""
+}
+
+@Composable
+private fun LocalChessGame(onBack: () -> Unit) {
+    var board by remember { mutableStateOf(initialChessBoard()) }
+    var whiteTurn by remember { mutableStateOf(true) }
+    var selected by remember { mutableIntStateOf(-1) }
+    var winner by remember { mutableStateOf<String?>(null) }
+    val moves = if (selected >= 0) chessMoves(board, selected) else emptyList()
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        GameHeader("Шахматы", onBack)
+        Text(winner ?: if (whiteTurn) "Ход белых" else "Ход чёрных", color = NexoColors.Turquoise, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Spacer(Modifier.height(10.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            for (row in 0..7) {
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    for (col in 0..7) {
+                        val index = row * 8 + col
+                        val piece = board[index]
+                        val light = (row + col) % 2 == 0
+                        val square = when {
+                            index == selected -> NexoColors.Turquoise.copy(alpha = 0.55f)
+                            index in moves -> NexoColors.Turquoise.copy(alpha = 0.22f)
+                            light -> Color(0xFFE7E0D4)
+                            else -> Color(0xFF59718A)
+                        }
+                        Box(
+                            Modifier.size(39.dp).clip(RoundedCornerShape(3.dp)).background(square)
+                                .clickable(enabled = winner == null) {
+                                    if (selected >= 0 && index in moves) {
+                                        val moving = board[selected]!!
+                                        val captured = board[index]
+                                        val updated = board.toMutableList()
+                                        updated[index] = if (moving[1] == 'P' && (index / 8 == 0 || index / 8 == 7)) moving[0] + "Q" else moving
+                                        updated[selected] = null
+                                        board = updated
+                                        if (captured == "bK") winner = "Победили белые"
+                                        if (captured == "wK") winner = "Победили чёрные"
+                                        selected = -1
+                                        whiteTurn = !whiteTurn
+                                    } else if (piece != null && piece[0] == if (whiteTurn) 'w' else 'b') {
+                                        selected = index
+                                    } else {
+                                        selected = -1
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (piece != null) Text(chessSymbol(piece), color = if (piece[0] == 'w') Color(0xFFFFFEF7) else Color(0xFF17212B), fontSize = 28.sp)
+                            if (index in moves && piece == null) Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(NexoColors.Turquoise))
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text("Упрощённые локальные шахматы: базовые ходы, взятия и превращение пешки. Рокировка, взятие на проходе и проверка шаха пока не реализованы.", color = NexoColors.TextSecondary, fontSize = 11.sp)
+        Spacer(Modifier.height(8.dp))
+        Button(onClick = { board = initialChessBoard(); whiteTurn = true; selected = -1; winner = null }, colors = ButtonDefaults.buttonColors(containerColor = NexoColors.Turquoise)) {
+            Text("Новая партия", color = NexoColors.OnAccent)
+        }
+    }
+}
+
+private fun initialCheckersBoard(): List<String?> = List(64) { index ->
+    val row = index / 8
+    val col = index % 8
+    when {
+        (row + col) % 2 == 0 -> null
+        row in 0..2 -> "b"
+        row in 5..7 -> "r"
+        else -> null
+    }
+}
+
+private fun checkerCaptureMoves(board: List<String?>, from: Int): List<Int> {
+    val piece = board[from] ?: return emptyList()
+    val side = piece.lowercase()
+    val king = piece != side
+    val row = from / 8
+    val col = from % 8
+    val directions = if (king) listOf(-1 to -1, -1 to 1, 1 to -1, 1 to 1)
+        else if (side == "r") listOf(-1 to -1, -1 to 1) else listOf(1 to -1, 1 to 1)
+    return directions.mapNotNull { (dr, dc) ->
+        val middleRow = row + dr
+        val middleCol = col + dc
+        val landingRow = row + dr * 2
+        val landingCol = col + dc * 2
+        if (landingRow !in 0..7 || landingCol !in 0..7 || middleRow !in 0..7 || middleCol !in 0..7) null
+        else {
+            val middle = board[middleRow * 8 + middleCol]
+            val landing = landingRow * 8 + landingCol
+            if (middle != null && middle.lowercase() != side && board[landing] == null) landing else null
+        }
+    }
+}
+
+private fun checkerMoves(board: List<String?>, from: Int): List<Int> {
+    val piece = board.getOrNull(from) ?: return emptyList()
+    val side = piece.lowercase()
+    val king = piece != side
+    val row = from / 8
+    val col = from % 8
+    val hasCapture = board.indices.any { i ->
+        val p = board[i]
+        p != null && p.lowercase() == side && checkerCaptureMoves(board, i).isNotEmpty()
+    }
+    val captures = checkerCaptureMoves(board, from)
+    if (hasCapture) return captures
+    val directions = if (king) listOf(-1 to -1, -1 to 1, 1 to -1, 1 to 1)
+        else if (side == "r") listOf(-1 to -1, -1 to 1) else listOf(1 to -1, 1 to 1)
+    return directions.mapNotNull { (dr, dc) ->
+        val r = row + dr
+        val c = col + dc
+        if (r in 0..7 && c in 0..7 && board[r * 8 + c] == null) r * 8 + c else null
+    }
+}
+
+private fun hasCheckerMove(board: List<String?>, side: String): Boolean =
+    board.indices.any { i -> board[i]?.lowercase() == side && checkerMoves(board, i).isNotEmpty() }
+
+@Composable
+private fun LocalCheckersGame(onBack: () -> Unit) {
+    var board by remember { mutableStateOf(initialCheckersBoard()) }
+    var redTurn by remember { mutableStateOf(true) }
+    var selected by remember { mutableIntStateOf(-1) }
+    var winner by remember { mutableStateOf<String?>(null) }
+    val moves = if (selected >= 0) checkerMoves(board, selected) else emptyList()
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        GameHeader("Шашки", onBack)
+        Text(winner ?: if (redTurn) "Ход красных" else "Ход синих", color = NexoColors.Turquoise, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Spacer(Modifier.height(10.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            for (row in 0..7) {
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    for (col in 0..7) {
+                        val index = row * 8 + col
+                        val piece = board[index]
+                        val playable = (row + col) % 2 == 1
+                        val square = when {
+                            index == selected -> NexoColors.Turquoise.copy(alpha = 0.6f)
+                            index in moves -> NexoColors.Turquoise.copy(alpha = 0.25f)
+                            playable -> Color(0xFF53677D)
+                            else -> Color(0xFFE7E0D4)
+                        }
+                        Box(
+                            Modifier.size(39.dp).clip(RoundedCornerShape(3.dp)).background(square)
+                                .clickable(enabled = winner == null && playable) {
+                                    if (selected >= 0 && index in moves) {
+                                        val moving = board[selected]!!
+                                        val updated = board.toMutableList()
+                                        val captured = if (kotlin.math.abs(index / 8 - selected / 8) == 2) (index / 2 + selected / 2) / 2 + ((selected % 8 + index % 8) / 2) - (((selected / 8 + index / 8) / 2) * 8) else -1
+                                        val capturedIndex = if (captured in 0..63) captured else -1
+                                        updated[index] = when {
+                                            moving == "r" && index / 8 == 0 -> "R"
+                                            moving == "b" && index / 8 == 7 -> "B"
+                                            else -> moving
+                                        }
+                                        updated[selected] = null
+                                        if (capturedIndex >= 0 && kotlin.math.abs(index / 8 - selected / 8) == 2) updated[capturedIndex] = null
+                                        board = updated
+                                        val moreCaptures = kotlin.math.abs(index / 8 - selected / 8) == 2 && checkerCaptureMoves(board, index).isNotEmpty()
+                                        if (moreCaptures) {
+                                            selected = index
+                                        } else {
+                                            selected = -1
+                                            redTurn = !redTurn
+                                        }
+                                        val nextSide = if (redTurn) "b" else "r"
+                                        val currentSide = if (redTurn) "r" else "b"
+                                        if (board.none { it?.lowercase() == nextSide } || !hasCheckerMove(board, nextSide)) {
+                                            winner = if (currentSide == "r") "Победили красные" else "Победили синие"
+                                        }
+                                    } else if (piece != null && piece.lowercase() == if (redTurn) "r" else "b") {
+                                        selected = index
+                                    } else {
+                                        selected = -1
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (piece != null) {
+                                Box(Modifier.size(26.dp).clip(RoundedCornerShape(50)).background(if (piece.lowercase() == "r") Color(0xFFCE5D65) else Color(0xFF263B55)), contentAlignment = Alignment.Center) {
+                                    if (piece != piece.lowercase()) Text("★", color = Color.White, fontSize = 11.sp)
+                                }
+                            }
+                            if (index in moves && piece == null) Box(Modifier.size(7.dp).clip(RoundedCornerShape(50)).background(NexoColors.Turquoise))
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text("Есть обязательное взятие, цепные взятия и превращение в дамку. Игра рассчитана на двух игроков за одним устройством.", color = NexoColors.TextSecondary, fontSize = 11.sp)
+        Spacer(Modifier.height(8.dp))
+        Button(onClick = { board = initialCheckersBoard(); redTurn = true; selected = -1; winner = null }, colors = ButtonDefaults.buttonColors(containerColor = NexoColors.Turquoise)) {
+            Text("Новая партия", color = NexoColors.OnAccent)
+        }
+    }
+}
+
+private fun createFleet(): Set<Int> {
+    val ships = mutableSetOf<Int>()
+    val sizes = listOf(4, 3, 3, 2, 2, 2, 1, 1, 1, 1)
+    for (size in sizes) {
+        var placed = false
+        var attempts = 0
+        while (!placed && attempts < 3000) {
+            attempts++
+            val horizontal = Random.nextBoolean()
+            val row = Random.nextInt(10)
+            val col = Random.nextInt(10)
+            val cells = (0 until size).map { offset ->
+                if (horizontal) row * 10 + col + offset else (row + offset) * 10 + col
+            }
+            val inBounds = cells.all { it in 0..99 && it / 10 == row + if (horizontal) 0 else (it - row * 10) / 10 }
+            if (!inBounds) continue
+            val neighbors = cells.flatMap { cell ->
+                val r = cell / 10
+                val c = cell % 10
+                (-1..1).flatMap { dr -> (-1..1).mapNotNull { dc ->
+                    val nr = r + dr
+                    val nc = c + dc
+                    if (nr in 0..9 && nc in 0..9) nr * 10 + nc else null
+                } }
+            }
+            if (neighbors.none { it in ships }) {
+                ships.addAll(cells)
+                placed = true
+            }
+        }
+        if (!placed) return createFleet()
+    }
+    return ships
+}
+
+@Composable
+private fun FleetBoard(
+    title: String,
+    ships: Set<Int>,
+    shots: Set<Int>,
+    showShips: Boolean,
+    onShot: ((Int) -> Unit)? = null
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(title, color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+        Spacer(Modifier.height(5.dp))
+        for (row in 0..9) {
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                for (col in 0..9) {
+                    val index = row * 10 + col
+                    val hit = index in shots && index in ships
+                    val miss = index in shots && index !in ships
+                    val background = when {
+                        hit -> NexoColors.DangerRed
+                        miss -> NexoColors.GraphiteCard
+                        showShips && index in ships -> NexoColors.Turquoise.copy(alpha = 0.7f)
+                        else -> Color(0xFF3B5873)
+                    }
+                    Box(
+                        Modifier.size(27.dp).clip(RoundedCornerShape(3.dp)).background(background)
+                            .clickable(enabled = onShot != null && index !in shots) { onShot?.invoke(index) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (hit) Text("×", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        else if (miss) Box(Modifier.size(5.dp).clip(RoundedCornerShape(50)).background(Color.LightGray))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LocalBattleshipGame(onBack: () -> Unit) {
+    var playerShips by remember { mutableStateOf(createFleet()) }
+    var computerShips by remember { mutableStateOf(createFleet()) }
+    var playerShots by remember { mutableStateOf(emptySet<Int>()) }
+    var computerShots by remember { mutableStateOf(emptySet<Int>()) }
+    var result by remember { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf("Ваш ход: выберите клетку на поле соперника") }
+    fun reset() {
+        playerShips = createFleet()
+        computerShips = createFleet()
+        playerShots = emptySet()
+        computerShots = emptySet()
+        result = null
+        message = "Ваш ход: выберите клетку на поле соперника"
+    }
+    fun fire(index: Int) {
+        if (result != null || index in playerShots) return
+        playerShots = playerShots + index
+        if (computerShips.all { it in playerShots }) {
+            result = "Вы победили!"
+            message = "Все корабли противника потоплены"
+            return
+        }
+        val candidates = (0..99).filter { it !in computerShots }
+        if (candidates.isNotEmpty()) {
+            val cpuShot = candidates.random()
+            computerShots = computerShots + cpuShot
+            if (playerShips.all { it in computerShots }) {
+                result = "Компьютер победил"
+                message = "Все ваши корабли потоплены"
+                return
+            }
+        }
+        message = if (index in computerShips) "Попадание! Теперь ход компьютера" else "Мимо. Теперь ход компьютера"
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        GameHeader("Морской бой", onBack)
+        Text(result ?: message, color = if (result != null) NexoColors.Turquoise else NexoColors.TextSecondary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        Spacer(Modifier.height(9.dp))
+        FleetBoard(
+            title = "Поле противника · нажмите для выстрела",
+            ships = computerShips,
+            shots = playerShots,
+            showShips = false,
+            onShot = { fire(it) }
+        )
+        Spacer(Modifier.height(12.dp))
+        FleetBoard(
+            title = "Ваш флот",
+            ships = playerShips,
+            shots = computerShots,
+            showShips = true
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(10.dp).clip(RoundedCornerShape(2.dp)).background(NexoColors.Turquoise))
+                Spacer(Modifier.width(4.dp)); Text("Корабль", color = NexoColors.TextSecondary, fontSize = 10.sp)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(10.dp).clip(RoundedCornerShape(2.dp)).background(NexoColors.DangerRed))
+                Spacer(Modifier.width(4.dp)); Text("Попадание", color = NexoColors.TextSecondary, fontSize = 10.sp)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(10.dp).clip(RoundedCornerShape(2.dp)).background(NexoColors.GraphiteCard))
+                Spacer(Modifier.width(4.dp)); Text("Мимо", color = NexoColors.TextSecondary, fontSize = 10.sp)
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Button(onClick = { reset() }, colors = ButtonDefaults.buttonColors(containerColor = NexoColors.Turquoise)) {
+            Text("Новая партия", color = NexoColors.OnAccent)
+        }
+        Text("Флот расставляется автоматически. Игра идёт против компьютера на одном устройстве.", color = NexoColors.TextSecondary, fontSize = 11.sp)
     }
 }
