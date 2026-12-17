@@ -202,6 +202,20 @@ data class ActiveCallSession(
     val roomCode: String
 )
 
+data class OnlineGameSession(
+    val id: String,
+    val chatId: String,
+    val gameType: String,
+    val createdBy: String,
+    val opponentId: String,
+    val status: String,
+    val currentTurnUserId: String?,
+    val stateJson: String,
+    val winnerId: String?,
+    val isDraw: Boolean,
+    val updatedAt: String
+)
+
 data class NexoUiState(
     val gate: AppGate = AppGate.CHECKING_SESSION,
     val isLoading: Boolean = false,
@@ -246,6 +260,9 @@ data class NexoUiState(
     val galleryCache: Map<String, ByteArray> = emptyMap(),
     val isUploadingGallery: Boolean = false,
     val activeCall: ActiveCallSession? = null,
+    val onlineGameSession: OnlineGameSession? = null,
+    val isOnlineGameLoading: Boolean = false,
+    val onlineGameError: String? = null,
     val incomingCall: ActiveCallSession? = null,
     val aiTools: List<AiTool> = emptyList(),
     val aiMessages: List<AiChatItem> = emptyList(),
