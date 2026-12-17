@@ -1882,6 +1882,53 @@ class SupabaseClient {
         }
     }
 
+    suspend fun fetchMyBattleshipFleet(
+        config: ServerConfig, accessToken: String, sessionId: String
+    ): ApiResult<List<Int>> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject().put("p_session_id", sessionId)
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/get_my_battleship_fleet")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось загрузить ваш флот"), resp.code)
+                else {
+                    val array = JSONArray(raw)
+                    ApiResult.Success(List(array.length()) { index -> array.getInt(index) })
+                }
+            }
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
+        }
+    }
+
+    suspend fun submitBattleshipShot(
+        config: ServerConfig, accessToken: String, sessionId: String, cell: Int
+    ): ApiResult<OnlineGameSession> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject().put("p_session_id", sessionId).put("p_cell", cell)
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/submit_battleship_shot")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось отправить выстрел"), resp.code)
+                else ApiResult.Success(parseGameSession(parseGameSessionResponse(raw)))
+            }
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
+        }
+    }
+
     suspend fun cancelGameSession(
         config: ServerConfig, accessToken: String, sessionId: String
     ): ApiResult<Boolean> = withContext(Dispatchers.IO) {
