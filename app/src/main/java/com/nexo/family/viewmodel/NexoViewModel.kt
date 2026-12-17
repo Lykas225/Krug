@@ -724,6 +724,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         val config = storage.getServerConfig()
         val authSession = storage.getSession()
         if (!config.isConfigured || authSession == null) return
+        _uiState.update { it.copy(onlineGameError = null) }
         viewModelScope.launch {
             try {
                 when (val result = client.submitGameMove(
