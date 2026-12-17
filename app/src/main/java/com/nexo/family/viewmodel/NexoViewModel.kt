@@ -716,6 +716,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
             var shouldPoll = false
             when (val fetched = client.fetchGameSession(config, authSession.accessToken, sessionId)) {
                 is ApiResult.Success -> {
+                    if (activeOnlineGameSessionId != sessionId) return@launch
                     var loadedSession = fetched.data
                     if (loadedSession.status == "waiting" && loadedSession.opponentId == authSession.userId) {
                         when (val accepted = client.acceptGameSession(config, authSession.accessToken, sessionId)) {
@@ -723,6 +724,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                             is ApiResult.Error -> _uiState.update { it.copy(onlineGameError = accepted.message) }
                         }
                     }
+                    if (activeOnlineGameSessionId != sessionId) return@launch
                     var ownFleet = emptyList<Int>()
                     var fleetError: String? = null
                     if (loadedSession.gameType == "battleship") {
@@ -744,6 +746,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
                 is ApiResult.Error -> {
+                    if (activeOnlineGameSessionId != sessionId) return@launch
                     _uiState.update { it.copy(isOnlineGameLoading = false, onlineGameError = fetched.message) }
                 }
             }
