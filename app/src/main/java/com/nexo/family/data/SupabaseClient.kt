@@ -1856,7 +1856,7 @@ class SupabaseClient {
     suspend fun submitGameMove(
         config: ServerConfig, accessToken: String, sessionId: String,
         move: JSONObject, newState: JSONObject, nextTurnUserId: String?,
-        winnerId: String?, isDraw: Boolean
+        winnerId: String?, isDraw: Boolean, gameType: String = "tic_tac_toe"
     ): ApiResult<OnlineGameSession> = withContext(Dispatchers.IO) {
         try {
             val payload = JSONObject()
@@ -1867,7 +1867,7 @@ class SupabaseClient {
                 .put("p_winner_id", winnerId ?: JSONObject.NULL)
                 .put("p_is_draw", isDraw)
             val req = Request.Builder()
-                .url("${config.url}/rest/v1/rpc/submit_game_move")
+                .url("${config.url}/rest/v1/rpc/${if (gameType == "checkers") "submit_checkers_move" else "submit_game_move"}")
                 .addHeader("apikey", config.anonKey)
                 .addHeader("Authorization", "Bearer $accessToken")
                 .addHeader("Content-Type", "application/json")
