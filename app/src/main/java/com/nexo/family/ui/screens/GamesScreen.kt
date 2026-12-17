@@ -247,29 +247,6 @@ private fun OnlineTicTacToeGame(
     val canMove = !isSubmittingMove && session.status == "active" &&
         session.currentTurnUserId == currentUserId &&
         session.winnerId == null && !session.isDraw && localWinner == null
-    fun submitChessMove(to: Int, promotion: String = "Q") {
-        val from = selected
-        val moving = board.getOrNull(from) ?: return
-        val updated = board.toMutableList()
-        val isPromotion = moving[1] == 'P' && (to / 8 == 0 || to / 8 == 7)
-        updated[to] = if (isPromotion) moving[0] + promotion else moving
-        updated[from] = null
-        val nextSide = if (side == "w") "b" else "w"
-        val newState = JSONObject()
-            .put("board", JSONArray().apply { updated.forEach { put(it ?: JSONObject.NULL) } })
-            .put("turn", if (side == "w") "black" else "white")
-        val move = JSONObject().put("from", from).put("to", to).put("piece", moving)
-        if (isPromotion) move.put("promotion", promotion)
-        isSubmittingMove = true
-        submittedFromState = session.stateJson
-        selected = -1
-        pendingPromotionTo = -1
-        onMove(
-            session.id, move.toString(), newState.toString(),
-            if (nextSide == "w") session.createdBy else session.opponentId,
-            null, false
-        )
-    }
     val statusText = when {
         session.status == "waiting" -> "Приглашение отправлено. Ожидаем соперника."
         session.status == "cancelled" -> "Партия отменена"
@@ -384,6 +361,29 @@ private fun OnlineChessGame(
     val sideToMove = if (turnName == "white") "w" else "b"
     val kingInCheck = chessIsInCheck(board, sideToMove)
     val checkedKingSquare = if (kingInCheck) board.indexOf(sideToMove + "K") else -1
+    fun submitChessMove(to: Int, promotion: String = "Q") {
+        val from = selected
+        val moving = board.getOrNull(from) ?: return
+        val updated = board.toMutableList()
+        val isPromotion = moving[1] == 'P' && (to / 8 == 0 || to / 8 == 7)
+        updated[to] = if (isPromotion) moving[0] + promotion else moving
+        updated[from] = null
+        val nextSide = if (side == "w") "b" else "w"
+        val newState = JSONObject()
+            .put("board", JSONArray().apply { updated.forEach { put(it ?: JSONObject.NULL) } })
+            .put("turn", if (side == "w") "black" else "white")
+        val move = JSONObject().put("from", from).put("to", to).put("piece", moving)
+        if (isPromotion) move.put("promotion", promotion)
+        isSubmittingMove = true
+        submittedFromState = session.stateJson
+        selected = -1
+        pendingPromotionTo = -1
+        onMove(
+            session.id, move.toString(), newState.toString(),
+            if (nextSide == "w") session.createdBy else session.opponentId,
+            null, false
+        )
+    }
     val statusText = when {
         session.status == "waiting" -> "Приглашение отправлено. Ожидаем соперника."
         session.status == "cancelled" -> "Партия отменена"
