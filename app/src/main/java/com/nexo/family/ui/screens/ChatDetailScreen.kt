@@ -432,10 +432,10 @@ fun ChatDetailScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .statusBarsPadding()
-                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                            .padding(horizontal = 4.dp, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(onClick = onBack) {
+                        IconButton(onClick = onBack, modifier = Modifier.size(36.dp)) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                                 contentDescription = "Назад",
@@ -445,7 +445,7 @@ fun ChatDetailScreen(
                         NexoAvatar(
                             initials = chat.initials,
                             accentColor = chat.accentColor,
-                            size = 38.dp,
+                            size = 34.dp,
                             isOnline = chat.isOnline,
                             avatarBytes = chat.avatarBytes
                         )
@@ -460,21 +460,21 @@ fun ChatDetailScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = if (chat.isFamilyChat) "Общий семейный чат" else "Личная переписка",
+                                text = if (chat.isFamilyChat) "Общий семейный чат" else if (chat.isOnline) "В сети" else "Личная переписка",
                                 color = if (chat.isOnline) NexoColors.SuccessGreen else NexoColors.TextSecondary,
                                 fontSize = 11.sp
                             )
                         }
-                        IconButton(onClick = { searchMode = true }) {
+                        IconButton(onClick = { searchMode = true }, modifier = Modifier.size(36.dp)) {
                             Icon(Icons.Rounded.Search, contentDescription = "Поиск по переписке", tint = NexoColors.TextSecondary)
                         }
-                        IconButton(onClick = { showMediaPanel = true }) {
+                        IconButton(onClick = { showMediaPanel = true }, modifier = Modifier.size(36.dp)) {
                             Icon(Icons.Rounded.PhotoLibrary, contentDescription = "Медиа", tint = NexoColors.TextSecondary)
                         }
-                        IconButton(onClick = onCallClick) {
+                        IconButton(onClick = onCallClick, modifier = Modifier.size(36.dp)) {
                             Icon(Icons.Rounded.Call, contentDescription = "Аудиозвонок", tint = NexoColors.Turquoise)
                         }
-                        IconButton(onClick = onVideoCallClick) {
+                        IconButton(onClick = onVideoCallClick, modifier = Modifier.size(36.dp)) {
                             Icon(Icons.Rounded.Videocam, contentDescription = "Видеозвонок", tint = NexoColors.Purple)
                         }
                     }
