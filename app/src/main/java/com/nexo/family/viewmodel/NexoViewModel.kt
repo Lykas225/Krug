@@ -76,6 +76,8 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
     private var chatPollingJob: Job? = null
     private var gameSessionLoadJob: Job? = null
     private var gamePollingJob: Job? = null
+    private var recentGamesLoadJob: Job? = null
+    private var recentGamesRequestId: Long = 0L
     private var activeOnlineGameSessionId: String? = null
     private var listPollingJob: Job? = null
 
@@ -701,14 +703,37 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         val config = storage.getServerConfig()
         val authSession = storage.getSession() ?: return
         if (!config.isConfigured || (_uiState.value.isRecentOnlineGamesLoading && !force)) return
-        viewModelScope.launch {
+
+        // Keep only the newest request. A slower response must never replace a
+        // newer history snapshot after invite creation, a finished game or refresh.
+        recentGamesLoadJob?.cancel()
+        val requestId = ++recentGamesRequestId
+        recentGamesLoadJob = viewModelScope.launch {
             _uiState.update { it.copy(isRecentOnlineGamesLoading = true, recentOnlineGamesError = null) }
-            when (val result = client.fetchRecentGameSessions(config, authSession.accessToken)) {
-                is ApiResult.Success -> _uiState.update {
-                    it.copy(recentOnlineGames = result.data, isRecentOnlineGamesLoading = false, recentOnlineGamesError = null)
+            try {
+                when (val result = client.fetchRecentGameSessions(config, authSession.accessToken)) {
+                    is ApiResult.Success -> {
+                        if (requestId == recentGamesRequestId) {
+                            _uiState.update {
+                                it.copy(
+                                    recentOnlineGames = result.data,
+                                    isRecentOnlineGamesLoading = false,
+                                    recentOnlineGamesError = null
+                                )
+                            }
+                        }
+                    }
+                    is ApiResult.Error -> {
+                        if (requestId == recentGamesRequestId) {
+                            _uiState.update {
+                                it.copy(isRecentOnlineGamesLoading = false, recentOnlineGamesError = result.message)
+                            }
+                        }
+                    }
                 }
-                is ApiResult.Error -> _uiState.update {
-                    it.copy(isRecentOnlineGamesLoading = false, recentOnlineGamesError = result.message)
+            } finally {
+                if (requestId == recentGamesRequestId) {
+                    _uiState.update { it.copy(isRecentOnlineGamesLoading = false) }
                 }
             }
         }
