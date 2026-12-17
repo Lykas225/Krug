@@ -7,18 +7,26 @@ import android.webkit.MimeTypeMap
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
@@ -40,7 +48,7 @@ fun FavoritesDialog(onClose: () -> Unit) {
     fun sync() {
         scope.launch {
             status = "Синхронизация…"
-            status = if (cloud.sync()) "Сохранено на сервере" else "Не всё на сервере, нажмите для повтора"
+            status = if (cloud.sync()) "Сохранено на сервере" else "Не всё на сервере · повторить"
             files = load()
         }
     }
@@ -102,43 +110,189 @@ fun FavoritesDialog(onClose: () -> Unit) {
 
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = NexoColors.DeepNavy) {
-            Column(Modifier.systemBarsPadding().imePadding().padding(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, "Закрыть") }
-                    Text("Избранное", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                    TextButton(onClick = { backup.launch("Krug-izbrannoe.zip") }, enabled = files.isNotEmpty()) { Text("Копия") }
-                    TextButton(onClick = { restore.launch("*/*") }) { Text("Вернуть") }
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .systemBarsPadding()
+                    .imePadding()
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onClose, modifier = Modifier.size(42.dp)) {
+                        Icon(Icons.Rounded.ArrowBack, "Назад", tint = NexoColors.TextPrimary)
+                    }
+                    Box(
+                        Modifier.size(36.dp).clip(CircleShape).background(NexoColors.Turquoise.copy(alpha = 0.16f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Rounded.Bookmark, null, tint = NexoColors.Turquoise, modifier = Modifier.size(20.dp))
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Избранное", color = NexoColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("${files.size} сохранённых элементов", color = NexoColors.TextSecondary, fontSize = 11.sp)
+                    }
+                    IconButton(onClick = { backup.launch("Krug-izbrannoe.zip") }, enabled = files.isNotEmpty(), modifier = Modifier.size(40.dp)) {
+                        Icon(Icons.Rounded.Download, "Создать копию", tint = if (files.isNotEmpty()) NexoColors.TextPrimary else NexoColors.TextSecondary)
+                    }
+                    IconButton(onClick = { restore.launch("*/*") }, modifier = Modifier.size(40.dp)) {
+                        Icon(Icons.Rounded.Restore, "Восстановить копию", tint = NexoColors.TextPrimary)
+                    }
                 }
-                Text(status, Modifier.clickable { sync() }.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall)
+
+                Row(
+                    Modifier
+                        .padding(start = 52.dp, bottom = 8.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(NexoColors.GraphiteCard)
+                        .clickable { sync() }
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        if (status.startsWith("Сохранено")) Icons.Rounded.CloudDone else Icons.Rounded.CloudSync,
+                        contentDescription = null,
+                        tint = if (status.startsWith("Сохранено")) NexoColors.Turquoise else NexoColors.TextSecondary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(status, color = NexoColors.TextSecondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+
                 DriveRow(dir, files) { files = load(); sync() }
-                LazyColumn(Modifier.weight(1f), reverseLayout = true) {
-                    items(files, key = { it.name }) { f ->
-                        val note = f.name.endsWith(".note")
-                        Card(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.weight(1f).clickable { if (!note) open(f) }.padding(12.dp)) {
-                                    if (note) androidx.compose.foundation.text.selection.SelectionContainer { Text(f.readText()) }
-                                    else Text("📎 " + f.name.substringAfter('_'))
+
+                if (files.isEmpty()) {
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(
+                                Modifier.size(64.dp).clip(CircleShape).background(NexoColors.GraphiteCard),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Rounded.BookmarkBorder, null, tint = NexoColors.Turquoise, modifier = Modifier.size(30.dp))
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            Text("Здесь будет важное", color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+                            Spacer(Modifier.height(4.dp))
+                            Text("Сохраняйте заметки и файлы,
+чтобы быстро найти их позже", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                        }
+                    }
+                } else {
+                    LazyColumn(
+                        Modifier.weight(1f).fillMaxWidth(),
+                        reverseLayout = true,
+                        contentPadding = PaddingValues(top = 2.dp, bottom = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        items(files, key = { it.name }) { f ->
+                            val note = f.name.endsWith(".note")
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(15.dp))
+                                    .background(NexoColors.GraphiteCard)
+                                    .border(1.dp, NexoColors.CardBorder.copy(alpha = 0.45f), RoundedCornerShape(15.dp))
+                                    .padding(start = 12.dp, end = 5.dp, top = 9.dp, bottom = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    Modifier.size(36.dp).clip(CircleShape)
+                                        .background(NexoColors.Turquoise.copy(alpha = 0.13f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        if (note) Icons.Rounded.Notes else Icons.Rounded.AttachFile,
+                                        contentDescription = null,
+                                        tint = NexoColors.Turquoise,
+                                        modifier = Modifier.size(19.dp)
+                                    )
                                 }
-                                IconButton(onClick = {
-                                    scope.launch {
-                                        if (!cloud.delete(f)) status = "Не удалось удалить: нет связи с сервером"
-                                        files = load()
+                                Spacer(Modifier.width(10.dp))
+                                Box(
+                                    Modifier.weight(1f).then(if (!note) Modifier.clickable { open(f) } else Modifier)
+                                        .padding(vertical = 2.dp)
+                                ) {
+                                    if (note) {
+                                        androidx.compose.foundation.text.selection.SelectionContainer {
+                                            Text(f.readText(), color = NexoColors.TextPrimary, fontSize = 14.sp)
+                                        }
+                                    } else {
+                                        Column {
+                                            Text(
+                                                f.name.substringAfter('_'),
+                                                color = NexoColors.TextPrimary,
+                                                fontSize = 14.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text("Файл · нажмите, чтобы открыть", color = NexoColors.TextSecondary, fontSize = 11.sp)
+                                        }
                                     }
-                                }) { Icon(Icons.Rounded.Delete, "Удалить") }
+                                }
+                                IconButton(
+                                    onClick = {
+                                        scope.launch {
+                                            if (!cloud.delete(f)) status = "Не удалось удалить: нет связи с сервером"
+                                            files = load()
+                                        }
+                                    },
+                                    modifier = Modifier.size(36.dp)
+                                ) {
+                                    Icon(Icons.Rounded.DeleteOutline, "Удалить", tint = NexoColors.TextSecondary, modifier = Modifier.size(19.dp))
+                                }
                             }
                         }
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { picker.launch("*/*") }) { Icon(Icons.Rounded.AttachFile, "Добавить файл") }
-                    OutlinedTextField(draft, { draft = it }, Modifier.weight(1f), placeholder = { Text("Сообщение") }, maxLines = 4)
-                    IconButton(enabled = draft.isNotBlank(), onClick = {
-                        File(dir, "${System.currentTimeMillis()}.note").writeText(draft)
-                        draft = ""
-                        files = load()
-                        sync()
-                    }) { Icon(Icons.Rounded.CheckCircle, "Сохранить") }
+
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp, bottom = 4.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(NexoColors.GraphiteCard)
+                        .border(1.dp, NexoColors.CardBorder.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
+                        .padding(horizontal = 5.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = { picker.launch("*/*") }, modifier = Modifier.size(40.dp)) {
+                        Icon(Icons.Rounded.AttachFile, "Добавить файл", tint = NexoColors.Turquoise)
+                    }
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = { draft = it },
+                        modifier = Modifier.weight(1f),
+                        placeholder = { Text("Заметка или сообщение…", fontSize = 13.sp) },
+                        maxLines = 4,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = NexoColors.Turquoise,
+                            unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+                            focusedTextColor = NexoColors.TextPrimary,
+                            unfocusedTextColor = NexoColors.TextPrimary,
+                            cursorColor = NexoColors.Turquoise
+                        )
+                    )
+                    IconButton(
+                        enabled = draft.isNotBlank(),
+                        onClick = {
+                            File(dir, "${System.currentTimeMillis()}.note").writeText(draft)
+                            draft = ""
+                            files = load()
+                            sync()
+                        },
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.Send,
+                            "Сохранить",
+                            tint = if (draft.isNotBlank()) NexoColors.Turquoise else NexoColors.TextSecondary
+                        )
+                    }
                 }
             }
         }
