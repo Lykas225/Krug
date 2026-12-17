@@ -415,7 +415,6 @@ com.nexo.family.ui.screens.MediaEditHost(onSave = { uri, photo -> vm.sendMediaFr
                             onSaveChatBubbleColor = { chatId, color -> vm.saveChatBubbleColor(chatId, color) },
                             onOpenGame = { title ->
                                 pendingGame = title
-                                vm.closeChat()
                                 vm.selectTab(NexoTab.GAMES)
                             }
                         )
