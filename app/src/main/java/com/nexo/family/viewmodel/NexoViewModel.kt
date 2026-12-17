@@ -639,7 +639,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update { it.copy(onlineGameError = "Войдите в аккаунт, чтобы пригласить в игру.") }
             return
         }
-        if (gameType !in setOf("tic_tac_toe", "chess", "checkers")) {
+        if (gameType !in setOf("tic_tac_toe", "chess", "checkers", "battleship")) {
             _uiState.update { it.copy(onlineGameError = "Эта игра пока недоступна онлайн.") }
             return
         }
@@ -668,7 +668,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                     board.put(piece ?: JSONObject.NULL)
                 }
                 JSONObject().put("board", board).put("turn", "white")
-            } else {
+            } else if (gameType == "checkers") {
                 val board = JSONArray()
                 repeat(64) { index ->
                     val row = index / 8
@@ -681,6 +681,8 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                     board.put(piece ?: JSONObject.NULL)
                 }
                 JSONObject().put("board", board).put("turn", "r").put("chain_from", JSONObject.NULL)
+            } else {
+                JSONObject().put("shots", JSONArray())
             }
             when (val result = client.createGameSession(config, session.accessToken, chatId, gameType, initialState)) {
                 is ApiResult.Success -> {
