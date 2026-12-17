@@ -166,14 +166,14 @@ fun FavoritesDialog(onClose: () -> Unit) {
                         Icon(Icons.Rounded.ArrowBack, "Назад", tint = NexoColors.TextPrimary)
                     }
                     Box(
-                        Modifier.size(36.dp).clip(CircleShape).background(NexoColors.Turquoise.copy(alpha = 0.16f)),
+                        Modifier.size(32.dp).clip(CircleShape).background(NexoColors.Turquoise.copy(alpha = 0.16f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Rounded.Bookmark, null, tint = NexoColors.Turquoise, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Rounded.Bookmark, null, tint = NexoColors.Turquoise, modifier = Modifier.size(18.dp))
                     }
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(8.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("Избранное", color = NexoColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("Избранное", color = NexoColors.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                         Text("${files.size} сохранённых элементов", color = NexoColors.TextSecondary, fontSize = 11.sp)
                     }
                     IconButton(onClick = { backup.launch("Krug-izbrannoe.zip") }, enabled = files.isNotEmpty(), modifier = Modifier.size(40.dp)) {
@@ -206,8 +206,8 @@ fun FavoritesDialog(onClose: () -> Unit) {
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
-                    placeholder = { Text("Поиск по избранному…", fontSize = 13.sp) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(bottom = 5.dp),
+                    placeholder = { Text("Поиск по избранному…", fontSize = 12.sp) },
                     leadingIcon = { Icon(Icons.Rounded.Search, null, modifier = Modifier.size(18.dp), tint = NexoColors.TextSecondary) },
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
@@ -229,13 +229,13 @@ fun FavoritesDialog(onClose: () -> Unit) {
 
                 Row(
                     Modifier.fillMaxWidth().padding(bottom = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     listOf("Все", "Заметки", "Файлы").forEach { filter ->
                         FilterChip(
                             selected = selectedFilter == filter,
                             onClick = { selectedFilter = filter },
-                            label = { Text("$filter" + if (filter == "Все") " · ${files.size}" else " · ${files.count { it.name.endsWith(".note") == (filter == "Заметки") }}") },
+                            label = { Text("$filter" + if (filter == "Все") " · ${files.size}" else " · ${files.count { it.name.endsWith(".note") == (filter == "Заметки") }}", fontSize = 11.sp) },
                             leadingIcon = if (selectedFilter == filter) ({ Icon(Icons.Rounded.Check, null, modifier = Modifier.size(15.dp)) }) else null
                         )
                     }
@@ -270,14 +270,14 @@ fun FavoritesDialog(onClose: () -> Unit) {
                             Row(
                                 Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(15.dp))
+                                    .clip(RoundedCornerShape(13.dp))
                                     .background(NexoColors.GraphiteCard)
-                                    .border(1.dp, NexoColors.CardBorder.copy(alpha = 0.45f), RoundedCornerShape(15.dp))
-                                    .padding(start = 12.dp, end = 5.dp, top = 9.dp, bottom = 9.dp),
+                                    .border(1.dp, NexoColors.CardBorder.copy(alpha = 0.38f), RoundedCornerShape(13.dp))
+                                    .padding(start = 10.dp, end = 4.dp, top = 7.dp, bottom = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Box(
-                                    Modifier.size(36.dp).clip(CircleShape)
+                                    Modifier.size(32.dp).clip(CircleShape)
                                         .background(NexoColors.Turquoise.copy(alpha = 0.13f)),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -285,29 +285,29 @@ fun FavoritesDialog(onClose: () -> Unit) {
                                         if (note) Icons.Rounded.Notes else Icons.Rounded.AttachFile,
                                         contentDescription = null,
                                         tint = NexoColors.Turquoise,
-                                        modifier = Modifier.size(19.dp)
+                                        modifier = Modifier.size(17.dp)
                                     )
                                 }
-                                Spacer(Modifier.width(10.dp))
+                                Spacer(Modifier.width(8.dp))
                                 Box(
                                     Modifier.weight(1f).clickable { if (note) { editingNote = f; editingText = f.readText() } else open(f) }
                                         .padding(vertical = 2.dp)
                                 ) {
                                     if (note) {
                                         androidx.compose.foundation.text.selection.SelectionContainer {
-                                            Text(f.readText(), color = NexoColors.TextPrimary, fontSize = 14.sp, maxLines = 5, overflow = TextOverflow.Ellipsis)
+                                            Text(f.readText(), color = NexoColors.TextPrimary, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 2, softWrap = true, overflow = TextOverflow.Ellipsis)
                                         }
                                     } else {
                                         Column {
                                             Text(
                                                 f.name.substringAfter('_'),
                                                 color = NexoColors.TextPrimary,
-                                                fontSize = 14.sp,
+                                                fontSize = 13.sp,
                                                 fontWeight = FontWeight.Medium,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
-                                            Text("Файл · нажмите, чтобы открыть", color = NexoColors.TextSecondary, fontSize = 11.sp)
+                                            Text("Файл · нажмите, чтобы открыть", color = NexoColors.TextSecondary, fontSize = 10.sp)
                                         }
                                     }
                                 }
