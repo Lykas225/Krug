@@ -347,16 +347,18 @@ private fun OnlineChessGame(
             submittedFromState = null
         }
     }
+    val chessState = remember(session.stateJson) { runCatching { JSONObject(session.stateJson) }.getOrDefault(JSONObject()) }
     val board = remember(session.stateJson) {
         runCatching {
-            val state = JSONObject(session.stateJson)
-            val array = state.optJSONArray("board") ?: JSONArray()
+            val array = chessState.optJSONArray("board") ?: JSONArray()
             List(64) { index -> if (array.isNull(index)) null else array.optString(index) }
         }.getOrDefault(initialChessBoard())
     }
+    val castlingRights = chessState.optString("castling", "")
+    val enPassantTarget = if (chessState.isNull("enPassantTarget")) null else chessState.optInt("enPassantTarget").takeIf { it in 0..63 }
     val side = if (currentUserId == session.createdBy) "w" else "b"
-    val turnName = runCatching { JSONObject(session.stateJson).optString("turn", "white") }.getOrDefault("white")
-    val moves = if (selected >= 0) chessMoves(board, selected) else emptyList()
+    val turnName = chessState.optString("turn", "white")
+    val moves = if (selected >= 0) chessMoves(board, selected, castlingRights, enPassantTarget) else emptyList()
     val canMove = !isSubmittingMove && session.status == "active" &&
         session.currentTurnUserId == currentUserId && session.winnerId == null
     val sideToMove = if (turnName == "white") "w" else "b"
@@ -365,14 +367,16 @@ private fun OnlineChessGame(
     fun submitChessMove(to: Int, promotion: String = "Q") {
         val from = selected
         val moving = board.getOrNull(from) ?: return
-        val updated = board.toMutableList()
         val isPromotion = moving[1] == 'P' && (to / 8 == 0 || to / 8 == 7)
-        updated[to] = if (isPromotion) moving[0] + promotion else moving
-        updated[from] = null
+        val updated = applyChessBoardMove(board, from, to, if (isPromotion) promotion else null, enPassantTarget)
         val nextSide = if (side == "w") "b" else "w"
+        val nextCastlingRights = chessNextCastlingRights(castlingRights, moving, from, to, board[to])
+        val nextEnPassantTarget = if (moving[1] == 'P' && kotlin.math.abs(to - from) == 16) (from + to) / 2 else null
         val newState = JSONObject()
             .put("board", JSONArray().apply { updated.forEach { put(it ?: JSONObject.NULL) } })
             .put("turn", if (side == "w") "black" else "white")
+            .put("castling", nextCastlingRights)
+            .put("enPassantTarget", nextEnPassantTarget ?: JSONObject.NULL)
         val move = JSONObject().put("from", from).put("to", to).put("piece", moving)
         if (isPromotion) move.put("promotion", promotion)
         isSubmittingMove = true
@@ -468,7 +472,7 @@ private fun OnlineChessGame(
             )
         }
         Text(
-            "Ходы, шах, мат и пат проверяются на сервере. Выбор превращения доступен. Рокировка и взятие на проходе пока не поддерживаются.",
+            "Полные специальные ходы: рокировка, взятие на проходе и выбор превращения. Шах, мат и пат проверяются сервером.",
             color = NexoColors.TextSecondary,
             fontSize = 11.sp,
             modifier = Modifier.padding(top = 8.dp)
@@ -642,24 +646,32 @@ private fun initialChessBoard(): List<String?> {
     }
 }
 
-private fun chessMoves(board: List<String?>, from: Int): List<Int> {
+private fun chessMoves(
+    board: List<String?>,
+    from: Int,
+    castlingRights: String = "",
+    enPassantTarget: Int? = null
+): List<Int> {
     val piece = board.getOrNull(from) ?: return emptyList()
     val side = piece[0]
-    return chessPseudoMoves(board, from).filter { to ->
+    return chessPseudoMoves(board, from, castlingRights, enPassantTarget).filter { to ->
         val target = board[to]
         if (target == (if (side == 'w') "bK" else "wK")) return@filter false
-        val updated = board.toMutableList()
-        updated[to] = if (piece[1] == 'P' && (to / 8 == 0 || to / 8 == 7)) {
-            side + "Q"
-        } else {
-            piece
-        }
-        updated[from] = null
+        val updated = applyChessBoardMove(
+            board, from, to,
+            if (piece[1] == 'P' && (to / 8 == 0 || to / 8 == 7)) "Q" else null,
+            enPassantTarget
+        )
         !chessIsInCheck(updated, if (side == 'w') "w" else "b")
     }
 }
 
-private fun chessPseudoMoves(board: List<String?>, from: Int): List<Int> {
+private fun chessPseudoMoves(
+    board: List<String?>,
+    from: Int,
+    castlingRights: String = "",
+    enPassantTarget: Int? = null
+): List<Int> {
     val piece = board.getOrNull(from) ?: return emptyList()
     val side = piece[0]
     val kind = piece[1]
@@ -694,13 +706,40 @@ private fun chessPseudoMoves(board: List<String?>, from: Int): List<Int> {
                     val target = board[r * 8 + c]
                     if (target != null && target[0] != side && target != (if (side == 'w') "bK" else "wK")) {
                         moves += r * 8 + c
+                    } else if (target == null && r * 8 + c == enPassantTarget) {
+                        val capturedSquare = r * 8 + c + if (side == 'w') 8 else -8
+                        if (board.getOrNull(capturedSquare) == (if (side == 'w') "bP" else "wP")) {
+                            moves += r * 8 + c
+                        }
                     }
                 }
             }
         }
         'N' -> listOf(-2 to -1, -2 to 1, -1 to -2, -1 to 2, 1 to -2, 1 to 2, 2 to -1, 2 to 1)
             .forEach { (dr, dc) -> add(row + dr, col + dc) }
-        'K' -> for (dr in -1..1) for (dc in -1..1) if (dr != 0 || dc != 0) add(row + dr, col + dc)
+        'K' -> {
+            for (dr in -1..1) for (dc in -1..1) if (dr != 0 || dc != 0) add(row + dr, col + dc)
+            val home = if (side == 'w') 60 else 4
+            if (from == home && !chessIsInCheck(board, side.toString())) {
+                val kingRight = if (side == 'w') 'K' else 'k'
+                val queenRight = if (side == 'w') 'Q' else 'q'
+                val rookKing = if (side == 'w') 63 else 7
+                val rookQueen = if (side == 'w') 56 else 0
+                val enemy = if (side == 'w') "b" else "w"
+                if (kingRight in castlingRights && board[rookKing] == side + "R" &&
+                    board[home + 1] == null && board[home + 2] == null &&
+                    !chessIsSquareAttacked(board, home + 1, enemy) &&
+                    !chessIsSquareAttacked(board, home + 2, enemy)) {
+                    moves += home + 2
+                }
+                if (queenRight in castlingRights && board[rookQueen] == side + "R" &&
+                    board[home - 1] == null && board[home - 2] == null && board[home - 3] == null &&
+                    !chessIsSquareAttacked(board, home - 1, enemy) &&
+                    !chessIsSquareAttacked(board, home - 2, enemy)) {
+                    moves += home - 2
+                }
+            }
+        }
         else -> {
             val directions = when (kind) {
                 'R' -> listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)
@@ -715,6 +754,45 @@ private fun chessPseudoMoves(board: List<String?>, from: Int): List<Int> {
         }
     }
     return moves
+}
+
+private fun applyChessBoardMove(
+    board: List<String?>,
+    from: Int,
+    to: Int,
+    promotion: String?,
+    enPassantTarget: Int?
+): List<String?> {
+    val moving = board.getOrNull(from) ?: return board
+    val updated = board.toMutableList()
+    val isEnPassant = moving[1] == 'P' && to == enPassantTarget && board[to] == null && from % 8 != to % 8
+    if (isEnPassant) updated[to + if (moving[0] == 'w') 8 else -8] = null
+    updated[to] = if (promotion != null) moving[0] + promotion else moving
+    updated[from] = null
+    if (moving[1] == 'K' && kotlin.math.abs(to - from) == 2) {
+        val rookFrom = if (to > from) from + 3 else from - 4
+        val rookTo = if (to > from) from + 1 else from - 1
+        updated[rookTo] = updated[rookFrom]
+        updated[rookFrom] = null
+    }
+    return updated
+}
+
+private fun chessNextCastlingRights(
+    rights: String,
+    moving: String,
+    from: Int,
+    to: Int,
+    captured: String?
+): String {
+    var next = rights
+    if (moving == "wK") next = next.filterNot { it == 'K' || it == 'Q' }
+    if (moving == "bK") next = next.filterNot { it == 'k' || it == 'q' }
+    if (from == 63 || (to == 63 && captured == "wR")) next = next.filterNot { it == 'K' }
+    if (from == 56 || (to == 56 && captured == "wR")) next = next.filterNot { it == 'Q' }
+    if (from == 7 || (to == 7 && captured == "bR")) next = next.filterNot { it == 'k' }
+    if (from == 0 || (to == 0 && captured == "bR")) next = next.filterNot { it == 'q' }
+    return next
 }
 
 private fun chessIsSquareAttacked(board: List<String?>, square: Int, bySide: String): Boolean {
@@ -786,19 +864,22 @@ private fun chessSymbol(piece: String): String = when (piece) {
 private fun LocalChessGame(onBack: () -> Unit) {
     var board by remember { mutableStateOf(initialChessBoard()) }
     var whiteTurn by remember { mutableStateOf(true) }
+    var castlingRights by remember { mutableStateOf("KQkq") }
+    var enPassantTarget by remember { mutableStateOf<Int?>(null) }
     var selected by remember { mutableIntStateOf(-1) }
     var winner by remember { mutableStateOf<String?>(null) }
     var pendingPromotionTo by remember { mutableIntStateOf(-1) }
-    val moves = if (selected >= 0) chessMoves(board, selected) else emptyList()
+    val moves = if (selected >= 0) chessMoves(board, selected, castlingRights, enPassantTarget) else emptyList()
     val currentSide = if (whiteTurn) "w" else "b"
     val checkedKingSquare = if (winner == null && chessIsInCheck(board, currentSide)) board.indexOf(currentSide + "K") else -1
     fun applyLocalChessMove(to: Int, promotion: String = "Q") {
         val from = selected
         val moving = board.getOrNull(from) ?: return
-        val updated = board.toMutableList()
         val isPromotion = moving[1] == 'P' && (to / 8 == 0 || to / 8 == 7)
-        updated[to] = if (isPromotion) moving[0] + promotion else moving
-        updated[from] = null
+        val captured = board[to]
+        val updated = applyChessBoardMove(board, from, to, if (isPromotion) promotion else null, enPassantTarget)
+        castlingRights = chessNextCastlingRights(castlingRights, moving, from, to, captured)
+        enPassantTarget = if (moving[1] == 'P' && kotlin.math.abs(to - from) == 16) (from + to) / 2 else null
         board = updated
         selected = -1
         pendingPromotionTo = -1
@@ -876,9 +957,9 @@ private fun LocalChessGame(onBack: () -> Unit) {
             )
         }
         Spacer(Modifier.height(8.dp))
-        Text("Локальная партия: легальные ходы, шах, мат и пат. Выбор превращения доступен. Рокировка и взятие на проходе пока не поддерживаются.", color = NexoColors.TextSecondary, fontSize = 11.sp)
+        Text("Локальная партия: полные правила специальных ходов, шах, мат, пат и выбор превращения.", color = NexoColors.TextSecondary, fontSize = 11.sp)
         Spacer(Modifier.height(8.dp))
-        Button(onClick = { board = initialChessBoard(); whiteTurn = true; selected = -1; pendingPromotionTo = -1; winner = null }, colors = ButtonDefaults.buttonColors(containerColor = NexoColors.Turquoise)) {
+        Button(onClick = { board = initialChessBoard(); whiteTurn = true; castlingRights = "KQkq"; enPassantTarget = null; selected = -1; pendingPromotionTo = -1; winner = null }, colors = ButtonDefaults.buttonColors(containerColor = NexoColors.Turquoise)) {
             Text("Новая партия", color = NexoColors.OnAccent)
         }
     }
