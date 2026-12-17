@@ -639,7 +639,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update { it.copy(onlineGameError = "Войдите в аккаунт, чтобы пригласить в игру.") }
             return
         }
-        if (gameType !in setOf("tic_tac_toe", "chess")) {
+        if (gameType !in setOf("tic_tac_toe", "chess", "checkers")) {
             _uiState.update { it.copy(onlineGameError = "Эта игра пока недоступна онлайн.") }
             return
         }
@@ -652,7 +652,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                 JSONObject()
                     .put("board", JSONArray().apply { repeat(9) { put("") } })
                     .put("turn", "X")
-            } else {
+            } else if (gameType == "chess") {
                 val back = listOf("bR", "bN", "bB", "bQ", "bK", "bB", "bN", "bR")
                 val board = JSONArray()
                 repeat(64) { index ->
@@ -668,6 +668,19 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                     board.put(piece ?: JSONObject.NULL)
                 }
                 JSONObject().put("board", board).put("turn", "white")
+            } else {
+                val board = JSONArray()
+                repeat(64) { index ->
+                    val row = index / 8
+                    val col = index % 8
+                    val piece = when {
+                        row in 0..2 && (row + col) % 2 == 1 -> "b"
+                        row in 5..7 && (row + col) % 2 == 1 -> "r"
+                        else -> null
+                    }
+                    board.put(piece ?: JSONObject.NULL)
+                }
+                JSONObject().put("board", board).put("turn", "r").put("chain_from", JSONObject.NULL)
             }
             when (val result = client.createGameSession(config, session.accessToken, chatId, gameType, initialState)) {
                 is ApiResult.Success -> {
@@ -748,7 +761,8 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                 when (val result = client.submitGameMove(
                     config, authSession.accessToken, sessionId,
                     JSONObject(moveJson), JSONObject(newStateJson),
-                    nextTurnUserId, winnerId, isDraw
+                    nextTurnUserId, winnerId, isDraw,
+                    _uiState.value.onlineGameSession?.takeIf { it.id == sessionId }?.gameType ?: "tic_tac_toe"
                 )) {
                     is ApiResult.Success -> _uiState.update { state ->
                         if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameSession = result.data, onlineGameError = null)
