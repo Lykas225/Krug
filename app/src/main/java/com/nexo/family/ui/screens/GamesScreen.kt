@@ -463,38 +463,55 @@ private fun LocalCheckersGame(onBack: () -> Unit) {
 }
 
 private fun createFleet(): Set<Int> {
-    val ships = mutableSetOf<Int>()
     val sizes = listOf(4, 3, 3, 2, 2, 2, 1, 1, 1, 1)
-    for (size in sizes) {
-        var placed = false
-        var attempts = 0
-        while (!placed && attempts < 3000) {
-            attempts++
-            val horizontal = Random.nextBoolean()
-            val row = Random.nextInt(10)
-            val col = Random.nextInt(10)
-            val cells = (0 until size).map { offset ->
-                if (horizontal) row * 10 + col + offset else (row + offset) * 10 + col
+    repeat(20) {
+        val ships = mutableSetOf<Int>()
+        var complete = true
+        for (size in sizes) {
+            var placed = false
+            var attempts = 0
+            while (!placed && attempts < 1000) {
+                attempts++
+                val horizontal = Random.nextBoolean()
+                val row = Random.nextInt(10)
+                val col = Random.nextInt(10)
+                val cells = (0 until size).map { offset ->
+                    if (horizontal) row * 10 + col + offset else (row + offset) * 10 + col
+                }
+                val inBounds = if (horizontal) col + size <= 10 else row + size <= 10
+                if (!inBounds) continue
+                val neighbors = cells.flatMap { cell ->
+                    val r = cell / 10
+                    val c = cell % 10
+                    (-1..1).flatMap { dr -> (-1..1).mapNotNull { dc ->
+                        val nr = r + dr
+                        val nc = c + dc
+                        if (nr in 0..9 && nc in 0..9) nr * 10 + nc else null
+                    } }
+                }
+                if (neighbors.none { it in ships }) {
+                    ships.addAll(cells)
+                    placed = true
+                }
             }
-            val inBounds = if (horizontal) col + size <= 10 else row + size <= 10
-            if (!inBounds) continue
-            val neighbors = cells.flatMap { cell ->
-                val r = cell / 10
-                val c = cell % 10
-                (-1..1).flatMap { dr -> (-1..1).mapNotNull { dc ->
-                    val nr = r + dr
-                    val nc = c + dc
-                    if (nr in 0..9 && nc in 0..9) nr * 10 + nc else null
-                } }
-            }
-            if (neighbors.none { it in ships }) {
-                ships.addAll(cells)
-                placed = true
+            if (!placed) {
+                complete = false
+                break
             }
         }
-        if (!placed) return createFleet()
+        if (complete) return ships
     }
-    return ships
+
+    // Guaranteed valid fallback: all ships are separated horizontally and vertically.
+    return buildSet {
+        addAll((0..3).map { it })
+        addAll((0..2).map { 20 + it })
+        addAll((0..2).map { 26 + it })
+        addAll((0..1).map { 40 + it })
+        addAll((0..1).map { 44 + it })
+        addAll((0..1).map { 48 + it })
+        addAll(listOf(60, 62, 64, 66))
+    }
 }
 
 @Composable
