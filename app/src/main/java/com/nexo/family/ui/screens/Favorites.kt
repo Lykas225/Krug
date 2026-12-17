@@ -57,10 +57,15 @@ fun FavoritesDialog(onClose: () -> Unit) {
     LaunchedEffect(Unit) { sync() }
     var draft by remember { mutableStateOf("") }
     var searchQuery by remember { mutableStateOf("") }
-    val visibleFiles = remember(files, searchQuery) {
-        if (searchQuery.isBlank()) files else files.filter { file ->
-            file.name.substringAfter('_').contains(searchQuery, ignoreCase = true) ||
-                (file.name.endsWith(".note") && runCatching { file.readText().contains(searchQuery, ignoreCase = true) }.getOrDefault(false))
+    var selectedFilter by remember { mutableStateOf("Все") }
+    val visibleFiles = remember(files, searchQuery, selectedFilter) {
+        files.filter { file ->
+            val isNote = file.name.endsWith(".note")
+            val matchesType = selectedFilter == "Все" || (selectedFilter == "Заметки" && isNote) || (selectedFilter == "Файлы" && !isNote)
+            val matchesSearch = searchQuery.isBlank() ||
+                file.name.substringAfter('_').contains(searchQuery, ignoreCase = true) ||
+                (isNote && runCatching { file.readText().contains(searchQuery, ignoreCase = true) }.getOrDefault(false))
+            matchesType && matchesSearch
         }
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris: List<Uri> ->
@@ -195,6 +200,20 @@ fun FavoritesDialog(onClose: () -> Unit) {
                     )
                 )
 
+                Row(
+                    Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf("Все", "Заметки", "Файлы").forEach { filter ->
+                        FilterChip(
+                            selected = selectedFilter == filter,
+                            onClick = { selectedFilter = filter },
+                            label = { Text("$filter" + if (filter == "Все") " · ${files.size}" else " · ${files.count { it.name.endsWith(".note") == (filter == "Заметки") }}") },
+                            leadingIcon = if (selectedFilter == filter) ({ Icon(Icons.Rounded.Check, null, modifier = Modifier.size(15.dp)) }) else null
+                        )
+                    }
+                }
+
                 DriveRow(dir, files) { files = load(); sync() }
 
                 if (files.isEmpty() || visibleFiles.isEmpty()) {
@@ -249,7 +268,7 @@ fun FavoritesDialog(onClose: () -> Unit) {
                                 ) {
                                     if (note) {
                                         androidx.compose.foundation.text.selection.SelectionContainer {
-                                            Text(f.readText(), color = NexoColors.TextPrimary, fontSize = 14.sp)
+                                            Text(f.readText(), color = NexoColors.TextPrimary, fontSize = 14.sp, maxLines = 5, overflow = TextOverflow.Ellipsis)
                                         }
                                     } else {
                                         Column {
