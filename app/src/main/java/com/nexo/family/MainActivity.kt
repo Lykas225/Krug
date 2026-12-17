@@ -549,7 +549,8 @@ com.nexo.family.ui.screens.MediaEditHost(onSave = { uri, photo -> vm.sendMediaFr
                                             onToggleAdminRole = { vm.toggleMemberAdminRole(it) },
                                             onRemoveMember = { vm.removeFamilyMember(it) },
                                             onStartDirectChat = { vm.startDirectChat(it) },
-                                            onRefresh = { vm.refreshFamilyFromServer() }
+                                            onRefresh = { vm.refreshFamilyFromServer() },
+                                            onOpenEvents = { vm.selectTab(NexoTab.EVENTS) }
                                         )
 
                                         NexoTab.EVENTS -> EventsScreen(
