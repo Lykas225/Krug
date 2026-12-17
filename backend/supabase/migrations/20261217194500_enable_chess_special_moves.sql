@@ -176,8 +176,13 @@ begin
     v_captured_piece := v_old_board ->> v_to;
     v_castling_old := coalesce(v_session.state ->> 'castling', '');
     v_castling_new := coalesce(p_new_state ->> 'castling', '');
-    v_ep_old := case
-      when (v_session.state ->> 'enPassantTarget') ~ '^(0|[1-9]|[1-5][0-9]|6[0-3])
+    v_ep_old := null;
+    if jsonb_typeof(v_session.state -> 'enPassantTarget') = 'number' then
+      v_ep_old := (v_session.state ->> 'enPassantTarget')::integer;
+      if v_ep_old not between 0 and 63 then
+        raise exception 'Invalid en passant target' using errcode = '22023';
+      end if;
+    end if;
     if (select count(*) from jsonb_array_elements_text(v_old_board) as p(value) where p.value = 'wK') <> 1
        or (select count(*) from jsonb_array_elements_text(v_old_board) as p(value) where p.value = 'bK') <> 1 then
       raise exception 'Invalid chess position' using errcode = '22023';
@@ -269,10 +274,7 @@ begin
 end;
 $function$;
 
-      then (v_session.state ->> 'enPassantTarget')::integer
-      else null
-    end;
-    v_expected_ep := null;
+revoke all on function app_private.init_chess_special_state() from public, anon, authenticated;
     v_capture_square := null;
     v_rook_from := null;
     v_rook_to := null;
@@ -393,6 +395,5 @@ end;
 $function$;
 
 
-revoke all on function app_private.init_chess_special_state() from public, anon, authenticated;
 revoke all on function app_private.submit_game_move(uuid,jsonb,jsonb,uuid,uuid,boolean) from public, anon;
 grant execute on function app_private.submit_game_move(uuid,jsonb,jsonb,uuid,uuid,boolean) to authenticated;
