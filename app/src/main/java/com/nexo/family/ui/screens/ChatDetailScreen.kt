@@ -982,7 +982,7 @@ fun ChatDetailScreen(
             title = { Text("Пригласить в игру", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Онлайн-партия с синхронизацией ходов пока доступна для крестиков-ноликов. Остальные игры можно запускать локально во вкладке «Игры».", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                    Text("Онлайн доступны крестики-нолики и упрощённые шахматы. Шашки и морской бой пока работают локально.", color = NexoColors.TextSecondary, fontSize = 12.sp)
                     if (!onlineGameError.isNullOrBlank()) {
                         Text(onlineGameError, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                     }
@@ -996,6 +996,17 @@ fun ChatDetailScreen(
                         Icon(Icons.Rounded.SportsEsports, null, tint = NexoColors.Turquoise)
                         Spacer(Modifier.width(8.dp))
                         Text("Крестики-нолики", color = NexoColors.TextPrimary)
+                    }
+                    TextButton(
+                        onClick = {
+                            onCreateGameInvite("chess")
+                            showGameInviteDialog = false
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Rounded.Extension, null, tint = NexoColors.Turquoise)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Шахматы", color = NexoColors.TextPrimary)
                     }
                 }
             },
