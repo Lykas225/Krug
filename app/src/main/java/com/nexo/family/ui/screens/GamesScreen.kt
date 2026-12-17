@@ -222,7 +222,6 @@ private fun OnlineTicTacToeGame(
     var isSubmittingMove by remember(session.id) { mutableStateOf(false) }
     var submittedFromState by remember(session.id) { mutableStateOf<String?>(null) }
     LaunchedEffect(session.stateJson, error) {
-        selected = -1
         if (error != null || (submittedFromState != null && session.stateJson != submittedFromState)) {
             isSubmittingMove = false
             submittedFromState = null
@@ -340,6 +339,7 @@ private fun OnlineChessGame(
     var submittedFromState by remember(session.id) { mutableStateOf<String?>(null) }
     var selected by remember(session.id) { mutableIntStateOf(-1) }
     LaunchedEffect(session.stateJson, error) {
+        selected = -1
         if (error != null || (submittedFromState != null && session.stateJson != submittedFromState)) {
             isSubmittingMove = false
             submittedFromState = null
