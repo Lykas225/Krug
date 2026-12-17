@@ -4,7 +4,7 @@
 - Android family communication app: «Круг» (repository: `Lykas225/Krug`).
 - Kotlin + Jetpack Compose + Supabase.
 - Application ID / namespace: `com.nexo.family`. Never change it.
-- Current stable release: `1.3.23` (`versionCode = 1003023`).
+- Current stable release: `1.3.24` (`versionCode = 1003024`).
 - Android configuration: compileSdk 35, minSdk 26, targetSdk 35, Java/Kotlin JVM target 17.
 - Compose BOM: `2025.01.00`; CI workflows use Gradle 8.9.
 
