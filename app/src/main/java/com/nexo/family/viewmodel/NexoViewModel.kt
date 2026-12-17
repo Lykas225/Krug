@@ -469,6 +469,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                     if (myRoleEnum == MemberRole.OWNER || myRoleEnum == MemberRole.ADMIN) {
                         loadInvitesFromServer()
                     }
+                    refreshFriends()
                     refreshChatAvatars(config, session)
                     syncChatBubbleColors(config, session)
                     startChatListPolling()
@@ -593,6 +594,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                 is ApiResult.Success -> {
                     _uiState.update { it.copy(friendRequestInfo = "Друг удалён из списка") }
                     refreshFriends()
+                    refreshChats()
                 }
                 is ApiResult.Error -> _uiState.update { it.copy(friendRequestInfo = result.message) }
             }
@@ -1496,7 +1498,14 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                         lastSeenChatTimes[remoteChat.id] = remoteChat.lastMessageAt
                     }
                 }
-                _uiState.update { it.copy(chats = uiChats) }
+                _uiState.update { state ->
+                    state.copy(
+                        chats = uiChats,
+                        selectedChatId = state.selectedChatId?.takeIf { selected ->
+                            uiChats.any { it.id == selected }
+                        }
+                    )
+                }
                 refreshChatAvatars(config, session)
             }
             is ApiResult.Error -> Unit
