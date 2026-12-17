@@ -289,9 +289,9 @@ begin
     end if;
     v_in_check := app_private.chess_in_check(v_new_board, v_opponent_side);
     v_has_winner := v_in_check
-      and not app_private.chess_has_legal_move(v_new_board, v_opponent_side);
+      and not app_private.chess_has_legal_move(v_new_board, v_opponent_side, v_castling_new, v_expected_ep);
     v_is_draw := not v_in_check
-      and not app_private.chess_has_legal_move(v_new_board, v_opponent_side);
+      and not app_private.chess_has_legal_move(v_new_board, v_opponent_side, v_castling_new, v_expected_ep);
 
     -- Ignore client-supplied result fields for chess; calculate them from the board.
     p_winner_id := case when v_has_winner then v_user_id else null end;
