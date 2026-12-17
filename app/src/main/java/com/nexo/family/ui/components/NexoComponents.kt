@@ -232,7 +232,8 @@ fun NexoCard(
         modifier = cardModifier,
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        border = BorderStroke(1.dp, borderColor),
+        border = BorderStroke(1.dp, if (NexoColors.GlassMode) borderColor.copy(alpha = 0.48f) else borderColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (NexoColors.GlassMode) 2.dp else 0.dp),
         content = content
     )
 }
