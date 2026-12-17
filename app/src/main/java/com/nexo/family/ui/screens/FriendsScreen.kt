@@ -62,6 +62,7 @@ fun FriendsScreen(
     onRefresh: () -> Unit
 ) {
     var email by remember { mutableStateOf("") }
+    var friendToRemove: FriendContact? by remember { mutableStateOf(null) }
 
     Column(
         modifier = Modifier.fillMaxSize().background(NexoColors.DeepNavy)
@@ -226,7 +227,7 @@ fun FriendsScreen(
                             TextButton(onClick = { onStartChat(friend.id, friend.name) }, enabled = !isLoading) {
                                 Text("Написать", color = NexoColors.Turquoise, fontSize = 12.sp)
                             }
-                            TextButton(onClick = { onRemoveFriend(friend.id) }, enabled = !isLoading) {
+                            TextButton(onClick = { friendToRemove = friend }, enabled = !isLoading) {
                                 Text("Удалить", color = NexoColors.DangerRed, fontSize = 11.sp)
                             }
                         }
@@ -234,5 +235,30 @@ fun FriendsScreen(
                 }
             }
         }
+    }
+
+    friendToRemove?.let { friend ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { friendToRemove = null },
+            title = { Text("Удалить друга?") },
+            text = {
+                Text(
+                    "Личный чат станет недоступен обоим, активные звонки завершатся, а доступ к вашим фото будет отозван. Сообщения и файлы, сохранённые другим человеком вне приложения, удалить удалённо нельзя."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !isLoading,
+                    onClick = {
+                        onRemoveFriend(friend.id)
+                        friendToRemove = null
+                    }
+                ) { Text("Удалить", color = NexoColors.DangerRed) }
+            },
+            dismissButton = {
+                TextButton(onClick = { friendToRemove = null }) { Text("Отмена") }
+            },
+            containerColor = NexoColors.GraphiteCard
+        )
     }
 }
