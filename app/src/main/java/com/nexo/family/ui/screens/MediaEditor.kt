@@ -156,7 +156,7 @@ private fun ColumnScope.PhotoEditor(bytes: ByteArray, onSave: (Uri, Boolean) -> 
     }
 
     Canvas(
-        Modifier.weight(1f).fillMaxWidth().pointerInput(image, drawingEnabled) {
+        Modifier.weight(1f).fillMaxWidth().pointerInput(image, drawingEnabled, editMode) {
             if (drawingEnabled || editMode != "draw") {
                 fun point(x: Float, y: Float): PointF {
                     val k = minOf(size.width / image.width.toFloat(), size.height / image.height.toFloat())
