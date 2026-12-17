@@ -43,7 +43,8 @@ fun GamesScreen(
     onInitialGameSessionConsumed: () -> Unit = {},
     onOpenOnlineSession: (String) -> Unit = {},
     onSubmitOnlineMove: (String, String, String, String?, String?, Boolean) -> Unit = { _, _, _, _, _, _ -> },
-    onCloseOnlineGame: () -> Unit = {}
+    onCloseOnlineGame: () -> Unit = {},
+    onCancelOnlineInvite: (String) -> Unit = {}
 ) {
     val games = listOf(
         GameInfo("Крестики-нолики", "Быстрая партия на двоих", "2 игрока · онлайн и локально", Icons.Rounded.Grid3x3),
@@ -77,6 +78,7 @@ fun GamesScreen(
                 currentUserId = currentUserId,
                 error = onlineGameError,
                 onMove = onSubmitOnlineMove,
+                onCancelInvite = onCancelOnlineInvite,
                 onBack = {
                     activeOnlineSessionId = null
                     selectedGame = null
@@ -133,6 +135,7 @@ private fun OnlineTicTacToeGame(
     currentUserId: String,
     error: String?,
     onMove: (String, String, String, String?, String?, Boolean) -> Unit,
+    onCancelInvite: (String) -> Unit,
     onBack: () -> Unit
 ) {
     var isSubmittingMove by remember(session.id) { mutableStateOf(false) }
@@ -233,6 +236,11 @@ private fun OnlineTicTacToeGame(
             Text(error, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp))
         }
         Spacer(Modifier.height(18.dp))
+        if (session.status == "waiting" && session.createdBy == currentUserId) {
+            TextButton(onClick = { onCancelInvite(session.id) }) {
+                Text("Отменить приглашение", color = MaterialTheme.colorScheme.error)
+            }
+        }
         TextButton(onClick = onBack) { Text("Выйти из партии", color = NexoColors.Turquoise) }
     }
 }
