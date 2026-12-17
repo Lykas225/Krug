@@ -421,7 +421,16 @@ com.nexo.family.ui.screens.MediaEditHost(onSave = { uri, photo -> vm.sendMediaFr
                             onSaveChatBubbleColor = { chatId, color -> vm.saveChatBubbleColor(chatId, color) },
                             onOpenGame = { title ->
                                 pendingGame = title
+                                pendingGameSessionId = null
                                 vm.selectTab(NexoTab.GAMES)
+                            },
+                            onOpenOnlineGame = { title, sessionId ->
+                                pendingGame = title
+                                pendingGameSessionId = sessionId
+                                vm.selectTab(NexoTab.GAMES)
+                            },
+                            onCreateGameInvite = { gameType ->
+                                vm.createOnlineGameInvite(activeChat.id, gameType)
                             }
                         )
 }
@@ -501,7 +510,18 @@ com.nexo.family.ui.screens.MediaEditHost(onSave = { uri, photo -> vm.sendMediaFr
 
                                         NexoTab.GAMES -> GamesScreen(
                                             initialGame = pendingGame,
-                                            onInitialGameConsumed = { pendingGame = null }
+                                            initialGameSessionId = pendingGameSessionId,
+                                            onlineGameSession = state.onlineGameSession,
+                                            isOnlineGameLoading = state.isOnlineGameLoading,
+                                            onlineGameError = state.onlineGameError,
+                                            currentUserId = state.currentUserId,
+                                            onInitialGameConsumed = { pendingGame = null },
+                                            onInitialGameSessionConsumed = { pendingGameSessionId = null },
+                                            onOpenOnlineSession = { vm.openOnlineGameSession(it) },
+                                            onSubmitOnlineMove = { id, move, newState, nextTurn, winner, draw ->
+                                                vm.submitOnlineGameMove(id, move, newState, nextTurn, winner, draw)
+                                            },
+                                            onCloseOnlineGame = { vm.closeOnlineGameSession() }
                                         )
 
                                         NexoTab.SETTINGS -> ProfileScreen(
