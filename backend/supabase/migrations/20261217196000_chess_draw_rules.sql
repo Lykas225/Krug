@@ -376,7 +376,7 @@ begin
       when substring(v_piece from 2 for 1) = 'P' or v_captured_piece is not null or v_is_en_passant then 0
       else v_halfmove_old + 1
     end;
-    if jsonb_typeof(p_new_state -> 'halfmoveClock') <> 'number'
+    if jsonb_typeof(p_new_state -> 'halfmoveClock') is distinct from 'number'
        or (p_new_state ->> 'halfmoveClock')::integer <> v_expected_halfmove then
       raise exception 'Invalid chess half-move clock' using errcode = '22023';
     end if;
