@@ -733,6 +733,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                             is ApiResult.Error -> fleetError = fleet.message
                         }
                     }
+                    if (activeOnlineGameSessionId != sessionId) return@launch
                     shouldPoll = loadedSession.status in setOf("waiting", "active")
                     _uiState.update { state ->
                         if (state.onlineGameSession?.id == null || state.onlineGameSession?.id == sessionId) {
