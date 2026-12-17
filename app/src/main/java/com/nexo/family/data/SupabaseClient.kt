@@ -1763,6 +1763,13 @@ class SupabaseClient {
 
     // --- Online games ---
 
+    private fun parseGameSessionResponse(raw: String): JSONObject {
+        val trimmed = raw.trim()
+        return if (trimmed.startsWith("[")) JSONArray(trimmed).optJSONObject(0)
+            ?: throw IllegalStateException("Сервер не вернул игровую партию")
+        else JSONObject(trimmed)
+    }
+
     private fun parseGameSession(obj: JSONObject): OnlineGameSession = OnlineGameSession(
         id = obj.optString("id", ""),
         chatId = obj.optString("chat_id", ""),
@@ -1839,7 +1846,7 @@ class SupabaseClient {
             http.newCall(req).execute().use { resp ->
                 val raw = resp.body?.string().orEmpty()
                 if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось принять приглашение"), resp.code)
-                else ApiResult.Success(parseGameSession(JSONObject(raw)))
+                else ApiResult.Success(parseGameSession(parseGameSessionResponse(raw)))
             }
         } catch (e: Exception) {
             ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
