@@ -88,10 +88,18 @@ import kotlin.math.roundToInt
 private const val GAME_INVITE_PREFIX = "krug://game-invite/"
 
 private fun gameInviteSlug(text: String): String? {
-    if (!text.startsWith(GAME_INVITE_PREFIX)) return null
-    return text.removePrefix(GAME_INVITE_PREFIX).takeIf {
-        it in setOf("tic_tac_toe", "chess", "checkers", "battleship")
+    val slug = if (text.startsWith(GAME_INVITE_PREFIX)) {
+        text.removePrefix(GAME_INVITE_PREFIX)
+    } else {
+        when (text.trim()) {
+            "Приглашение в игру: Крестики-нолики" -> "tic_tac_toe"
+            "Приглашение в игру: Шахматы" -> "chess"
+            "Приглашение в игру: Шашки" -> "checkers"
+            "Приглашение в игру: Морской бой" -> "battleship"
+            else -> return null
+        }
     }
+    return slug.takeIf { it in setOf("tic_tac_toe", "chess", "checkers", "battleship") }
 }
 
 private fun gameInviteTitle(slug: String): String = when (slug) {
@@ -937,7 +945,7 @@ fun ChatDetailScreen(
                     games.forEach { (slug, title) ->
                         TextButton(
                             onClick = {
-                                onSendMessage(GAME_INVITE_PREFIX + slug, null)
+                                onSendMessage("Приглашение в игру: $title", null)
                                 showGameInviteDialog = false
                             },
                             modifier = Modifier.fillMaxWidth()
