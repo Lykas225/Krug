@@ -532,7 +532,12 @@ com.nexo.family.ui.screens.MediaEditHost(onSave = { uri, photo -> vm.sendMediaFr
                                             onLoadVideo = { path -> vm.ensureGalleryPhotoLoaded(path) },
                                             onDelete = { item -> vm.changeGalleryItem(item, null) },
                                             onMove = { item, album -> vm.changeGalleryItem(item, album) },
-                                            onRefresh = { vm.refreshFamilyHubData() }
+                                            onRefresh = { vm.refreshFamilyHubData() },
+                                            friends = state.friends,
+                                            sharesByPhotoId = state.galleryPhotoSharesById,
+                                            onLoadPhotoShares = { vm.loadGalleryPhotoShares(it) },
+                                            onShareWithFriend = { photoId, friendId -> vm.shareGalleryPhotoWithFriend(photoId, friendId) },
+                                            onRevokePhotoShare = { photoId, friendId -> vm.revokeGalleryPhotoShare(photoId, friendId) }
                                         )
 
                                         NexoTab.FAMILY -> if (showFriendsHub) {
@@ -602,7 +607,12 @@ com.nexo.family.ui.screens.MediaEditHost(onSave = { uri, photo -> vm.sendMediaFr
                                             onLoadVideo = { path -> vm.ensureGalleryPhotoLoaded(path) },
                                             onDelete = { item -> vm.changeGalleryItem(item, null) },
                                             onMove = { item, album -> vm.changeGalleryItem(item, album) },
-                                            onRefresh = { vm.refreshFamilyHubData() }
+                                            onRefresh = { vm.refreshFamilyHubData() },
+                                            friends = state.friends,
+                                            sharesByPhotoId = state.galleryPhotoSharesById,
+                                            onLoadPhotoShares = { vm.loadGalleryPhotoShares(it) },
+                                            onShareWithFriend = { photoId, friendId -> vm.shareGalleryPhotoWithFriend(photoId, friendId) },
+                                            onRevokePhotoShare = { photoId, friendId -> vm.revokeGalleryPhotoShare(photoId, friendId) }
                                         )
                                     }
                                 }
