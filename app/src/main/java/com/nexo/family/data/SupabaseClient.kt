@@ -33,7 +33,8 @@ data class RemoteChat(
     val kind: String,
     val lastMessage: String = "",
     val lastMessageAt: String = "",
-    val lastSenderId: String = ""
+    val lastSenderId: String = "",
+    val encryptionScope: String = "family"
 )
 
 data class RemoteChatAvatar(val chatId: String, val storagePath: String)
@@ -110,7 +111,24 @@ data class RemoteGalleryPhoto(
     val albumName: String,
     val storagePath: String,
     val caption: String,
+    val createdAt: String,
+    val familyId: String
+)
+
+data class RemoteFriend(val userId: String, val displayName: String)
+
+data class RemoteFriendRequest(
+    val id: String,
+    val peerUserId: String,
+    val peerName: String,
+    val direction: String,
     val createdAt: String
+)
+
+data class RemoteGalleryPhotoShare(
+    val friendUserId: String,
+    val displayName: String,
+    val revokedAt: String?
 )
 
 
@@ -648,7 +666,7 @@ class SupabaseClient {
     ): ApiResult<List<RemoteChat>> = withContext(Dispatchers.IO) {
         try {
             val req = Request.Builder()
-                .url("${config.url}/rest/v1/rpc/list_my_chats_with_preview")
+                .url("${config.url}/rest/v1/rpc/list_my_chats_with_preview_v2")
                 .addHeader("apikey", config.anonKey)
                 .addHeader("Authorization", "Bearer $accessToken")
                 .addHeader("Content-Type", "application/json")
@@ -671,7 +689,8 @@ class SupabaseClient {
                             kind = obj.optString("kind", "family"),
                             lastMessage = obj.optString("last_message", ""),
                             lastMessageAt = obj.optString("last_message_at", ""),
-                            lastSenderId = obj.optString("last_sender_id", "")
+                            lastSenderId = obj.optString("last_sender_id", ""),
+                            encryptionScope = obj.optString("encryption_scope", "family")
                         )
                     )
                 }
@@ -723,7 +742,7 @@ class SupabaseClient {
                 .put("p_before_created_at", beforeCreatedAt)
                 .put("p_before_id", beforeId)
             val req = Request.Builder()
-                .url("${config.url}/rest/v1/rpc/list_chat_messages")
+                .url("${config.url}/rest/v1/rpc/list_chat_messages_v2")
                 .addHeader("apikey", config.anonKey)
                 .addHeader("Authorization", "Bearer $accessToken")
                 .addHeader("Content-Type", "application/json")
@@ -1329,7 +1348,7 @@ class SupabaseClient {
     ): ApiResult<List<RemoteGalleryPhoto>> = withContext(Dispatchers.IO) {
         try {
             val req = Request.Builder()
-                .url("${config.url}/rest/v1/gallery_photos?select=id,album_name,storage_path,caption,created_at&family_id=eq.$familyId&order=created_at.desc&limit=60")
+                .url("${config.url}/rest/v1/gallery_photos?select=id,family_id,album_name,storage_path,caption,created_at&order=created_at.desc&limit=60")
                 .addHeader("apikey", config.anonKey)
                 .addHeader("Authorization", "Bearer $accessToken")
                 .get()
@@ -1347,7 +1366,8 @@ class SupabaseClient {
                             albumName = obj.optString("album_name", "Семейные встречи"),
                             storagePath = obj.optString("storage_path", ""),
                             caption = obj.optString("caption", ""),
-                            createdAt = obj.optString("created_at", "")
+                            createdAt = obj.optString("created_at", ""),
+                            familyId = obj.optString("family_id", "")
                         )
                     )
                 }
