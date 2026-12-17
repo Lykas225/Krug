@@ -190,9 +190,12 @@ begin
     v_is_castle := v_piece = (v_side || 'K')
       and ((v_side = 'w' and v_from = 60 and v_to in (58,62))
         or (v_side = 'b' and v_from = 4 and v_to in (2,6)));
-    v_is_en_passant := v_piece = (v_side || 'P') and v_captured_piece is null
-      and v_ep_old = v_to and abs((v_to % 8) - (v_from % 8)) = 1
-      and (v_to / 8 - v_from / 8) = case when v_side = 'w' then -1 else 1 end;
+    v_is_en_passant := false;
+    if v_piece = (v_side || 'P') and v_captured_piece is null
+       and v_ep_old = v_to and abs((v_to % 8) - (v_from % 8)) = 1 then
+      if v_side = 'w' and (v_to / 8 - v_from / 8) = -1 then v_is_en_passant := true; end if;
+      if v_side = 'b' and (v_to / 8 - v_from / 8) = 1 then v_is_en_passant := true; end if;
+    end if;
     if v_piece is null or p_move ->> 'piece' is distinct from v_piece
        or v_captured_piece = (v_opponent_side || 'K') then
       raise exception 'Illegal chess move' using errcode = '22023';
@@ -266,9 +269,15 @@ begin
     if v_piece = (v_side || 'P') and abs(v_to - v_from) = 16 then
       v_expected_ep := (v_from + v_to) / 2;
     end if;
-    if v_castling_new is distinct from v_expected_castling
-       or (p_new_state ->> 'enPassantTarget') is distinct from case when v_expected_ep is null then null else v_expected_ep::text end then
-      raise exception 'Invalid chess special-move state' using errcode = '22023';
+    if v_castling_new is distinct from v_expected_castling then
+      raise exception 'Invalid chess castling rights' using errcode = '22023';
+    end if;
+    if v_expected_ep is null then
+      if p_new_state ->> 'enPassantTarget' is not null then
+        raise exception 'Invalid en passant target state' using errcode = '22023';
+      end if;
+    elsif p_new_state ->> 'enPassantTarget' is distinct from v_expected_ep::text then
+      raise exception 'Invalid en passant target state' using errcode = '22023';
     end if;
     for i in 0..63 loop
       v_old_value := v_old_board ->> i;
