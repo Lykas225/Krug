@@ -382,8 +382,7 @@ private fun LocalCheckersGame(onBack: () -> Unit) {
                                     if (selected >= 0 && index in moves) {
                                         val moving = board[selected]!!
                                         val updated = board.toMutableList()
-                                        val captured = if (kotlin.math.abs(index / 8 - selected / 8) == 2) (index / 2 + selected / 2) / 2 + ((selected % 8 + index % 8) / 2) - (((selected / 8 + index / 8) / 2) * 8) else -1
-                                        val capturedIndex = if (captured in 0..63) captured else -1
+                                        val capturedIndex = if (kotlin.math.abs(index / 8 - selected / 8) == 2) (((selected / 8 + index / 8) / 2) * 8) + ((selected % 8 + index % 8) / 2) else -1
                                         updated[index] = when {
                                             moving == "r" && index / 8 == 0 -> "R"
                                             moving == "b" && index / 8 == 7 -> "B"
@@ -446,7 +445,7 @@ private fun createFleet(): Set<Int> {
             val cells = (0 until size).map { offset ->
                 if (horizontal) row * 10 + col + offset else (row + offset) * 10 + col
             }
-            val inBounds = cells.all { it in 0..99 && it / 10 == row + if (horizontal) 0 else (it - row * 10) / 10 }
+            val inBounds = if (horizontal) col + size <= 10 else row + size <= 10
             if (!inBounds) continue
             val neighbors = cells.flatMap { cell ->
                 val r = cell / 10
