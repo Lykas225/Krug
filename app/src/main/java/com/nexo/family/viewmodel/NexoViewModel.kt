@@ -690,6 +690,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                 is ApiResult.Success -> {
                     _uiState.update { it.copy(onlineGameError = null) }
                     sendMessage(chatId, "krug://game-invite/$gameType/" + result.data)
+                    loadRecentOnlineGames(force = true)
                 }
                 is ApiResult.Error -> _uiState.update { it.copy(onlineGameError = result.message) }
             }
