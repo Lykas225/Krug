@@ -2,6 +2,7 @@ package com.nexo.family.ui.screens
 
 import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -21,6 +22,13 @@ import com.nexo.family.data.DriveBackup
 import java.io.File
 import java.security.MessageDigest
 import kotlinx.coroutines.launch
+
+/** В диалоге контекст обёрнут, поэтому ищем Activity внутри обёрток. */
+private tailrec fun Context.findActivity(): Activity = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> error("Не найден главный экран приложения")
+}
 
 /** Данные для регистрации приложения в Google Cloud. */
 @Suppress("DEPRECATION")
@@ -49,7 +57,7 @@ fun DriveRow(dir: File, files: List<File>, onRestored: () -> Unit) {
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         runCatching {
             check(result.resultCode == Activity.RESULT_OK) { "Вход отменён или приложение не зарегистрировано" }
-            Identity.getAuthorizationClient(context as Activity)
+            Identity.getAuthorizationClient(context.findActivity())
                 .getAuthorizationResultFromIntent(result.data).accessToken!!
         }.onSuccess { token = it; attempt++ }.onFailure { error = it.message }
     }
@@ -58,7 +66,7 @@ fun DriveRow(dir: File, files: List<File>, onRestored: () -> Unit) {
         val request = AuthorizationRequest.builder()
             .setRequestedScopes(listOf(Scope("https://www.googleapis.com/auth/drive.appdata")))
             .build()
-        Identity.getAuthorizationClient(context as Activity).authorize(request)
+        Identity.getAuthorizationClient(context.findActivity()).authorize(request)
             .addOnSuccessListener { result ->
                 if (!result.hasResolution()) {
                     token = result.accessToken
