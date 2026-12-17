@@ -153,6 +153,7 @@ fun ChatDetailScreen(
     var showAttachDialog by remember { mutableStateOf(false) }
     var showGifPicker by remember { mutableStateOf(false) }
     var showInfo by remember { mutableStateOf(false) }
+    var showChatActionsMenu by remember { mutableStateOf(false) }
     var showGameInviteDialog by remember { mutableStateOf(false) }
     var showPinnedDialog by remember { mutableStateOf(false) }
     var showEmoji by remember { mutableStateOf(false) }
@@ -493,20 +494,53 @@ fun ChatDetailScreen(
                                 fontSize = 11.sp
                             )
                         }
-                        IconButton(onClick = { searchMode = true }, modifier = Modifier.size(36.dp)) {
-                            Icon(Icons.Rounded.Search, contentDescription = "Поиск по переписке", tint = NexoColors.TextSecondary)
-                        }
-                        IconButton(onClick = { showMediaPanel = true }, modifier = Modifier.size(36.dp)) {
-                            Icon(Icons.Rounded.PhotoLibrary, contentDescription = "Медиа", tint = NexoColors.TextSecondary)
-                        }
-                        IconButton(onClick = { showGameInviteDialog = true }, modifier = Modifier.size(36.dp)) {
-                            Icon(Icons.Rounded.SportsEsports, contentDescription = "Пригласить в игру", tint = NexoColors.Turquoise)
-                        }
-                        IconButton(onClick = onCallClick, modifier = Modifier.size(36.dp)) {
-                            Icon(Icons.Rounded.Call, contentDescription = "Аудиозвонок", tint = NexoColors.Turquoise)
-                        }
-                        IconButton(onClick = onVideoCallClick, modifier = Modifier.size(36.dp)) {
-                            Icon(Icons.Rounded.Videocam, contentDescription = "Видеозвонок", tint = NexoColors.Purple)
+                        Box {
+                            IconButton(
+                                onClick = { showChatActionsMenu = true },
+                                modifier = Modifier.size(40.dp)
+                            ) {
+                                Icon(
+                                    Icons.Rounded.MoreVert,
+                                    contentDescription = "Действия чата",
+                                    tint = NexoColors.TextPrimary
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = showChatActionsMenu,
+                                onDismissRequest = { showChatActionsMenu = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("Информация о чате") },
+                                    leadingIcon = { Icon(Icons.Rounded.Info, contentDescription = null) },
+                                    onClick = { showChatActionsMenu = false; showInfo = true }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Поиск по переписке") },
+                                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                                    onClick = { showChatActionsMenu = false; searchMode = true }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Общие медиа") },
+                                    leadingIcon = { Icon(Icons.Rounded.PhotoLibrary, contentDescription = null) },
+                                    onClick = { showChatActionsMenu = false; showMediaPanel = true }
+                                )
+                                HorizontalDivider()
+                                DropdownMenuItem(
+                                    text = { Text("Пригласить в игру") },
+                                    leadingIcon = { Icon(Icons.Rounded.SportsEsports, contentDescription = null) },
+                                    onClick = { showChatActionsMenu = false; showGameInviteDialog = true }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Аудиозвонок") },
+                                    leadingIcon = { Icon(Icons.Rounded.Call, contentDescription = null) },
+                                    onClick = { showChatActionsMenu = false; onCallClick() }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Видеозвонок") },
+                                    leadingIcon = { Icon(Icons.Rounded.Videocam, contentDescription = null) },
+                                    onClick = { showChatActionsMenu = false; onVideoCallClick() }
+                                )
+                            }
                         }
                     }
                 }
