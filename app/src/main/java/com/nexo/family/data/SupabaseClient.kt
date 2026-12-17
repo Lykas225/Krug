@@ -665,37 +665,46 @@ class SupabaseClient {
         accessToken: String
     ): ApiResult<List<RemoteChat>> = withContext(Dispatchers.IO) {
         try {
-            val req = Request.Builder()
-                .url("${config.url}/rest/v1/rpc/list_my_chats_with_preview_v2")
+            fun request(functionName: String) = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/$functionName")
                 .addHeader("apikey", config.anonKey)
                 .addHeader("Authorization", "Bearer $accessToken")
                 .addHeader("Content-Type", "application/json")
                 .post("{}".toRequestBody(jsonMediaType))
                 .build()
 
-            http.newCall(req).execute().use { resp ->
-                val raw = resp.body?.string().orEmpty()
-                if (!resp.isSuccessful) {
-                    return@withContext ApiResult.Error(parseError(raw, "Ошибка загрузки чатов"), resp.code)
+            val v2Response = http.newCall(request("list_my_chats_with_preview_v2")).execute()
+            val (raw, hasScope) = if (v2Response.isSuccessful) {
+                v2Response.use { it.body?.string().orEmpty() } to true
+            } else {
+                v2Response.close()
+                val legacy = http.newCall(request("list_my_chats_with_preview")).execute()
+                legacy.use { response ->
+                    val body = response.body?.string().orEmpty()
+                    if (!response.isSuccessful) {
+                        return@withContext ApiResult.Error(parseError(body, "Ошибка загрузки чатов"), response.code)
+                    }
+                    body to false
                 }
-                val arr = JSONArray(raw)
-                val chats = mutableListOf<RemoteChat>()
-                for (i in 0 until arr.length()) {
-                    val obj = arr.getJSONObject(i)
-                    chats.add(
-                        RemoteChat(
-                            id = obj.optString("id", ""),
-                            title = obj.optString("title", "Чат"),
-                            kind = obj.optString("kind", "family"),
-                            lastMessage = obj.optString("last_message", ""),
-                            lastMessageAt = obj.optString("last_message_at", ""),
-                            lastSenderId = obj.optString("last_sender_id", ""),
-                            encryptionScope = obj.optString("encryption_scope", "family")
-                        )
-                    )
-                }
-                ApiResult.Success(chats)
             }
+
+            val arr = JSONArray(raw)
+            val chats = mutableListOf<RemoteChat>()
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                chats.add(
+                    RemoteChat(
+                        id = obj.optString("id", ""),
+                        title = obj.optString("title", "Чат"),
+                        kind = obj.optString("kind", "family"),
+                        lastMessage = obj.optString("last_message", ""),
+                        lastMessageAt = obj.optString("last_message_at", ""),
+                        lastSenderId = obj.optString("last_sender_id", ""),
+                        encryptionScope = if (hasScope) obj.optString("encryption_scope", "family") else "family"
+                    )
+                )
+            }
+            ApiResult.Success(chats)
         } catch (e: Exception) {
             ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
         }
