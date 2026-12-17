@@ -377,7 +377,88 @@ begin
       raise exception 'Illegal checkers move' using errcode = '22023';
     end if;
     if v_session.state ->> 'chain_from' is not null then
-      if (v_session.state ->> 'chain_from') !~ '^(0|[1-9]|[1-5][0-9]|6[0-3])'
+      if (v_session.state ->> 'chain_from') !~ '^(0|[1-9]|[1-5][0-9]|6[0-3])
+         or (v_session.state ->> 'chain_from')::integer <> v_from then
+        raise exception 'Continue the capture with the same checker' using errcode = '22023';
+      end if;
+    elsif app_private.checkers_side_has_capture(v_old_board,v_side)
+          and v_capture_index is null then
+      raise exception 'A capture is mandatory' using errcode = '22023';
+    end if;
+    v_expected_piece := case
+      when v_piece = 'r' and v_to / 8 = 0 then 'R'
+      when v_piece = 'b' and v_to / 8 = 7 then 'B'
+      else v_piece end;
+    for i in 0..63 loop
+      v_old_value := v_old_board ->> i;
+      v_new_value := v_new_board ->> i;
+      if v_new_value is not null and v_new_value not in ('r','R','b','B') then
+        raise exception 'Invalid checkers piece value' using errcode = '22023';
+      end if;
+      if i = v_from then
+        if v_new_value is not null then raise exception 'Checkers source square must be empty' using errcode = '22023'; end if;
+      elsif i = v_to then
+        if v_new_value is distinct from v_expected_piece then raise exception 'Checkers destination square does not match' using errcode = '22023'; end if;
+      elsif v_capture_index is not null and i = v_capture_index then
+        if v_new_value is not null then raise exception 'Captured checker must be removed' using errcode = '22023'; end if;
+      elsif v_new_value is distinct from v_old_value then
+        raise exception 'A checkers move may only change its source, destination and captured square' using errcode = '22023';
+      end if;
+    end loop;
+    v_chain_continues := v_capture_index is not null
+      and app_private.checkers_piece_has_capture(v_new_board,v_to,v_side);
+    if v_chain_continues then
+      if p_new_state ->> 'turn' is distinct from v_side
+         or p_new_state ->> 'chain_from' is distinct from v_to::text
+         or p_next_turn_user_id is distinct from v_user_id then
+        raise exception 'Continue the capture before passing the turn' using errcode = '22023';
+      end if;
+    else
+      if p_new_state ->> 'turn' is distinct from v_opponent_side
+         or p_new_state ? 'chain_from' and p_new_state -> 'chain_from' <> 'null'::jsonb then
+        raise exception 'Invalid next turn after checkers move' using errcode = '22023';
+      end if;
+      v_has_winner := not app_private.checkers_side_has_move(v_new_board,v_opponent_side);
+      if (v_has_winner and p_next_turn_user_id is not null)
+         or (not v_has_winner and p_next_turn_user_id is distinct from v_expected_next) then
+        raise exception 'Invalid next player after checkers move' using errcode = '22023';
+      end if;
+    end if;
+    if p_winner_id is distinct from (case when v_has_winner then v_user_id else null end) or p_is_draw then
+      raise exception 'Checkers result does not match the board' using errcode = '22023';
+    end if;
+    if v_has_winner and p_next_turn_user_id is not null then
+      raise exception 'A finished checkers game cannot have a next turn' using errcode = '22023';
+    end if;
+  else
+    raise exception 'Online move validation is not enabled for this game yet' using errcode = '22023';
+  end if;
+
+  select coalesce(max(m.move_number),0)+1 into v_move_number
+  from public.game_moves m where m.session_id = p_session_id;
+  insert into public.game_moves(session_id,move_number,player_id,move)
+  values (p_session_id,v_move_number,v_user_id,p_move);
+  update public.game_sessions s set
+    state = p_new_state,
+    status = case when v_has_winner or v_is_draw then 'finished' else 'active' end,
+    current_turn_user_id = case
+      when v_has_winner or v_is_draw then null
+      when v_session.game_type = 'checkers' and v_chain_continues then v_user_id
+      else p_next_turn_user_id end,
+    winner_id = p_winner_id,
+    is_draw = p_is_draw,
+    updated_at = now(),
+    finished_at = case when v_has_winner or v_is_draw then now() else null end
+  where s.id = p_session_id returning s.* into v_session;
+  return v_session;
+end;
+$function$;
+
+revoke all on function app_private.create_game_session(uuid,text,jsonb) from public, anon;
+grant execute on function app_private.create_game_session(uuid,text,jsonb) to authenticated;
+revoke all on function app_private.submit_game_move(uuid,jsonb,jsonb,uuid,uuid,boolean) from public, anon;
+grant execute on function app_private.submit_game_move(uuid,jsonb,jsonb,uuid,uuid,boolean) to authenticated;
+
          or (v_session.state ->> 'chain_from')::integer <> v_from then
         raise exception 'Continue the capture with the same checker' using errcode = '22023';
       end if;
