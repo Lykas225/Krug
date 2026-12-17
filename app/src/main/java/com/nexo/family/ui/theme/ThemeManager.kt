@@ -19,7 +19,8 @@ data class NexoThemeConfig(
     val card: Color,
     val text: Color,
     val bubbleMine: Color? = null,
-    val bubbleOther: Color? = null
+    val bubbleOther: Color? = null,
+    val glass: Boolean = true
 )
 
 data class NexoPreset(val id: String, val title: String, val config: NexoThemeConfig)
@@ -58,7 +59,18 @@ object ThemeManager {
         preset("mono", "Монохром", 0xFFE6E6E6, 0xFFA0A0A0, 0xFF000000, 0xFF141414, 0xFFF6F7FB),
         preset("mint", "Мята", 0xFF0E8F6E, 0xFF22B08A, 0xFFF0FAF6, 0xFFFFFFFF, 0xFF10302A),
         preset("peach", "Персик", 0xFFC4532D, 0xFFE0764A, 0xFFFFF5F0, 0xFFFFFFFF, 0xFF3A1F16),
-        preset("lavender", "Лаванда", 0xFF6D4FD1, 0xFF8E72E8, 0xFFF5F2FF, 0xFFFFFFFF, 0xFF221A40)
+        preset("lavender", "Лаванда", 0xFF6D4FD1, 0xFF8E72E8, 0xFFF5F2FF, 0xFFFFFFFF, 0xFF221A40),
+        preset("arctic-glass", "Арктическое стекло", 0xFF2878D0, 0xFF78B8F2, 0xFFEAF4FF, 0xFFDCEBFA, 0xFF142B45),
+        preset("pearl-glass", "Жемчуг", 0xFF697F9D, 0xFFA8BBD0, 0xFFF4F6FA, 0xFFE7ECF3, 0xFF202B3A),
+        preset("rose-glass", "Розовое стекло", 0xFFC65383, 0xFFF09BB8, 0xFFFFF0F5, 0xFFF7DDE8, 0xFF3B2030),
+        preset("sky-glass", "Небесное стекло", 0xFF278BC4, 0xFF70C7E9, 0xFFEAF8FF, 0xFFD9F0FA, 0xFF163447),
+        preset("sage-glass", "Шалфей", 0xFF477E69, 0xFF8BC4A6, 0xFFF0F7F2, 0xFFDCEBE1, 0xFF1E382B),
+        preset("sand-glass", "Песок", 0xFF9B7048, 0xFFD3A77A, 0xFFFAF3E9, 0xFFEFE2D0, 0xFF3C2B1D),
+        preset("cobalt-night", "Кобальтовая ночь", 0xFF4D8DFF, 0xFF9DBBFF, 0xFF080F22, 0xFF182744, 0xFFF4F7FF),
+        preset("carbon-glass", "Угольное стекло", 0xFFB5C4D8, 0xFF7F9AB8, 0xFF111820, 0xFF263440, 0xFFF4F7FA),
+        preset("violet-night", "Фиолетовая ночь", 0xFF9A7BFF, 0xFFC0AFFF, 0xFF100D20, 0xFF29213F, 0xFFF7F4FF),
+        preset("cherry-night", "Вишнёвый лёд", 0xFFE36D91, 0xFFFFAAC0, 0xFF1B0D16, 0xFF321A29, 0xFFFFF4F7),
+        preset("lime-dark", "Лайм", 0xFF9BCB45, 0xFFC8E58A, 0xFF10170A, 0xFF27351A, 0xFFF5F9EE)
     )
 
     val default: NexoThemeConfig get() = presets.first().config
@@ -88,6 +100,7 @@ object ThemeManager {
                 background = col("background", d.background),
                 card = col("card", d.card),
                 text = col("text", d.text),
+                glass = p.getBoolean("glass", true),
                 bubbleMine = colOrNull("bubbleMine"),
                 bubbleOther = colOrNull("bubbleOther")
             )
@@ -103,6 +116,7 @@ object ThemeManager {
         e.putInt("background", newConfig.background.toArgb())
         e.putInt("card", newConfig.card.toArgb())
         e.putInt("text", newConfig.text.toArgb())
+        e.putBoolean("glass", newConfig.glass)
         if (newConfig.bubbleMine != null) e.putInt("bubbleMine", newConfig.bubbleMine.toArgb()) else e.remove("bubbleMine")
         if (newConfig.bubbleOther != null) e.putInt("bubbleOther", newConfig.bubbleOther.toArgb()) else e.remove("bubbleOther")
         e.apply()
@@ -120,8 +134,8 @@ object ThemeManager {
         val text = c.text
         if (sameBase(c, default)) {
             NexoColors.DeepNavy = Color(0xFF070B16)
-            NexoColors.SurfaceBar = Color(0xFF0A0F1D)
-            NexoColors.GraphiteCard = Color(0xFF121A2B)
+            NexoColors.SurfaceBar = Color(0xFF0A0F1D).copy(alpha = if (c.glass) 0.88f else 1f)
+            NexoColors.GraphiteCard = Color(0xFF121A2B).copy(alpha = if (c.glass) 0.82f else 1f)
             NexoColors.GraphiteElevated = Color(0xFF1A2438)
             NexoColors.CardBorder = Color(0xFF222E47)
             NexoColors.Turquoise = Color(0xFF0A6CFF)
@@ -132,9 +146,9 @@ object ThemeManager {
             NexoColors.TextSecondary = Color(0xFFA3B0C8)
         } else {
             NexoColors.DeepNavy = bg
-            NexoColors.SurfaceBar = lerp(bg, text, 0.04f)
-            NexoColors.GraphiteCard = c.card
-            NexoColors.GraphiteElevated = lerp(c.card, text, 0.06f)
+            NexoColors.SurfaceBar = lerp(bg, text, 0.04f).copy(alpha = if (c.glass) 0.88f else 1f)
+            NexoColors.GraphiteCard = c.card.copy(alpha = if (c.glass) 0.82f else 1f)
+            NexoColors.GraphiteElevated = lerp(c.card, text, 0.06f).copy(alpha = if (c.glass) 0.90f else 1f)
             NexoColors.CardBorder = lerp(c.card, text, 0.12f)
             NexoColors.Turquoise = c.accent
             NexoColors.TurquoiseDim = lerp(bg, c.accent, 0.30f)
@@ -147,6 +161,7 @@ object ThemeManager {
         NexoColors.BubbleMine = c.bubbleMine ?: if (sameBase(c, default)) Color(0xFF0E4AB8) else NexoColors.TurquoiseDim
         NexoColors.BubbleOther = c.bubbleOther ?: if (sameBase(c, default)) Color(0xFF161F31) else NexoColors.GraphiteCard
         NexoColors.IsLight = bg.luminance() > 0.5f
+        NexoColors.GlassMode = c.glass
     }
 }
 
