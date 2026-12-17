@@ -566,7 +566,7 @@ private fun LocalBattleshipGame(onBack: () -> Unit) {
         }
 
         var updatedComputerShots = computerShots
-        var computerHit: Boolean
+        var computerHit = false
         do {
             val candidates = (0..99).filter { it !in updatedComputerShots }
             if (candidates.isEmpty()) break
