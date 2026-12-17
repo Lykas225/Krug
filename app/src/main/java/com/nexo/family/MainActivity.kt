@@ -525,7 +525,8 @@ com.nexo.family.ui.screens.MediaEditHost(onSave = { uri, photo -> vm.sendMediaFr
                                             },
                                             onCloseOnlineGame = { vm.closeOnlineGameSession() },
                                             onCancelOnlineInvite = { vm.cancelOnlineGameInvite(it) },
-                                            onSubmitBattleshipShot = { id, cell -> vm.submitOnlineBattleshipShot(id, cell) }
+                                            onSubmitBattleshipShot = { id, cell -> vm.submitOnlineBattleshipShot(id, cell) },
+                                            onRematch = { chatId, gameType -> vm.createOnlineGameInvite(chatId, gameType) }
                                         )
 
                                         NexoTab.SETTINGS -> ProfileScreen(
