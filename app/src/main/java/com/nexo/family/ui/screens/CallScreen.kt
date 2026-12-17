@@ -248,7 +248,7 @@ fun CallScreen(
                 )
                 CallRoundButton(
                     icon = Icons.Rounded.CallEnd,
-                    label = "Завершить",
+                    label = "Положить трубку",
                     onClick = onEndCall,
                     container = NexoColors.DangerRed,
                     iconTint = Color.White,
