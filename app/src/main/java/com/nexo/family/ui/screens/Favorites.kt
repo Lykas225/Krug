@@ -58,6 +58,8 @@ fun FavoritesDialog(onClose: () -> Unit) {
     var draft by remember { mutableStateOf("") }
     var searchQuery by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableStateOf("Все") }
+    var editingNote by remember { mutableStateOf<File?>(null) }
+    var editingText by remember { mutableStateOf("") }
     val visibleFiles = remember(files, searchQuery, selectedFilter) {
         files.filter { file ->
             val isNote = file.name.endsWith(".note")
@@ -120,6 +122,31 @@ fun FavoritesDialog(onClose: () -> Unit) {
             val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(shared.extension.lowercase()) ?: "*/*"
             context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
         }.onFailure { Toast.makeText(context, "Нечем открыть файл", Toast.LENGTH_LONG).show() }
+    }
+
+    editingNote?.let { note ->
+        AlertDialog(
+            onDismissRequest = { editingNote = null },
+            title = { Text("Изменить заметку") },
+            text = {
+                OutlinedTextField(
+                    value = editingText,
+                    onValueChange = { editingText = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 4,
+                    maxLines = 10,
+                    placeholder = { Text("Текст заметки") }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    runCatching { note.writeText(editingText) }
+                        .onSuccess { files = load(); sync(); editingNote = null }
+                        .onFailure { say("Не удалось сохранить заметку") }
+                }) { Text("Сохранить") }
+            },
+            dismissButton = { TextButton(onClick = { editingNote = null }) { Text("Отмена") } }
+        )
     }
 
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
@@ -263,7 +290,7 @@ fun FavoritesDialog(onClose: () -> Unit) {
                                 }
                                 Spacer(Modifier.width(10.dp))
                                 Box(
-                                    Modifier.weight(1f).then(if (!note) Modifier.clickable { open(f) } else Modifier)
+                                    Modifier.weight(1f).clickable { if (note) { editingNote = f; editingText = f.readText() } else open(f) }
                                         .padding(vertical = 2.dp)
                                 ) {
                                     if (note) {
