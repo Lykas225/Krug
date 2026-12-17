@@ -1832,6 +1832,29 @@ class SupabaseClient {
         }
     }
 
+    suspend fun fetchRecentGameSessions(
+        config: ServerConfig, accessToken: String
+    ): ApiResult<List<OnlineGameSession>> = withContext(Dispatchers.IO) {
+        try {
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/game_sessions?select=id,chat_id,game_type,created_by,opponent_id,status,current_turn_user_id,state,winner_id,is_draw,updated_at&order=updated_at.desc&limit=12")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .get().build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) {
+                    ApiResult.Error(parseError(raw, "Не удалось загрузить историю игр"), resp.code)
+                } else {
+                    val array = JSONArray(raw)
+                    ApiResult.Success(List(array.length()) { index -> parseGameSession(array.getJSONObject(index)) })
+                }
+            }
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
+        }
+    }
+
     suspend fun acceptGameSession(
         config: ServerConfig, accessToken: String, sessionId: String
     ): ApiResult<OnlineGameSession> = withContext(Dispatchers.IO) {
