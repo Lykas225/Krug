@@ -141,7 +141,15 @@ fun CallRoundButton(
             Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.44f))
         }
         Spacer(Modifier.height(6.dp))
-        Text(label, color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
+        Text(
+            label,
+            modifier = Modifier.widthIn(min = 64.dp, max = 92.dp),
+            color = Color.White.copy(alpha = 0.85f),
+            fontSize = 11.sp,
+            lineHeight = 13.sp,
+            maxLines = 2,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
     }
 }
 
