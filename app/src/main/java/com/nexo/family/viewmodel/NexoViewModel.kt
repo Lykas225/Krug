@@ -497,9 +497,8 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectTab(tab: NexoTab) {
         _uiState.update { it.copy(currentTab = tab, showProfile = false, selectedChatId = null) }
-        if (tab == NexoTab.EVENTS || tab == NexoTab.GALLERY) {
-            refreshFamilyHubData()
-        }
+        if (tab == NexoTab.EVENTS || tab == NexoTab.GALLERY) refreshFamilyHubData()
+        if (tab == NexoTab.FAMILY) refreshFriends()
     }
 
     fun openProfile() {
@@ -533,12 +532,14 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         refreshChatsOnly()
     }
 
-    fun startDirectChat(member: FamilyMember) {
+    fun startDirectChat(member: FamilyMember) = startDirectChat(member.id, member.name)
+
+    fun startDirectChat(friendUserId: String, friendName: String) {
         val config = storage.getServerConfig()
         val session = storage.getSession() ?: return
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
-            when (val res = client.getOrCreateDirectChat(config, session.accessToken, member.id)) {
+            when (val res = client.getOrCreateDirectChat(config, session.accessToken, friendUserId)) {
                 is ApiResult.Success -> {
                     val chatId = res.data
                     refreshChatsOnlySuspend(config, session)
@@ -547,11 +548,15 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 is ApiResult.Error -> {
                     _uiState.update { it.copy(isLoading = false) }
-                    showInfoDialog("Личный чат", res.message)
+                    showInfoDialog("Личный чат с $friendName", res.message)
                 }
             }
         }
     }
+
+    private fun encryptionKeyForChat(chatId: String): String? =
+        _uiState.value.chats.firstOrNull { it.id == chatId }?.encryptionKeyId
+            ?: _uiState.value.familyId
 
     fun sendMessage(chatId: String, rawText: String, reply: com.nexo.family.data.MessagePayload.Reply? = null) {
         val text = rawText.trim()
@@ -582,7 +587,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
             state.copy(messagesByChat = updatedMap, chats = updatedChats)
         }
         viewModelScope.launch {
-            val encryptedText = CryptoHelper.encryptText(_uiState.value.familyId, com.nexo.family.data.MessagePayload.wrap(text, reply))
+            val encryptedText = CryptoHelper.encryptText(encryptionKeyForChat(chatId), com.nexo.family.data.MessagePayload.wrap(text, reply))
             when (val res = client.sendChatMessage(config, session.accessToken, chatId, session.userId, encryptedText)) {
                 is ApiResult.Success -> {
                     removeOptimisticMessage(chatId, tempId)
@@ -611,7 +616,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         updateMessage(chatId, messageId) { it.copy(deliveryStatus = com.nexo.family.model.MessageDeliveryStatus.SENDING, deliveryError = null) }
         viewModelScope.launch {
             val reply = message.replyToId?.let { com.nexo.family.data.MessagePayload.Reply(it, message.replyName.orEmpty(), message.replyText.orEmpty()) }
-            val encryptedText = CryptoHelper.encryptText(_uiState.value.familyId, com.nexo.family.data.MessagePayload.wrap(message.text, reply))
+            val encryptedText = CryptoHelper.encryptText(encryptionKeyForChat(chatId), com.nexo.family.data.MessagePayload.wrap(message.text, reply))
             when (val result = client.sendChatMessage(config, session.accessToken, chatId, session.userId, encryptedText)) {
                 is ApiResult.Success -> {
                     removeOptimisticMessage(chatId, messageId)
@@ -665,7 +670,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                         "file" -> MessageKind.FILE
                         else -> MessageKind.TEXT
                     }
-                    val decryptedPayload = CryptoHelper.decryptText(_uiState.value.familyId, m.ciphertext)
+                    val decryptedPayload = CryptoHelper.decryptText(encryptionKeyForChat(chatId), m.ciphertext)
                     var displayText = decryptedPayload
                     var mediaPath: String? = null
                     var mediaName: String? = null
@@ -870,7 +875,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                                 st.copy(mediaCache = newCache)
                             }
                         }
-                        val encMeta = CryptoHelper.encryptText(_uiState.value.familyId, meta)
+                        val encMeta = CryptoHelper.encryptText(encryptionKeyForChat(chatId), meta)
                         when (val sendRes = client.sendChatMessage(config, session.accessToken, chatId, session.userId, encMeta, msgType)) {
                             is ApiResult.Success -> {
                                 loadMessagesOnce(config, session, chatId)
@@ -1128,7 +1133,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                     MessageKind.TEXT -> {
                         val text = "↪ ${m.senderName}:\n${m.text}"
                         val payload = com.nexo.family.data.MessagePayload.wrap(text, null)
-                        val encrypted = CryptoHelper.encryptText(_uiState.value.familyId, payload)
+                        val encrypted = CryptoHelper.encryptText(encryptionKeyForChat(targetChatId), payload)
                         client.sendChatMessage(config, session.accessToken, targetChatId, session.userId, encrypted)
                             .let { it is ApiResult.Success }
                     }
@@ -1198,7 +1203,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                     _uiState.update { st ->
                         st.copy(mediaCache = boundedByteCache(st.mediaCache, mapOf(objectPath to bytes), CHAT_MEDIA_CACHE_LIMIT_BYTES))
                     }
-                    val encMeta = CryptoHelper.encryptText(_uiState.value.familyId, meta.toString())
+                    val encMeta = CryptoHelper.encryptText(encryptionKeyForChat(chatId), meta.toString())
                     client.sendChatMessage(config, session.accessToken, chatId, session.userId, encMeta, messageType) is ApiResult.Success
                 }
                 is ApiResult.Error -> false
@@ -1228,7 +1233,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                             val newCache = boundedByteCache(st.mediaCache, mapOf(objectPath to bytes), CHAT_MEDIA_CACHE_LIMIT_BYTES)
                             st.copy(mediaCache = newCache)
                         }
-                        val encMeta = CryptoHelper.encryptText(_uiState.value.familyId, meta)
+                        val encMeta = CryptoHelper.encryptText(encryptionKeyForChat(chatId), meta)
                         when (val sendRes = client.sendChatMessage(config, session.accessToken, chatId, session.userId, encMeta, "photo")) {
                             is ApiResult.Success -> {
                                 loadMessagesOnce(config, session, chatId)
@@ -1266,7 +1271,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                             val newCache = boundedByteCache(st.mediaCache, mapOf(objectPath to bytes), CHAT_MEDIA_CACHE_LIMIT_BYTES)
                             st.copy(mediaCache = newCache)
                         }
-                        val encMeta = CryptoHelper.encryptText(_uiState.value.familyId, meta)
+                        val encMeta = CryptoHelper.encryptText(encryptionKeyForChat(chatId), meta)
                         when (val sendRes = client.sendChatMessage(config, session.accessToken, chatId, session.userId, encMeta, "voice")) {
                             is ApiResult.Success -> {
                                 loadMessagesOnce(config, session, chatId)
@@ -1436,7 +1441,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         return chats.mapIndexed { idx, c ->
             val isFam = c.kind == "family"
             val decryptedPreview = com.nexo.family.data.MessagePayload.parse(
-                CryptoHelper.decryptText(famId, c.lastMessage)
+                CryptoHelper.decryptText(encryptionKey, c.lastMessage)
             ).text
             val preview = decryptedPreview.ifBlank {
                 if (isFam) "Общий чат вашей семьи" else "Начните личную переписку"
@@ -1488,7 +1493,17 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
             }
             when (val gRes = client.fetchGalleryPhotos(config, session.accessToken, famId)) {
                 is ApiResult.Success -> {
-                    val mapped = gRes.data.map { GalleryPhoto(it.id, it.albumName, it.storagePath, it.caption, it.createdAt) }
+                    val mapped = gRes.data.map {
+                        GalleryPhoto(
+                            id = it.id,
+                            albumName = if (it.familyId == famId) it.albumName else "Поделились со мной",
+                            storagePath = it.storagePath,
+                            caption = it.caption,
+                            createdAt = it.createdAt,
+                            familyId = it.familyId,
+                            isSharedWithMe = it.familyId != famId
+                        )
+                    }
                     _uiState.update { it.copy(galleryPhotos = mapped) }
                     mapped.filterNot { com.nexo.family.ui.screens.isGalleryVideo(it.storagePath) }
                         .forEach { photo -> ensureGalleryPhotoLoaded(photo.storagePath) }
@@ -1861,7 +1876,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                         )
                     }
                     val callNote = if (isVideo) "📹 Начат видеозвонок" else "📞 Начат аудиозвонок"
-                    val encNote = CryptoHelper.encryptText(famId, callNote)
+                    val encNote = CryptoHelper.encryptText(encryptionKeyForChat(chatId), callNote)
                     client.sendChatMessage(config, session.accessToken, chatId, session.userId, encNote, "text")
                 }
                 is ApiResult.Error -> showInfoDialog("Звонок", res.message)
@@ -1957,7 +1972,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
             com.nexo.family.data.MessagePayload.Reply(it, old.replyName.orEmpty(), old.replyText.orEmpty())
         }
         val enc = CryptoHelper.encryptText(
-            _uiState.value.familyId,
+            encryptionKeyForChat(chatId),
             com.nexo.family.data.MessagePayload.wrap(clean, keepReply)
         )
         viewModelScope.launch {
