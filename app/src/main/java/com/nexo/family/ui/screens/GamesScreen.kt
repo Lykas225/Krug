@@ -946,7 +946,7 @@ private fun LocalChessGame(onBack: () -> Unit) {
             } else {
                 "Ничья · пат"
             }
-        } else if (halfmoveClock >= 100 || positionHistory.count { it == positionHistory.last() } >= 3 ||
+        } else if (nextHalfmove >= 100 || nextHistory.count { it == nextHistory.last() } >= 3 ||
             chessInsufficientMaterial(updated)) {
             winner = "Ничья · правило 50 ходов / повторение / недостаточно материала"
         }
