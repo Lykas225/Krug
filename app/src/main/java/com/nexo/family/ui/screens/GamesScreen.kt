@@ -38,7 +38,7 @@ fun GamesScreen(initialGame: String? = null, onInitialGameConsumed: () -> Unit =
     )
     var selectedGame by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(initialGame) {
-        if (initialGame in games.map { it.title }) {
+        if (initialGame != null && games.any { it.title == initialGame }) {
             selectedGame = initialGame
             onInitialGameConsumed()
         }
