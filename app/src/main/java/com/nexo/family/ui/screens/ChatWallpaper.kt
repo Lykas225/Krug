@@ -65,7 +65,7 @@ fun ChatWallpaper(chatId: String, modifier: Modifier = Modifier) {
     key(resumeVersion) {
         when {
         spec.startsWith("p") -> {
-            val colors = WALLPAPER_PRESETS.getOrNull(spec.drop(1).toIntOrNull() ?: -1)?.second ?: return
+            val colors = WALLPAPER_PRESETS.getOrNull(spec.drop(1).toIntOrNull() ?: -1)?.second ?: return@key
             Box(modifier.background(Brush.verticalGradient(colors)))
         }
         spec.startsWith("f:") -> {
