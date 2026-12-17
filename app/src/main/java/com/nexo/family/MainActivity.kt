@@ -179,6 +179,7 @@ fun NexoFamilyApp(activity: MainActivity, vm: NexoViewModel = viewModel()) {
     var otaError by remember { mutableStateOf<String?>(null) }
     val otaScope = rememberCoroutineScope()
     var pendingGame by remember { mutableStateOf<String?>(null) }
+    var pendingGameSessionId by remember { mutableStateOf<String?>(null) }
     var showFriendsHub by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.currentTab) {
