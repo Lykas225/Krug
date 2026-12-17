@@ -261,6 +261,7 @@ data class NexoUiState(
     val isUploadingGallery: Boolean = false,
     val activeCall: ActiveCallSession? = null,
     val onlineGameSession: OnlineGameSession? = null,
+    val onlineBattleshipFleet: List<Int> = emptyList(),
     val isOnlineGameLoading: Boolean = false,
     val onlineGameError: String? = null,
     val incomingCall: ActiveCallSession? = null,
