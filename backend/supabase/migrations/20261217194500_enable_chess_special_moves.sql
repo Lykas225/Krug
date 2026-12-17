@@ -183,6 +183,63 @@ begin
         raise exception 'Invalid en passant target' using errcode = '22023';
       end if;
     end if;
+    v_expected_ep := null;
+    v_capture_square := null;
+    v_rook_from := null;
+    v_rook_to := null;
+    v_is_castle := v_piece = (v_side || 'K')
+      and ((v_side = 'w' and v_from = 60 and v_to in (58,62))
+        or (v_side = 'b' and v_from = 4 and v_to in (2,6)));
+    v_is_en_passant := v_piece = (v_side || 'P') and v_captured_piece is null
+      and v_ep_old = v_to and abs((v_to % 8) - (v_from % 8)) = 1
+      and (v_to / 8 - v_from / 8) = case when v_side = 'w' then -1 else 1 end;
+    if v_piece is null or p_move ->> 'piece' is distinct from v_piece
+       or v_captured_piece = (v_opponent_side || 'K') then
+      raise exception 'Illegal chess move' using errcode = '22023';
+    end if;
+    if v_is_castle then
+      if v_side = 'w' then
+        if v_to = 62 then
+          if position('K' in v_castling_old) = 0 then raise exception 'White king-side castling is unavailable' using errcode = '22023'; end if;
+          v_rook_from := 63; v_rook_to := 61;
+          if v_old_board ->> 61 is not null or v_old_board ->> 62 is not null then raise exception 'Castling path is blocked' using errcode = '22023'; end if;
+        else
+          if position('Q' in v_castling_old) = 0 then raise exception 'White queen-side castling is unavailable' using errcode = '22023'; end if;
+          v_rook_from := 56; v_rook_to := 59;
+          if v_old_board ->> 59 is not null or v_old_board ->> 58 is not null or v_old_board ->> 57 is not null then raise exception 'Castling path is blocked' using errcode = '22023'; end if;
+        end if;
+      else
+        if v_to = 6 then
+          if position('k' in v_castling_old) = 0 then raise exception 'Black king-side castling is unavailable' using errcode = '22023'; end if;
+          v_rook_from := 7; v_rook_to := 5;
+          if v_old_board ->> 5 is not null or v_old_board ->> 6 is not null then raise exception 'Castling path is blocked' using errcode = '22023'; end if;
+        else
+          if position('q' in v_castling_old) = 0 then raise exception 'Black queen-side castling is unavailable' using errcode = '22023'; end if;
+          v_rook_from := 0; v_rook_to := 3;
+          if v_old_board ->> 3 is not null or v_old_board ->> 2 is not null or v_old_board ->> 1 is not null then raise exception 'Castling path is blocked' using errcode = '22023'; end if;
+        end if;
+      end if;
+      if v_old_board ->> v_rook_from is distinct from (v_side || 'R')
+         or app_private.chess_in_check(v_old_board, v_side) then
+        raise exception 'Castling through check is illegal' using errcode = '22023';
+      end if;
+      v_transit_board := jsonb_set(
+        jsonb_set(v_old_board, array[v_from::text], 'null'::jsonb, false),
+        array[(case when v_to > v_from then v_from + 1 else v_from - 1 end)::text],
+        to_jsonb(v_piece), false
+      );
+      if app_private.chess_in_check(v_transit_board, v_side) then
+        raise exception 'Castling through check is illegal' using errcode = '22023';
+      end if;
+    elsif v_is_en_passant then
+      v_capture_square := v_to - case when v_side = 'w' then -8 else 8 end;
+      if v_old_board ->> v_capture_square is distinct from (v_opponent_side || 'P') then
+        raise exception 'Invalid en passant capture' using errcode = '22023';
+      end if;
+    elsif not app_private.is_valid_chess_move(v_old_board, v_from, v_to, v_side) then
+      raise exception 'Illegal chess move' using errcode = '22023';
+    end if;
+
     if (select count(*) from jsonb_array_elements_text(v_old_board) as p(value) where p.value = 'wK') <> 1
        or (select count(*) from jsonb_array_elements_text(v_old_board) as p(value) where p.value = 'bK') <> 1 then
       raise exception 'Invalid chess position' using errcode = '22023';
@@ -394,6 +451,6 @@ revoke all on function app_private.init_chess_special_state() from public, anon,
 end;
 $function$;
 
-
+revoke all on function app_private.init_chess_special_state() from public, anon, authenticated;
 revoke all on function app_private.submit_game_move(uuid,jsonb,jsonb,uuid,uuid,boolean) from public, anon;
 grant execute on function app_private.submit_game_move(uuid,jsonb,jsonb,uuid,uuid,boolean) to authenticated;
