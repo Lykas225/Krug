@@ -364,10 +364,20 @@ private fun LocalCheckersGame(onBack: () -> Unit) {
     var redTurn by remember { mutableStateOf(true) }
     var selected by remember { mutableIntStateOf(-1) }
     var winner by remember { mutableStateOf<String?>(null) }
+    var mustContinueCapture by remember { mutableStateOf(false) }
     val moves = if (selected >= 0) checkerMoves(board, selected) else emptyList()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         GameHeader("Шашки", onBack)
-        Text(winner ?: if (redTurn) "Ход красных" else "Ход синих", color = NexoColors.Turquoise, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(
+            winner ?: when {
+                mustContinueCapture -> "Продолжите взятие этой шашкой"
+                redTurn -> "Ход красных"
+                else -> "Ход синих"
+            },
+            color = NexoColors.Turquoise,
+            fontWeight = FontWeight.Bold,
+            fontSize = 16.sp
+        )
         Spacer(Modifier.height(10.dp))
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             for (row in 0..7) {
@@ -384,7 +394,7 @@ private fun LocalCheckersGame(onBack: () -> Unit) {
                         }
                         Box(
                             Modifier.size(39.dp).clip(RoundedCornerShape(3.dp)).background(square)
-                                .clickable(enabled = winner == null && playable) {
+                                .clickable(enabled = winner == null && playable && (!mustContinueCapture || index in moves)) {
                                     if (selected >= 0 && index in moves) {
                                         val moving = board[selected]!!
                                         val updated = board.toMutableList()
@@ -406,8 +416,10 @@ private fun LocalCheckersGame(onBack: () -> Unit) {
                                         }
                                         if (canContinueWithPiece) {
                                             selected = index
+                                            mustContinueCapture = true
                                         } else {
                                             selected = -1
+                                            mustContinueCapture = false
                                             if (!anotherCaptureAvailable) {
                                                 redTurn = !redTurn
                                                 val nextSide = if (redTurn) "r" else "b"
@@ -438,7 +450,13 @@ private fun LocalCheckersGame(onBack: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         Text("Есть обязательное взятие, цепные взятия и превращение в дамку. Игра рассчитана на двух игроков за одним устройством.", color = NexoColors.TextSecondary, fontSize = 11.sp)
         Spacer(Modifier.height(8.dp))
-        Button(onClick = { board = initialCheckersBoard(); redTurn = true; selected = -1; winner = null }, colors = ButtonDefaults.buttonColors(containerColor = NexoColors.Turquoise)) {
+        Button(onClick = {
+            board = initialCheckersBoard()
+            redTurn = true
+            selected = -1
+            winner = null
+            mustContinueCapture = false
+        }, colors = ButtonDefaults.buttonColors(containerColor = NexoColors.Turquoise)) {
             Text("Новая партия", color = NexoColors.OnAccent)
         }
     }
