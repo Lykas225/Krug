@@ -243,7 +243,7 @@ private fun LazyGamesList(
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Играй вместе", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    Text("Сейчас доступны локальные партии на одном устройстве. Онлайн-приглашения и синхронизация будут добавлены отдельно.", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                    Text("Крестики-нолики доступны онлайн в личных чатах. Шахматы, шашки и морской бой пока работают локально.", color = NexoColors.TextSecondary, fontSize = 12.sp)
                 }
             }
         }
