@@ -178,6 +178,7 @@ fun NexoFamilyApp(activity: MainActivity, vm: NexoViewModel = viewModel()) {
     var otaBusy by remember { mutableStateOf(false) }
     var otaError by remember { mutableStateOf<String?>(null) }
     val otaScope = rememberCoroutineScope()
+    var pendingGame by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         otaUpdate = OtaUpdater.check(context)
@@ -411,7 +412,12 @@ com.nexo.family.ui.screens.MediaEditHost(onSave = { uri, photo -> vm.sendMediaFr
                             onTogglePin = { id -> vm.togglePin(activeChat.id, id) },
                             onRenameChat = { chatId, title -> vm.renameFamilyChat(chatId, title) },
                             onSetChatAvatar = { chatId, uri -> vm.setFamilyChatAvatar(chatId, uri) },
-                            onSaveChatBubbleColor = { chatId, color -> vm.saveChatBubbleColor(chatId, color) }
+                            onSaveChatBubbleColor = { chatId, color -> vm.saveChatBubbleColor(chatId, color) },
+                            onOpenGame = { title ->
+                                pendingGame = title
+                                vm.closeChat()
+                                vm.selectTab(NexoTab.GAMES)
+                            }
                         )
 }
 }
@@ -488,7 +494,10 @@ com.nexo.family.ui.screens.MediaEditHost(onSave = { uri, photo -> vm.sendMediaFr
 
                                         NexoTab.FAVORITES -> FavoritesHubScreen()
 
-                                        NexoTab.GAMES -> GamesScreen()
+                                        NexoTab.GAMES -> GamesScreen(
+                                            initialGame = pendingGame,
+                                            onInitialGameConsumed = { pendingGame = null }
+                                        )
 
                                         NexoTab.SETTINGS -> ProfileScreen(
                                             displayName = state.currentUserDisplayName,
