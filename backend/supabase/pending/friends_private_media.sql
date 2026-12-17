@@ -8,7 +8,9 @@
 --   * friend-aware chat/message labels and active-call discovery
 --   * per-photo sharing from the private family-gallery bucket
 --
--- No existing rows are deleted or rewritten.
+-- Applying this schema draft does not delete or rewrite existing rows.
+-- Runtime friend removal revokes share grants, ends active cross-family calls,
+-- and removes both memberships from that cross-family direct chat.
 
 create table if not exists public.friend_requests (
   id uuid primary key default gen_random_uuid(),
