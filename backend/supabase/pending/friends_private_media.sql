@@ -575,10 +575,11 @@ create index if not exists gallery_photo_shares_recipient_idx
 alter table public.gallery_photo_shares enable row level security;
 revoke all on table public.gallery_photo_shares from anon, authenticated;
 
--- Keep this helper outside the Data API's exposed public schema. RLS policies
--- can call it, while clients cannot invoke it as a public PostgREST RPC.
+-- Keep this helper outside Supabase's exposed API schemas (normally public
+-- and graphql_public). Do not add app_private to the project's exposed schemas.
+-- RLS policies can call it, but PostgREST must not publish it as an RPC.
 create schema if not exists app_private;
-revoke all on schema app_private from public, anon;
+revoke all on schema app_private from public, anon, authenticated;
 grant usage on schema app_private to authenticated;
 
 create or replace function app_private.can_read_shared_gallery_object(target_path text)
@@ -736,7 +737,7 @@ using (
   )
 );
 
-revoke all on function app_private.can_read_shared_gallery_object(text) from public, anon;
+revoke all on function app_private.can_read_shared_gallery_object(text) from public, anon, authenticated;
 revoke all on function public.share_gallery_photo_with_friend(uuid, uuid) from public, anon;
 revoke all on function public.revoke_gallery_photo_share(uuid, uuid) from public, anon;
 revoke all on function public.list_gallery_photo_shares(uuid) from public, anon;
