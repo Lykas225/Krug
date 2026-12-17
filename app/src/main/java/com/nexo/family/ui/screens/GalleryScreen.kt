@@ -79,6 +79,15 @@ fun GalleryScreen(
         if (uri != null) onUploadPhoto(uri, targetAlbumForUpload)
     }
 
+    LaunchedEffect(photos) {
+        selectedPhoto?.let { opened ->
+            if (photos.none { it.id == opened.id }) selectedPhoto = null
+        }
+        shareTargetPhoto?.let { sharing ->
+            if (photos.none { it.id == sharing.id }) shareTargetPhoto = null
+        }
+    }
+
     val displayed = remember(photos, selectedAlbum, searchQuery, newestFirst) {
         val filtered = photos.filter { photo ->
             (selectedAlbum == "Все фото" || photo.albumName == selectedAlbum) &&
