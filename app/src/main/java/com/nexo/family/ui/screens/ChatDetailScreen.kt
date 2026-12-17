@@ -737,7 +737,11 @@ fun ChatDetailScreen(
                                     contentAlignment = if (msg.isMine) Alignment.CenterEnd else Alignment.CenterStart
                                 ) {
                                     FilledTonalButton(
-                                        onClick = { onOpenGame(gameInviteTitle(inviteSlug)) },
+                                        onClick = {
+                                            val sessionId = gameInviteSessionId(msg.text)
+                                            if (sessionId != null) onOpenOnlineGame(gameInviteTitle(inviteSlug), sessionId)
+                                            else onOpenGame(gameInviteTitle(inviteSlug))
+                                        },
                                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp),
                                         colors = ButtonDefaults.filledTonalButtonColors(
                                             containerColor = NexoColors.Turquoise.copy(alpha = 0.16f),
