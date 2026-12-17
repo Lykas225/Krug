@@ -696,18 +696,18 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun loadRecentOnlineGames() {
+    fun loadRecentOnlineGames(force: Boolean = false) {
         val config = storage.getServerConfig()
         val authSession = storage.getSession() ?: return
-        if (!config.isConfigured || _uiState.value.isRecentOnlineGamesLoading) return
+        if (!config.isConfigured || (_uiState.value.isRecentOnlineGamesLoading && !force)) return
         viewModelScope.launch {
-            _uiState.update { it.copy(isRecentOnlineGamesLoading = true) }
+            _uiState.update { it.copy(isRecentOnlineGamesLoading = true, recentOnlineGamesError = null) }
             when (val result = client.fetchRecentGameSessions(config, authSession.accessToken)) {
                 is ApiResult.Success -> _uiState.update {
-                    it.copy(recentOnlineGames = result.data, isRecentOnlineGamesLoading = false)
+                    it.copy(recentOnlineGames = result.data, isRecentOnlineGamesLoading = false, recentOnlineGamesError = null)
                 }
                 is ApiResult.Error -> _uiState.update {
-                    it.copy(isRecentOnlineGamesLoading = false)
+                    it.copy(isRecentOnlineGamesLoading = false, recentOnlineGamesError = result.message)
                 }
             }
         }
@@ -798,7 +798,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                                     }
                                 }
                                 if (refreshed.data.status !in setOf("waiting", "active")) {
-                                    loadRecentOnlineGames()
+                                    loadRecentOnlineGames(force = true)
                                     break
                                 }
                             }
@@ -838,7 +838,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                             if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameSession = result.data, onlineGameError = null)
                             else state
                         }
-                        if (result.data.status == "finished") loadRecentOnlineGames()
+                        if (result.data.status == "finished") loadRecentOnlineGames(force = true)
                     }
                     is ApiResult.Error -> _uiState.update { it.copy(onlineGameError = result.message) }
                 }
@@ -861,7 +861,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                         if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameSession = result.data, onlineGameError = null)
                         else state
                     }
-                    if (result.data.status == "finished") loadRecentOnlineGames()
+                    if (result.data.status == "finished") loadRecentOnlineGames(force = true)
                 }
                 is ApiResult.Error -> _uiState.update { state ->
                     if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameError = result.message)
@@ -881,7 +881,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                     when (val refreshed = client.fetchGameSession(config, authSession.accessToken, sessionId)) {
                         is ApiResult.Success -> {
                             _uiState.update { it.copy(onlineGameSession = refreshed.data, onlineGameError = null) }
-                            loadRecentOnlineGames()
+                            loadRecentOnlineGames(force = true)
                         }
                         is ApiResult.Error -> _uiState.update { it.copy(onlineGameError = refreshed.message) }
                     }
