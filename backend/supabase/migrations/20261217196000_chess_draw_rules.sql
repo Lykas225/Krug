@@ -64,7 +64,7 @@ $function$;
 create or replace function app_private.init_chess_special_state()
 returns trigger
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $function$
 declare
