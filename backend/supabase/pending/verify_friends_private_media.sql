@@ -114,6 +114,13 @@ begin
     raise exception 'Missing shared-photo metadata SELECT policy';
   end if;
 
+  -- Removing a friend must also stop active calls before chat membership is revoked.
+  if position(
+    'update public.call_sessions' in pg_get_functiondef('public.remove_friend(uuid)'::regprocedure)
+  ) = 0 then
+    raise exception 'remove_friend does not close active call sessions';
+  end if;
+
   -- Internal trigger/event-trigger functions must no longer be client RPCs.
   foreach fn_name in array array[
     'public.push_dispatch(jsonb)',
