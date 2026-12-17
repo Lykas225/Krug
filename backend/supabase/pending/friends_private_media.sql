@@ -286,7 +286,7 @@ as $function$
   order by 2;
 $function$;
 
-revoke all on function public.are_friends(uuid, uuid) from public, anon;
+revoke all on function public.are_friends(uuid, uuid) from public, anon, authenticated;
 revoke all on function public.request_friend_by_email(text) from public, anon;
 revoke all on function public.respond_friend_request(uuid, boolean) from public, anon;
 revoke all on function public.remove_friend(uuid) from public, anon;
