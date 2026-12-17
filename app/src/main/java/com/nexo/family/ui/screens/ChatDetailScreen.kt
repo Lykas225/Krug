@@ -154,7 +154,8 @@ fun ChatDetailScreen(
     onSaveChatBubbleColor: (String, String?) -> Unit = { _, _ -> },
     onOpenGame: (String) -> Unit = {},
     onOpenOnlineGame: (String, String) -> Unit = { _, _ -> },
-    onCreateGameInvite: (String) -> Unit = {}
+    onCreateGameInvite: (String) -> Unit = {},
+    onlineGameError: String? = null
 ) {
     val context = LocalContext.current
     var draft by remember { mutableStateOf("") }
@@ -982,6 +983,9 @@ fun ChatDetailScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Онлайн-партия с синхронизацией ходов пока доступна для крестиков-ноликов. Остальные игры можно запускать локально во вкладке «Игры».", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                    if (!onlineGameError.isNullOrBlank()) {
+                        Text(onlineGameError, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                    }
                     TextButton(
                         onClick = {
                             onCreateGameInvite("tic_tac_toe")
