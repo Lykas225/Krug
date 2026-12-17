@@ -356,6 +356,11 @@ private fun OnlineChessGame(
     }
     val castlingRights = chessState.optString("castling", "")
     val enPassantTarget = if (chessState.isNull("enPassantTarget")) null else chessState.optInt("enPassantTarget").takeIf { it in 0..63 }
+    val halfmoveClock = chessState.optInt("halfmoveClock", 0)
+    val positionHistory = remember(session.stateJson) {
+        val history = chessState.optJSONArray("positionHistory") ?: JSONArray()
+        List(history.length()) { index -> history.optString(index) }
+    }
     val side = if (currentUserId == session.createdBy) "w" else "b"
     val turnName = chessState.optString("turn", "white")
     val moves = if (selected >= 0) chessMoves(board, selected, castlingRights, enPassantTarget) else emptyList()
@@ -372,11 +377,20 @@ private fun OnlineChessGame(
         val nextSide = if (side == "w") "b" else "w"
         val nextCastlingRights = chessNextCastlingRights(castlingRights, moving, from, to, board[to])
         val nextEnPassantTarget = if (moving[1] == 'P' && kotlin.math.abs(to - from) == 16) (from + to) / 2 else null
+        val isEnPassant = moving[1] == 'P' && to == enPassantTarget && board[to] == null && from % 8 != to % 8
+        val nextHalfmoveClock = if (moving[1] == 'P' || board[to] != null || isEnPassant) 0 else halfmoveClock + 1
+        val nextTurn = if (side == "w") "black" else "white"
+        val nextPositionKey = chessPositionKey(updated, nextTurn, nextCastlingRights, nextEnPassantTarget)
         val newState = JSONObject()
             .put("board", JSONArray().apply { updated.forEach { put(it ?: JSONObject.NULL) } })
-            .put("turn", if (side == "w") "black" else "white")
+            .put("turn", nextTurn)
             .put("castling", nextCastlingRights)
             .put("enPassantTarget", nextEnPassantTarget ?: JSONObject.NULL)
+            .put("halfmoveClock", nextHalfmoveClock)
+            .put("positionHistory", JSONArray().apply {
+                positionHistory.forEach { put(it) }
+                put(nextPositionKey)
+            })
         val move = JSONObject().put("from", from).put("to", to).put("piece", moving)
         if (isPromotion) move.put("promotion", promotion)
         isSubmittingMove = true
@@ -756,6 +770,29 @@ private fun chessPseudoMoves(
     return moves
 }
 
+private fun chessPositionKey(
+    board: List<String?>,
+    turn: String,
+    castlingRights: String,
+    enPassantTarget: Int?
+): String {
+    val canonical = board.joinToString(",") { it ?: "-" } +
+        "|" + turn + "|" + castlingRights + "|" + (enPassantTarget?.toString() ?: "-")
+    val digest = java.security.MessageDigest.getInstance("MD5")
+        .digest(canonical.toByteArray(Charsets.UTF_8))
+    return digest.joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
+}
+
+private fun chessInsufficientMaterial(board: List<String?>): Boolean {
+    val material = board.mapIndexedNotNull { index, piece ->
+        piece?.takeIf { it[1] != 'K' }?.let { index to it }
+    }
+    if (material.isEmpty()) return true
+    if (material.size == 1) return material[0].second[1] == 'B' || material[0].second[1] == 'N'
+    if (material.any { it.second[1] != 'B' }) return false
+    return material.map { (index, _) -> (index / 8 + index % 8) % 2 }.distinct().size == 1
+}
+
 private fun applyChessBoardMove(
     board: List<String?>,
     from: Int,
@@ -872,6 +909,10 @@ private fun LocalChessGame(onBack: () -> Unit) {
     var whiteTurn by remember { mutableStateOf(true) }
     var castlingRights by remember { mutableStateOf("KQkq") }
     var enPassantTarget by remember { mutableStateOf<Int?>(null) }
+    var halfmoveClock by remember { mutableIntStateOf(0) }
+    var positionHistory by remember {
+        mutableStateOf(listOf(chessPositionKey(initialChessBoard(), "white", "KQkq", null)))
+    }
     var selected by remember { mutableIntStateOf(-1) }
     var winner by remember { mutableStateOf<String?>(null) }
     var pendingPromotionTo by remember { mutableIntStateOf(-1) }
@@ -883,19 +924,31 @@ private fun LocalChessGame(onBack: () -> Unit) {
         val moving = board.getOrNull(from) ?: return
         val isPromotion = moving[1] == 'P' && (to / 8 == 0 || to / 8 == 7)
         val captured = board[to]
+        val isEnPassant = moving[1] == 'P' && to == enPassantTarget && captured == null && from % 8 != to % 8
         val updated = applyChessBoardMove(board, from, to, if (isPromotion) promotion else null, enPassantTarget)
-        castlingRights = chessNextCastlingRights(castlingRights, moving, from, to, captured)
-        enPassantTarget = if (moving[1] == 'P' && kotlin.math.abs(to - from) == 16) (from + to) / 2 else null
+        val nextRights = chessNextCastlingRights(castlingRights, moving, from, to, captured)
+        val nextEp = if (moving[1] == 'P' && kotlin.math.abs(to - from) == 16) (from + to) / 2 else null
+        val nextHalfmove = if (moving[1] == 'P' || captured != null || isEnPassant) 0 else halfmoveClock + 1
+        val nextTurnName = if (whiteTurn) "black" else "white"
+        val nextHistory = positionHistory + chessPositionKey(updated, nextTurnName, nextRights, nextEp)
+        castlingRights = nextRights
+        enPassantTarget = nextEp
+        halfmoveClock = nextHalfmove
+        positionHistory = nextHistory
         board = updated
         selected = -1
         pendingPromotionTo = -1
         val nextSide = if (whiteTurn) "b" else "w"
-        if (!chessHasLegalMove(updated, nextSide, castlingRights, enPassantTarget)) {
+        val hasLegalMove = chessHasLegalMove(updated, nextSide, castlingRights, enPassantTarget)
+        if (!hasLegalMove) {
             winner = if (chessIsInCheck(updated, nextSide)) {
                 if (nextSide == "w") "Победили чёрные · мат" else "Победили белые · мат"
             } else {
                 "Ничья · пат"
             }
+        } else if (halfmoveClock >= 100 || positionHistory.count { it == positionHistory.last() } >= 3 ||
+            chessInsufficientMaterial(updated)) {
+            winner = "Ничья · правило 50 ходов / повторение / недостаточно материала"
         }
         whiteTurn = !whiteTurn
     }
@@ -965,7 +1018,7 @@ private fun LocalChessGame(onBack: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         Text("Локальная партия: полные правила специальных ходов, шах, мат, пат и выбор превращения.", color = NexoColors.TextSecondary, fontSize = 11.sp)
         Spacer(Modifier.height(8.dp))
-        Button(onClick = { board = initialChessBoard(); whiteTurn = true; castlingRights = "KQkq"; enPassantTarget = null; selected = -1; pendingPromotionTo = -1; winner = null }, colors = ButtonDefaults.buttonColors(containerColor = NexoColors.Turquoise)) {
+        Button(onClick = { board = initialChessBoard(); whiteTurn = true; castlingRights = "KQkq"; enPassantTarget = null; halfmoveClock = 0; positionHistory = listOf(chessPositionKey(initialChessBoard(), "white", "KQkq", null)); selected = -1; pendingPromotionTo = -1; winner = null }, colors = ButtonDefaults.buttonColors(containerColor = NexoColors.Turquoise)) {
             Text("Новая партия", color = NexoColors.OnAccent)
         }
     }
