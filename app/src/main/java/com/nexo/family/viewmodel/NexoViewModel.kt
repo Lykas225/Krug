@@ -853,16 +853,17 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
             activeOnlineGameSessionId != sessionId ||
             _uiState.value.onlineGameSession?.id != sessionId
         ) return
+        val gameType = _uiState.value.onlineGameSession?.takeIf { it.id == sessionId }?.gameType ?: return
         _uiState.update { state ->
             if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameError = null) else state
         }
         viewModelScope.launch {
+            if (activeOnlineGameSessionId != sessionId) return@launch
             try {
                 when (val result = client.submitGameMove(
                     config, authSession.accessToken, sessionId,
                     JSONObject(moveJson), JSONObject(newStateJson),
-                    nextTurnUserId, winnerId, isDraw,
-                    _uiState.value.onlineGameSession?.takeIf { it.id == sessionId }?.gameType ?: "tic_tac_toe"
+                    nextTurnUserId, winnerId, isDraw, gameType
                 )) {
                     is ApiResult.Success -> {
                         _uiState.update { state ->
@@ -890,6 +891,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         if (_uiState.value.onlineGameSession?.let { it.id == sessionId && it.gameType == "battleship" } != true) return
         _uiState.update { it.copy(onlineGameError = null) }
         viewModelScope.launch {
+            if (activeOnlineGameSessionId != sessionId) return@launch
             when (val result = client.submitBattleshipShot(config, authSession.accessToken, sessionId, cell)) {
                 is ApiResult.Success -> {
                     _uiState.update { state ->
@@ -909,8 +911,9 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
     fun cancelOnlineGameInvite(sessionId: String) {
         val config = storage.getServerConfig()
         val authSession = storage.getSession()
-        if (!config.isConfigured || authSession == null || sessionId.isBlank()) return
+        if (!config.isConfigured || authSession == null || activeOnlineGameSessionId != sessionId || sessionId.isBlank()) return
         viewModelScope.launch {
+            if (activeOnlineGameSessionId != sessionId) return@launch
             when (val cancelled = client.cancelGameSession(config, authSession.accessToken, sessionId)) {
                 is ApiResult.Success -> {
                     when (val refreshed = client.fetchGameSession(config, authSession.accessToken, sessionId)) {
@@ -931,7 +934,11 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                         }
                     }
                 }
-                is ApiResult.Error -> _uiState.update { it.copy(onlineGameError = cancelled.message) }
+                is ApiResult.Error -> _uiState.update { state ->
+                    if (activeOnlineGameSessionId == sessionId && state.onlineGameSession?.id == sessionId) {
+                        state.copy(onlineGameError = cancelled.message)
+                    } else state
+                }
             }
         }
     }
