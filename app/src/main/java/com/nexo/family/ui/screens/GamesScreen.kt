@@ -286,7 +286,6 @@ private fun OnlineChessGame(
         }.getOrDefault(initialChessBoard())
     }
     val side = if (currentUserId == session.createdBy) "w" else "b"
-    val myTurnName = if (side == "w") "white" else "black"
     val turnName = runCatching { JSONObject(session.stateJson).optString("turn", "white") }.getOrDefault("white")
     val moves = if (selected >= 0) chessMoves(board, selected) else emptyList()
     val canMove = !isSubmittingMove && session.status == "active" &&
