@@ -728,6 +728,136 @@ class SupabaseClient {
         }
     }
 
+    suspend fun requestFriendByEmail(
+        config: ServerConfig,
+        accessToken: String,
+        email: String
+    ): ApiResult<Boolean> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject().put("p_email", email.trim())
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/request_friend_by_email")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            http.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) ApiResult.Error(parseError(resp.body?.string().orEmpty(), "Не удалось отправить запрос"), resp.code)
+                else ApiResult.Success(true)
+            }
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
+        }
+    }
+
+    suspend fun listMyFriends(
+        config: ServerConfig,
+        accessToken: String
+    ): ApiResult<List<RemoteFriend>> = withContext(Dispatchers.IO) {
+        try {
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/list_my_friends")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post("{}".toRequestBody(jsonMediaType))
+                .build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) return@withContext ApiResult.Error(parseError(raw, "Не удалось загрузить друзей"), resp.code)
+                val arr = JSONArray(raw)
+                ApiResult.Success((0 until arr.length()).map { i ->
+                    val o = arr.getJSONObject(i)
+                    RemoteFriend(o.optString("friend_user_id"), o.optString("display_name", "Друг"))
+                })
+            }
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети")
+        }
+    }
+
+    suspend fun listMyFriendRequests(
+        config: ServerConfig,
+        accessToken: String
+    ): ApiResult<List<RemoteFriendRequest>> = withContext(Dispatchers.IO) {
+        try {
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/list_my_friend_requests")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post("{}".toRequestBody(jsonMediaType))
+                .build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) return@withContext ApiResult.Error(parseError(raw, "Не удалось загрузить запросы"), resp.code)
+                val arr = JSONArray(raw)
+                ApiResult.Success((0 until arr.length()).map { i ->
+                    val o = arr.getJSONObject(i)
+                    RemoteFriendRequest(
+                        id = o.optString("id"),
+                        peerUserId = o.optString("peer_user_id"),
+                        peerName = o.optString("peer_name", "Пользователь"),
+                        direction = o.optString("direction", "incoming"),
+                        createdAt = o.optString("created_at", "")
+                    )
+                })
+            }
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети")
+        }
+    }
+
+    suspend fun respondFriendRequest(
+        config: ServerConfig,
+        accessToken: String,
+        requestId: String,
+        accept: Boolean
+    ): ApiResult<Boolean> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject().put("p_request_id", requestId).put("p_accept", accept)
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/respond_friend_request")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось обработать запрос"), resp.code)
+                else ApiResult.Success(raw.trim().trim('"') == "true")
+            }
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети")
+        }
+    }
+
+    suspend fun removeFriend(
+        config: ServerConfig,
+        accessToken: String,
+        friendUserId: String
+    ): ApiResult<Boolean> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject().put("p_friend_user_id", friendUserId)
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/remove_friend")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось удалить друга"), resp.code)
+                else ApiResult.Success(raw.trim().trim('"') == "true")
+            }
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети")
+        }
+    }
+
     suspend fun listChatMessages(
         config: ServerConfig,
         accessToken: String,
