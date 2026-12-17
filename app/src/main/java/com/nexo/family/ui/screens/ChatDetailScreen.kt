@@ -1368,7 +1368,15 @@ private fun MessageBubbleItem(
                 if (stickerLike) {
                     Text(msg.text.trim(), fontSize = 44.sp, lineHeight = 52.sp)
                     Box(Modifier.align(Alignment.End)) { MessageMeta(msg) }
-                } else when (msg.kind) {
+                } else val editMedia = LocalMediaEdit.current
+                if (cachedBytes != null && msg.mediaName?.startsWith("circle_") != true &&
+                    (msg.kind == MessageKind.PHOTO || (msg.kind == MessageKind.FILE && isGalleryVideo(msg.mediaName.orEmpty())))
+                ) {
+                    TextButton(onClick = {
+                        editMedia(if (msg.kind == MessageKind.PHOTO) "photo.jpg" else msg.mediaName.orEmpty(), cachedBytes)
+                    }) { Text("Изменить", color = NexoColors.TextPrimary, fontSize = 12.sp) }
+                }
+                when (msg.kind) {
                     MessageKind.PHOTO -> {
                         if (cachedBytes != null && isGifBytes(cachedBytes)) {
                             val aspect = remember(cachedBytes) { (imageAspect(cachedBytes) ?: 1f).coerceIn(0.8f, 2.0f) }
@@ -1419,6 +1427,8 @@ private fun MessageBubbleItem(
 
                     MessageKind.FILE -> if (msg.mediaName?.startsWith("circle_") == true) {
                         CircleVideoPlayer(cachedBytes, msg.id, onLongPress)
+                    } else if (isPlayable(msg.mediaName)) {
+                        MediaAttachment(msg.id, msg.mediaPath, msg.mediaName.orEmpty(), cachedBytes, onLongPress)
                     } else {
                         Row(
                             modifier = Modifier

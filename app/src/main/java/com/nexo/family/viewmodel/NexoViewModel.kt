@@ -43,7 +43,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
 
     private companion object {
         const val CHAT_MEDIA_CACHE_LIMIT_BYTES = 24L * 1024L * 1024L
-        const val GALLERY_CACHE_LIMIT_BYTES = 32L * 1024L * 1024L
+        const val GALLERY_CACHE_LIMIT_BYTES = 64L * 1024L * 1024L
     }
 
     /**
@@ -836,6 +836,10 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
                 var type = mime
+                if (uri.scheme == "file") {
+                    fileName = uri.lastPathSegment ?: fileName
+                    type = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(fileName.substringAfterLast('.')) ?: mime
+                }
                 uri.lastPathSegment?.takeIf { uri.scheme == "file" && it.startsWith("circle_") }?.let {
                     fileName = it
                     type = "video/mp4"
@@ -1486,7 +1490,8 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                 is ApiResult.Success -> {
                     val mapped = gRes.data.map { GalleryPhoto(it.id, it.albumName, it.storagePath, it.caption, it.createdAt) }
                     _uiState.update { it.copy(galleryPhotos = mapped) }
-                    mapped.forEach { photo -> ensureGalleryPhotoLoaded(photo.storagePath) }
+                    mapped.filterNot { com.nexo.family.ui.screens.isGalleryVideo(it.storagePath) }
+                        .forEach { photo -> ensureGalleryPhotoLoaded(photo.storagePath) }
                 }
                 is ApiResult.Error -> Unit
             }
@@ -1595,6 +1600,18 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** album == null — удалить, иначе перенести в альбом. */
+    fun changeGalleryItem(item: com.nexo.family.model.GalleryPhoto, album: String?) {
+        val config = storage.getServerConfig()
+        val session = storage.getSession() ?: return
+        viewModelScope.launch {
+            when (val res = client.changeGalleryRecord(config, session.accessToken, item.id, item.storagePath, album)) {
+                is ApiResult.Success -> refreshFamilyHubData()
+                is ApiResult.Error -> showInfoDialog("Галерея", res.message)
+            }
+        }
+    }
+
     fun uploadGalleryPhoto(uri: Uri, albumName: String) {
         val config = storage.getServerConfig()
         val session = storage.getSession() ?: return
@@ -1604,7 +1621,9 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update { it.copy(isUploadingGallery = true) }
             try {
                 val resolver = app.contentResolver
-                val mime = resolver.getType(uri) ?: "image/jpeg"
+                val mime = resolver.getType(uri)
+                    ?: android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(uri.toString().substringAfterLast('.'))
+                    ?: "image/jpeg"
                 var fileName = "family_photo.jpg"
                 resolver.query(uri, null, null, null, null)?.use { cursor ->
                     val nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
@@ -1613,9 +1632,18 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                         if (!queried.isNullOrBlank()) fileName = queried
                     }
                 }
+                if (mime.startsWith("video/")) {
+                    val ext = android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(mime) ?: "mp4"
+                    fileName = "video.$ext"
+                    val size = resolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: 0L
+                    if (size > 50L * 1024 * 1024) {
+                        showInfoDialog("Галерея", "Видео больше 50 МБ. Выберите ролик покороче.")
+                        return@launch
+                    }
+                }
                 val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
                 if (bytes == null || bytes.isEmpty()) {
-                    showInfoDialog("Галерея", "Не удалось прочитать выбранное фото.")
+                    showInfoDialog("Галерея", "Не удалось прочитать выбранный файл.")
                     return@launch
                 }
                 when (val up = client.uploadGalleryPhotoBytes(config, session.accessToken, famId, fileName, mime, bytes)) {
@@ -1638,7 +1666,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun ensureGalleryPhotoLoaded(path: String) {
+    fun ensureGalleryPhotoLoaded(path: String) {
         if (_uiState.value.galleryCache.containsKey(path)) return
         val config = storage.getServerConfig()
         val session = storage.getSession() ?: return

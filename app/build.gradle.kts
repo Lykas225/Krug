@@ -31,8 +31,8 @@ android {
         applicationId = "com.nexo.family"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1003025
-        versionName = "1.3.25"
+        versionCode = 1003029
+        versionName = "1.3.29"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
@@ -89,6 +89,9 @@ android {
 }
 
 dependencies {
+    implementation("androidx.media3:media3-transformer:1.5.1")
+    implementation("androidx.media3:media3-effect:1.5.1")
+    implementation("androidx.media3:media3-common:1.5.1")
     implementation("com.google.android.gms:play-services-auth:21.3.0")
     implementation("androidx.camera:camera-camera2:1.4.1")
     implementation("androidx.camera:camera-lifecycle:1.4.1")

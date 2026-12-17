@@ -374,6 +374,10 @@ fun NexoFamilyApp(activity: MainActivity, vm: NexoViewModel = viewModel()) {
 
                 when {
                     activeChat != null -> {
+androidx.compose.runtime.CompositionLocalProvider(
+ com.nexo.family.ui.screens.LocalMediaLoader provides { path -> vm.ensureMediaLoaded(path) }
+) {
+com.nexo.family.ui.screens.MediaEditHost(onSave = { uri, photo -> vm.sendMediaFromUri(activeChat.id, uri, isPhoto = photo) }) {
                         ChatDetailScreen(
                             chat = activeChat,
                             messages = state.messagesByChat[activeChat.id].orEmpty(),
@@ -409,6 +413,8 @@ fun NexoFamilyApp(activity: MainActivity, vm: NexoViewModel = viewModel()) {
                             onSetChatAvatar = { chatId, uri -> vm.setFamilyChatAvatar(chatId, uri) },
                             onSaveChatBubbleColor = { chatId, color -> vm.saveChatBubbleColor(chatId, color) }
                         )
+}
+}
                     }
 
                     state.showProfile -> {
@@ -523,6 +529,9 @@ fun NexoFamilyApp(activity: MainActivity, vm: NexoViewModel = viewModel()) {
                                             galleryCache = state.galleryCache,
                                             isUploading = state.isUploadingGallery,
                                             onUploadPhoto = { uri, album -> vm.uploadGalleryPhoto(uri, album) },
+                                            onLoadVideo = { path -> vm.ensureGalleryPhotoLoaded(path) },
+                                            onDelete = { item -> vm.changeGalleryItem(item, null) },
+                                            onMove = { item, album -> vm.changeGalleryItem(item, album) },
                                             onRefresh = { vm.refreshFamilyHubData() }
                                         )
                                     }

@@ -1,5 +1,6 @@
 package com.nexo.family.ui.screens
 
+import com.nexo.family.data.TimeFormat
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -45,10 +46,17 @@ fun GalleryScreen(
     galleryCache: Map<String, ByteArray>,
     isUploading: Boolean,
     onUploadPhoto: (Uri, String) -> Unit,
+    onLoadVideo: (String) -> Unit,
+    onDelete: (GalleryPhoto) -> Unit,
+    onMove: (GalleryPhoto, String) -> Unit,
     onRefresh: () -> Unit
 ) {
-    val albums = remember(photos) {
-        listOf("Все фото") + photos.map { it.albumName.trim() }.filter { it.isNotBlank() }.distinct().sorted()
+    val albumStore = androidx.compose.ui.platform.LocalContext.current
+        .getSharedPreferences("gallery_albums", android.content.Context.MODE_PRIVATE)
+    var ownAlbums by remember { mutableStateOf(albumStore.getStringSet("names", emptySet()).orEmpty().toSet()) }
+    var newAlbum by remember { mutableStateOf<String?>(null) }
+    val albums = remember(photos, ownAlbums) {
+        listOf("Все фото") + (photos.map { it.albumName.trim() } + ownAlbums).filter { it.isNotBlank() }.distinct().sorted()
     }
     var selectedAlbum by remember { mutableStateOf("Все фото") }
     var searchQuery by remember { mutableStateOf("") }
@@ -59,7 +67,7 @@ fun GalleryScreen(
     }
 
     val targetAlbumForUpload = if (selectedAlbum == "Все фото") "Семейные встречи" else selectedAlbum
-    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) onUploadPhoto(uri, targetAlbumForUpload)
     }
 
@@ -69,7 +77,7 @@ fun GalleryScreen(
                 (searchQuery.isBlank() ||
                     photo.albumName.contains(searchQuery.trim(), ignoreCase = true) ||
                     photo.caption.contains(searchQuery.trim(), ignoreCase = true) ||
-                    photo.createdAt.contains(searchQuery.trim(), ignoreCase = true))
+                    TimeFormat.dateLabel(photo.createdAt).contains(searchQuery.trim(), ignoreCase = true))
         }
         if (newestFirst) filtered.sortedByDescending { it.createdAt } else filtered.sortedBy { it.createdAt }
     }
@@ -121,7 +129,7 @@ fun GalleryScreen(
                     }
                 }
                 Button(
-                    onClick = { photoPicker.launch("image/*") },
+                    onClick = { photoPicker.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
                     enabled = !isUploading,
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
@@ -131,7 +139,7 @@ fun GalleryScreen(
                 ) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Фото", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("Добавить", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
             }
         }
@@ -179,7 +187,7 @@ fun GalleryScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            "фото · ${albums.size - 1} альб.",
+                            "фото и видео · ${albums.size - 1} альб.",
                             color = NexoColors.TextSecondary,
                             fontSize = 10.sp
                         )
@@ -191,7 +199,7 @@ fun GalleryScreen(
         if (isUploading) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Загружаем фотографию…", color = NexoColors.Turquoise, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Загружаем файл…", color = NexoColors.Turquoise, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     LinearProgressIndicator(
                     modifier = Modifier.fillMaxWidth(),
                     color = NexoColors.Turquoise,
@@ -230,6 +238,7 @@ fun GalleryScreen(
 
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item { AssistChip(onClick = { newAlbum = "" }, label = { Text("+ Альбом", color = NexoColors.Turquoise) }) }
                 items(albums) { album ->
                     val selected = album == selectedAlbum
                     FilterChip(
@@ -255,7 +264,7 @@ fun GalleryScreen(
 
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { SectionLabel("Фотографии семьи", "${displayed.size}") }
+                Box(Modifier.weight(1f)) { SectionLabel("Фото и видео семьи", "${displayed.size}") }
                 TextButton(onClick = { newestFirst = !newestFirst }) {
                     Icon(Icons.Rounded.Sort, contentDescription = null, modifier = Modifier.size(17.dp), tint = NexoColors.Turquoise)
                     Spacer(Modifier.width(4.dp))
@@ -277,7 +286,7 @@ fun GalleryScreen(
                         Spacer(Modifier.height(10.dp))
                         Text(if (searchQuery.isBlank()) "В этом альбоме пока нет фото" else "Ничего не найдено", color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(4.dp))
-                        Text(if (searchQuery.isBlank()) "Нажмите «+ Фото», чтобы загрузить первое воспоминание" else "Измените запрос или выберите другой альбом", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                        Text(if (searchQuery.isBlank()) "Нажмите «Добавить», чтобы загрузить фото или видео" else "Измените запрос или выберите другой альбом", color = NexoColors.TextSecondary, fontSize = 12.sp)
                         if (photos.isNotEmpty()) {
                             Spacer(Modifier.height(12.dp))
                             TextButton(onClick = {
@@ -291,8 +300,9 @@ fun GalleryScreen(
                 }
             }
         } else {
-            val rows = displayed.chunked(3)
-            items(rows) { rowPhotos ->
+            displayed.groupBy { TimeFormat.dateLabel(it.createdAt) }.forEach { (day, dayPhotos) ->
+            item { Text(day, color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
+            items(dayPhotos.chunked(3)) { rowPhotos ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -318,7 +328,9 @@ fun GalleryScreen(
                                     .background(NexoColors.GraphiteElevated),
                                 contentAlignment = Alignment.Center
                             ) {
-                                if (bitmap != null) {
+                                if (isGalleryVideo(photo.storagePath)) {
+                                    Icon(Icons.Rounded.PlayCircle, "Видео", tint = NexoColors.Turquoise, modifier = Modifier.size(40.dp))
+                                } else if (bitmap != null) {
                                     Image(
                                         bitmap = bitmap,
                                         contentDescription = photo.caption.ifBlank { photo.albumName },
@@ -334,7 +346,7 @@ fun GalleryScreen(
                                 }
                             }
                             Text(
-                                photo.albumName,
+                                "${TimeFormat.time(photo.createdAt)} · ${photo.albumName}",
                                 color = NexoColors.TextPrimary,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 10.sp,
@@ -349,10 +361,47 @@ fun GalleryScreen(
                     }
                 }
             }
+            }
 
         }
     }
 
+    }
+
+    newAlbum?.let { name ->
+        AlertDialog(
+            onDismissRequest = { newAlbum = null },
+            title = { Text("Новый альбом") },
+            text = { OutlinedTextField(name, { newAlbum = it.take(40) }, singleLine = true, label = { Text("Название") }) },
+            confirmButton = {
+                TextButton(enabled = name.isNotBlank() && name.trim() != "Все фото", onClick = {
+                    ownAlbums = ownAlbums + name.trim()
+                    albumStore.edit().putStringSet("names", ownAlbums).apply()
+                    selectedAlbum = name.trim()
+                    newAlbum = null
+                }) { Text("Создать") }
+            },
+            dismissButton = { TextButton(onClick = { newAlbum = null }) { Text("Отмена") } }
+        )
+    }
+
+    var editing by remember { mutableStateOf<GalleryPhoto?>(null) }
+    var confirmDelete by remember { mutableStateOf<GalleryPhoto?>(null) }
+    editing?.let { item ->
+        val data = galleryCache[item.storagePath]
+        if (data != null) MediaEditor(
+            item.storagePath.substringAfterLast('/'), data,
+            onSave = { uri, _ -> onUploadPhoto(uri, item.albumName) },
+            onDismiss = { editing = null }
+        )
+    }
+    confirmDelete?.let { item ->
+        AlertDialog(
+            onDismissRequest = { confirmDelete = null },
+            title = { Text("Удалить для всей семьи?") },
+            confirmButton = { TextButton(onClick = { onDelete(item); confirmDelete = null; selectedPhoto = null }) { Text("Удалить") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Отмена") } }
+        )
     }
 
     selectedPhoto?.let { photo ->
@@ -367,14 +416,18 @@ fun GalleryScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(photo.albumName, color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                            Text(photo.createdAt, color = NexoColors.TextSecondary, fontSize = 12.sp)
+                            Text("${TimeFormat.dateLabel(photo.createdAt)}, ${TimeFormat.time(photo.createdAt)}", color = NexoColors.TextSecondary, fontSize = 12.sp)
                         }
                         IconButton(onClick = { selectedPhoto = null }) {
                             Icon(Icons.Rounded.Close, contentDescription = "Закрыть фото", tint = NexoColors.TextPrimary)
                         }
                     }
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        if (bitmap != null) {
+                        if (isGalleryVideo(photo.storagePath)) {
+                            CompositionLocalProvider(LocalMediaLoader provides onLoadVideo) {
+                                MediaAttachment(photo.id, photo.storagePath, photo.storagePath.substringAfterLast('/'), bytes, {})
+                            }
+                        } else if (bitmap != null) {
                             Image(
                                 bitmap = bitmap,
                                 contentDescription = photo.caption.ifBlank { photo.albumName },
@@ -385,6 +438,19 @@ fun GalleryScreen(
                             CircularProgressIndicator(color = NexoColors.Turquoise)
                         }
                     }
+                    var albumMenu by remember { mutableStateOf(false) }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        TextButton(enabled = bytes != null, onClick = { editing = photo; selectedPhoto = null }) { Text("Изменить") }
+                        Box {
+                            TextButton(onClick = { albumMenu = true }) { Text("В альбом") }
+                            DropdownMenu(expanded = albumMenu, onDismissRequest = { albumMenu = false }) {
+                                albums.drop(1).filter { it != photo.albumName }.forEach { album ->
+                                    DropdownMenuItem(text = { Text(album) }, onClick = { onMove(photo, album); albumMenu = false; selectedPhoto = null })
+                                }
+                            }
+                        }
+                        TextButton(onClick = { confirmDelete = photo }) { Text("Удалить") }
+                    }
                     if (photo.caption.isNotBlank()) {
                         Text(photo.caption, color = NexoColors.TextPrimary, fontSize = 14.sp, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp))
                     }
@@ -393,3 +459,6 @@ fun GalleryScreen(
         }
     }
 }
+
+fun isGalleryVideo(path: String) =
+    path.substringAfterLast('.').lowercase() in setOf("mp4", "mov", "mkv", "webm", "3gp", "m4v")

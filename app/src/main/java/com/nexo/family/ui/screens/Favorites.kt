@@ -117,7 +117,7 @@ fun FavoritesDialog(onClose: () -> Unit) {
         }.onFailure { Toast.makeText(context, "Нечем открыть файл", Toast.LENGTH_LONG).show() }
     }
 
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize(), color = NexoColors.DeepNavy) {
             Column(
                 Modifier

@@ -1347,7 +1347,7 @@ class SupabaseClient {
                             albumName = obj.optString("album_name", "Семейные встречи"),
                             storagePath = obj.optString("storage_path", ""),
                             caption = obj.optString("caption", ""),
-                            createdAt = obj.optString("created_at", "").take(10)
+                            createdAt = obj.optString("created_at", "")
                         )
                     )
                 }
@@ -1407,6 +1407,34 @@ class SupabaseClient {
             }
         } catch (e: Exception) {
             ApiResult.Error("Ошибка сети")
+        }
+    }
+
+    suspend fun changeGalleryRecord(
+        config: ServerConfig,
+        accessToken: String,
+        id: String,
+        storagePath: String,
+        album: String?
+    ): ApiResult<Boolean> = withContext(Dispatchers.IO) {
+        try {
+            fun request(url: String) = Request.Builder().url(url)
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Prefer", "return=representation")
+            val row = request("${config.url}/rest/v1/gallery_photos?id=eq.$id")
+            if (album == null) row.delete()
+            else row.patch(okhttp3.RequestBody.create("application/json".toMediaType(), org.json.JSONObject().put("album_name", album).toString()))
+            val changed = http.newCall(row.build()).execute().use {
+                it.isSuccessful && it.body?.string().orEmpty().length > 2
+            }
+            if (!changed) return@withContext ApiResult.Error("Сервер не разрешил изменить запись")
+            if (album == null) runCatching {
+                http.newCall(request("${config.url}/storage/v1/object/family-gallery/$storagePath").delete().build()).execute().close()
+            }
+            ApiResult.Success(true)
+        } catch (e: Exception) {
+            ApiResult.Error("Нет связи с сервером")
         }
     }
 
