@@ -68,7 +68,7 @@ fun friendlyGameInviteText(text: String): String? {
 }
 
 fun replySnippet(m: ChatMessage): String = when (m.kind) {
-    MessageKind.TEXT -> m.text.replace('\n', ' ').trim().take(140)
+    MessageKind.TEXT -> (friendlyGameInviteText(m.text) ?: m.text).replace('\n', ' ').trim().take(140)
     MessageKind.PHOTO -> if ((m.mediaMime ?: "").contains("gif")) "GIF" else "📷 Фото"
     MessageKind.VOICE -> "🎤 Голосовое сообщение"
     MessageKind.FILE -> "📎 " + (m.mediaName ?: "Файл")
