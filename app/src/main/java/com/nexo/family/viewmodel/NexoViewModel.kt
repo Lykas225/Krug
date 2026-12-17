@@ -742,7 +742,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
     fun openOnlineGameSession(sessionId: String) {
         val config = storage.getServerConfig()
         val authSession = storage.getSession()
-        if (!config.isConfigured || authSession == null || sessionId.isBlank()) return
+        if (!config.isConfigured || authSession == null || activeOnlineGameSessionId != sessionId || sessionId.isBlank()) return
 
         activeOnlineGameSessionId = sessionId
         gameSessionLoadJob?.cancel()
@@ -849,8 +849,13 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
     ) {
         val config = storage.getServerConfig()
         val authSession = storage.getSession()
-        if (!config.isConfigured || authSession == null) return
-        _uiState.update { it.copy(onlineGameError = null) }
+        if (!config.isConfigured || authSession == null ||
+            activeOnlineGameSessionId != sessionId ||
+            _uiState.value.onlineGameSession?.id != sessionId
+        ) return
+        _uiState.update { state ->
+            if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameError = null) else state
+        }
         viewModelScope.launch {
             try {
                 when (val result = client.submitGameMove(
@@ -866,10 +871,14 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                         }
                         if (result.data.status == "finished") loadRecentOnlineGames(force = true)
                     }
-                    is ApiResult.Error -> _uiState.update { it.copy(onlineGameError = result.message) }
+                    is ApiResult.Error -> _uiState.update { state ->
+                        if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameError = result.message) else state
+                    }
                 }
             } catch (e: Exception) {
-                _uiState.update { it.copy(onlineGameError = "Не удалось подготовить ход.") }
+                _uiState.update { state ->
+                    if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameError = "Не удалось подготовить ход.") else state
+                }
             }
         }
     }
@@ -877,7 +886,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
     fun submitOnlineBattleshipShot(sessionId: String, cell: Int) {
         val config = storage.getServerConfig()
         val authSession = storage.getSession()
-        if (!config.isConfigured || authSession == null || cell !in 0..99) return
+        if (!config.isConfigured || authSession == null || activeOnlineGameSessionId != sessionId || cell !in 0..99) return
         if (_uiState.value.onlineGameSession?.let { it.id == sessionId && it.gameType == "battleship" } != true) return
         _uiState.update { it.copy(onlineGameError = null) }
         viewModelScope.launch {
@@ -906,10 +915,20 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                 is ApiResult.Success -> {
                     when (val refreshed = client.fetchGameSession(config, authSession.accessToken, sessionId)) {
                         is ApiResult.Success -> {
-                            _uiState.update { it.copy(onlineGameSession = refreshed.data, onlineGameError = null) }
+                            if (activeOnlineGameSessionId == sessionId) {
+                                _uiState.update { state ->
+                                    if (state.onlineGameSession?.id == sessionId) {
+                                        state.copy(onlineGameSession = refreshed.data, onlineGameError = null)
+                                    } else state
+                                }
+                            }
                             loadRecentOnlineGames(force = true)
                         }
-                        is ApiResult.Error -> _uiState.update { it.copy(onlineGameError = refreshed.message) }
+                        is ApiResult.Error -> _uiState.update { state ->
+                            if (activeOnlineGameSessionId == sessionId && state.onlineGameSession?.id == sessionId) {
+                                state.copy(onlineGameError = refreshed.message)
+                            } else state
+                        }
                     }
                 }
                 is ApiResult.Error -> _uiState.update { it.copy(onlineGameError = cancelled.message) }
