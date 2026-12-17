@@ -130,6 +130,8 @@ language plpgsql
 security definer
 set search_path = ''
 as $function$
+declare
+  v_removed boolean := false;
 begin
   if auth.uid() is null then
     raise exception using errcode = '28000', message = 'Authentication required';
@@ -146,6 +148,7 @@ begin
        or
        (requester_id = p_friend_user_id and addressee_id = auth.uid())
      );
+  v_removed := found;
 
   -- Revoke photo grants in both directions immediately.
   update public.gallery_photo_shares
@@ -157,8 +160,8 @@ begin
        (shared_by_user_id = p_friend_user_id and shared_with_user_id = auth.uid())
      );
 
-  -- Close cross-family direct chats created by the friend feature. Old
-  -- same-family direct chats and the shared family chat remain untouched.
+  -- Close cross-family direct chats created by the friend feature.
+  -- Existing same-family direct chats and the shared family chat remain untouched.
   delete from public.chat_members as cm
   using public.chats as c
   where cm.chat_id = c.id
@@ -172,7 +175,7 @@ begin
         and other_member.user_id <> cm.user_id
     );
 
-  return found;
+  return v_removed;
 end;
 $function$;
 
@@ -348,7 +351,12 @@ begin
   where u.id = p_other_user_id;
 
   insert into public.chats(family_id, title, kind, encryption_scope)
-  values (v_family_id, coalesce(v_title, 'Личный чат'), 'direct', 'chat')
+  values (
+    v_family_id,
+    coalesce(v_title, 'Личный чат'),
+    'direct',
+    case when v_family_id <> v_other_family_id then 'chat' else 'family' end
+  )
   returning id into v_chat_id;
 
   insert into public.chat_members(chat_id, user_id)
