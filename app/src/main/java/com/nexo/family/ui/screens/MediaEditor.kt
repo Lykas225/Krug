@@ -127,7 +127,7 @@ private fun ColumnScope.PhotoEditor(bytes: ByteArray, onSave: (Uri, Boolean) -> 
     val context = LocalContext.current
     val original = remember { decode(bytes) }
     if (original == null) {
-        Text("Не удалось открыть фото")
+        Text("Не удалось открыть фото", color = NexoColors.TextPrimary)
         TextButton(onClick = onDismiss) { Text("Закрыть") }
         return
     }
@@ -144,10 +144,12 @@ private fun ColumnScope.PhotoEditor(bytes: ByteArray, onSave: (Uri, Boolean) -> 
     var sticker by remember { mutableStateOf("") }
     var textPosition by remember { mutableStateOf(PointF(original.width / 2f, original.height * 0.88f)) }
     var stickerPosition by remember { mutableStateOf(PointF(original.width * 0.82f, original.height * 0.18f)) }
+    var showAdjust by remember { mutableStateOf(false) }
+    var showCrop by remember { mutableStateOf(false) }
 
     fun transform(rotate: Float, flip: Boolean) {
-        val m = Matrix().apply { postRotate(rotate); if (flip) postScale(-1f, 1f) }
-        image = Bitmap.createBitmap(image, 0, 0, image.width, image.height, m, true)
+        val matrix = Matrix().apply { postRotate(rotate); if (flip) postScale(-1f, 1f) }
+        image = Bitmap.createBitmap(image, 0, 0, image.width, image.height, matrix, true)
         strokes = emptyList()
         textPosition = PointF(image.width / 2f, image.height * 0.88f)
         stickerPosition = PointF(image.width * 0.82f, image.height * 0.18f)
@@ -155,99 +157,144 @@ private fun ColumnScope.PhotoEditor(bytes: ByteArray, onSave: (Uri, Boolean) -> 
         cropY = 0f..1f
     }
 
+    Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Изменить фото", modifier = Modifier.weight(1f), color = NexoColors.TextPrimary,
+            style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+        TextButton(onClick = onDismiss, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) { Text("Закрыть") }
+    }
     Canvas(
-        Modifier.weight(1f).fillMaxWidth().pointerInput(image, drawingEnabled, editMode) {
-            if (drawingEnabled || editMode != "draw") {
-                fun point(x: Float, y: Float): PointF {
-                    val k = minOf(size.width / image.width.toFloat(), size.height / image.height.toFloat())
-                    return PointF(
-                        ((x - (size.width - image.width * k) / 2) / k).coerceIn(0f, image.width.toFloat()),
-                        ((y - (size.height - image.height * k) / 2) / k).coerceIn(0f, image.height.toFloat())
-                    )
-                }
-                detectDragGestures(onDragStart = {
-                    val p = point(it.x, it.y)
-                    when (editMode) {
-                        "text" -> textPosition = p
-                        "sticker" -> stickerPosition = p
-                        else -> strokes = strokes + listOf(listOf(p))
+        Modifier.weight(1f).fillMaxWidth().padding(horizontal = 2.dp)
+            .pointerInput(image, drawingEnabled, editMode) {
+                if (drawingEnabled || editMode != "draw") {
+                    fun point(x: Float, y: Float): PointF {
+                        val scale = minOf(size.width / image.width.toFloat(), size.height / image.height.toFloat())
+                        return PointF(
+                            ((x - (size.width - image.width * scale) / 2) / scale).coerceIn(0f, image.width.toFloat()),
+                            ((y - (size.height - image.height * scale) / 2) / scale).coerceIn(0f, image.height.toFloat())
+                        )
                     }
-                }) { change, _ ->
-                    val p = point(change.position.x, change.position.y)
-                    when (editMode) {
-                        "text" -> textPosition = p
-                        "sticker" -> stickerPosition = p
-                        else -> if (strokes.isNotEmpty()) strokes = strokes.dropLast(1) + listOf(strokes.last() + p)
+                    detectDragGestures(onDragStart = {
+                        val p = point(it.x, it.y)
+                        when (editMode) {
+                            "text" -> textPosition = p
+                            "sticker" -> stickerPosition = p
+                            else -> strokes = strokes + listOf(listOf(p))
+                        }
+                    }) { change, _ ->
+                        val p = point(change.position.x, change.position.y)
+                        when (editMode) {
+                            "text" -> textPosition = p
+                            "sticker" -> stickerPosition = p
+                            else -> if (strokes.isNotEmpty()) strokes = strokes.dropLast(1) + listOf(strokes.last() + p)
+                        }
                     }
                 }
             }
-        }
     ) {
-        val k = minOf(size.width / image.width, size.height / image.height)
+        val scale = minOf(size.width / image.width, size.height / image.height)
         drawIntoCanvas {
-            val c = it.nativeCanvas
-            c.save()
-            c.translate((size.width - image.width * k) / 2, (size.height - image.height * k) / 2)
-            c.scale(k, k)
-            c.drawBitmap(image, 0f, 0f, paint(filter, brightness, contrast))
-            paintOver(c, image.width, image.height, strokes, text, textPosition, sticker, stickerPosition)
-            val frame = Paint().apply { style = Paint.Style.STROKE; color = android.graphics.Color.YELLOW; strokeWidth = 3f / k }
-            c.drawRect(cropX.start * image.width, cropY.start * image.height, cropX.endInclusive * image.width, cropY.endInclusive * image.height, frame)
-            c.restore()
+            val canvas = it.nativeCanvas
+            canvas.save()
+            canvas.translate((size.width - image.width * scale) / 2, (size.height - image.height * scale) / 2)
+            canvas.scale(scale, scale)
+            canvas.drawBitmap(image, 0f, 0f, paint(filter, brightness, contrast))
+            paintOver(canvas, image.width, image.height, strokes, text, textPosition, sticker, stickerPosition)
+            val frame = Paint().apply { style = Paint.Style.STROKE; color = android.graphics.Color.YELLOW; strokeWidth = 3f / scale }
+            canvas.drawRect(cropX.start * image.width, cropY.start * image.height,
+                cropX.endInclusive * image.width, cropY.endInclusive * image.height, frame)
+            canvas.restore()
         }
     }
-    Column(Modifier.fillMaxWidth().heightIn(max = 240.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        AssistChip(onClick = { transform(90f, false) }, label = { Text("Повернуть") })
-        AssistChip(onClick = { transform(0f, true) }, label = { Text("Отразить") })
-        FilterChip(selected = editMode == "draw" && drawingEnabled, onClick = { editMode = "draw"; drawingEnabled = !drawingEnabled }, label = { Text("Кисть") })
-        FilterChip(selected = editMode == "text", onClick = { editMode = "text" }, label = { Text("Переместить текст") })
-        FilterChip(selected = editMode == "sticker", onClick = { editMode = "sticker" }, label = { Text("Переместить стикер") })
-        AssistChip(onClick = { if (strokes.isNotEmpty()) strokes = strokes.dropLast(1) }, label = { Text("Отменить") })
-        AssistChip(onClick = { filter = 0; brightness = 0f; contrast = 1f; text = ""; sticker = ""; strokes = emptyList(); cropX = 0f..1f; cropY = 0f..1f; textPosition = PointF(image.width / 2f, image.height * 0.88f); stickerPosition = PointF(image.width * 0.82f, image.height * 0.18f) }, label = { Text("Сбросить") })
-        listOf("Оригинал", "Ч/б", "Сепия", "Тепло").forEachIndexed { i, label ->
-            FilterChip(selected = filter == i, onClick = { filter = i }, label = { Text(label) })
+
+    Column(
+        Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(max = 190.dp)
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            listOf("Оригинал", "Ч/б", "Сепия", "Тепло").forEachIndexed { index, label ->
+                FilterChip(selected = filter == index, onClick = { filter = index },
+                    label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+                    modifier = Modifier.weight(1f))
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            FilterChip(selected = drawingEnabled, onClick = { drawingEnabled = !drawingEnabled; editMode = "draw" },
+                label = { Text("Рисовать", style = MaterialTheme.typography.labelSmall) }, modifier = Modifier.weight(1f))
+            FilterChip(selected = editMode == "text", onClick = { editMode = "text"; drawingEnabled = false },
+                label = { Text("Текст", style = MaterialTheme.typography.labelSmall) }, modifier = Modifier.weight(1f))
+            FilterChip(selected = editMode == "sticker", onClick = { editMode = "sticker"; drawingEnabled = false },
+                label = { Text("Стикер", style = MaterialTheme.typography.labelSmall) }, modifier = Modifier.weight(1f))
+            AssistChip(onClick = { if (strokes.isNotEmpty()) strokes = strokes.dropLast(1) },
+                label = { Text("Отмена", style = MaterialTheme.typography.labelSmall) })
+        }
+        OutlinedTextField(
+            value = text, onValueChange = { text = it }, modifier = Modifier.fillMaxWidth(),
+            singleLine = true, textStyle = MaterialTheme.typography.bodySmall,
+            label = { Text("Подпись", style = MaterialTheme.typography.labelSmall) },
+            shape = RoundedCornerShape(12.dp)
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf("❤️", "😂", "🔥", "👍", "🎉", "⭐", "😍", "🌿").forEach { emoji ->
+                FilterChip(selected = sticker == emoji, onClick = {
+                    sticker = if (sticker == emoji) "" else emoji
+                    editMode = "sticker"; drawingEnabled = false
+                }, label = { Text(emoji) }, modifier = Modifier.weight(1f))
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            AssistChip(onClick = { transform(90f, false) }, label = { Text("Поворот") })
+            AssistChip(onClick = { transform(0f, true) }, label = { Text("Отразить") })
+            AssistChip(onClick = { showAdjust = !showAdjust }, label = { Text("Свет") })
+            AssistChip(onClick = { showCrop = !showCrop }, label = { Text("Обрезка") })
+            AssistChip(onClick = {
+                filter = 0; brightness = 0f; contrast = 1f; text = ""; sticker = ""; strokes = emptyList()
+                cropX = 0f..1f; cropY = 0f..1f
+                textPosition = PointF(image.width / 2f, image.height * 0.88f)
+                stickerPosition = PointF(image.width * 0.82f, image.height * 0.18f)
+            }, label = { Text("Сброс") })
+        }
+        if (showAdjust) {
+            Text("Яркость", style = MaterialTheme.typography.labelSmall, color = NexoColors.TextSecondary)
+            Slider(brightness, { brightness = it }, valueRange = -80f..80f, modifier = Modifier.height(30.dp))
+            Text("Контраст", style = MaterialTheme.typography.labelSmall, color = NexoColors.TextSecondary)
+            Slider(contrast, { contrast = it }, valueRange = 0.5f..1.6f, modifier = Modifier.height(30.dp))
+        }
+        if (showCrop) {
+            Text("Границы обрезки", style = MaterialTheme.typography.labelSmall, color = NexoColors.TextSecondary)
+            RangeSlider(cropX, { if (it.endInclusive - it.start > 0.1f) cropX = it }, modifier = Modifier.height(30.dp))
+            RangeSlider(cropY, { if (it.endInclusive - it.start > 0.1f) cropY = it }, modifier = Modifier.height(30.dp))
         }
     }
-    Text("Свет и контраст", style = MaterialTheme.typography.labelMedium, color = NexoColors.TextSecondary)
-    Slider(brightness, { brightness = it }, valueRange = -80f..80f)
-    Slider(contrast, { contrast = it }, valueRange = 0.5f..1.6f)
-    Text("Обрезка", style = MaterialTheme.typography.labelMedium, color = NexoColors.TextSecondary)
-    RangeSlider(cropX, { if (it.endInclusive - it.start > 0.1f) cropX = it })
-    RangeSlider(cropY, { if (it.endInclusive - it.start > 0.1f) cropY = it })
-    OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().heightIn(min = 48.dp), singleLine = true, textStyle = MaterialTheme.typography.bodyMedium, label = { Text("Подпись на фото", style = MaterialTheme.typography.labelSmall) })
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        listOf("❤️", "😂", "🔥", "👍", "🎉", "⭐", "😍", "🌿").forEach { emoji ->
-            FilterChip(selected = sticker == emoji, onClick = { sticker = if (sticker == emoji) "" else emoji; editMode = "sticker" }, label = { Text(emoji) })
-        }
-    }
-    Text("Текст и стикер можно двигать по фото", style = MaterialTheme.typography.labelSmall, color = NexoColors.TextSecondary)
-    EditorButtons(busy = false, onDismiss = onDismiss) {
-        runCatching {
-            val result = Bitmap.createBitmap(image.width, image.height, Bitmap.Config.ARGB_8888)
-            val c = android.graphics.Canvas(result)
-            c.drawBitmap(image, 0f, 0f, paint(filter, brightness, contrast))
-            paintOver(c, image.width, image.height, strokes, "")
-            val x = (cropX.start * image.width).toInt()
-            val y = (cropY.start * image.height).toInt()
-            val cut = Bitmap.createBitmap(
-                result, x, y,
-                (cropX.endInclusive * image.width).toInt() - x,
-                (cropY.endInclusive * image.height).toInt() - y
-            ).copy(Bitmap.Config.ARGB_8888, true)
-            paintOver(android.graphics.Canvas(cut), cut.width, cut.height, emptyList(), text, PointF(textPosition.x - x, textPosition.y - y), sticker, PointF(stickerPosition.x - x, stickerPosition.y - y))
-            val file = File(context.cacheDir, "edit_${System.currentTimeMillis()}.jpg")
-            file.outputStream().use { cut.compress(Bitmap.CompressFormat.JPEG, 92, it) }
-            onSave(Uri.fromFile(file), true)
-            onDismiss()
-        }.onFailure { Toast.makeText(context, "Не удалось сохранить фото", Toast.LENGTH_LONG).show() }
-    }
+    Row(Modifier.fillMaxWidth().padding(top = 5.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(vertical = 9.dp)) { Text("Отмена") }
+        Button(onClick = {
+            runCatching {
+                val result = Bitmap.createBitmap(image.width, image.height, Bitmap.Config.ARGB_8888)
+                val canvas = android.graphics.Canvas(result)
+                canvas.drawBitmap(image, 0f, 0f, paint(filter, brightness, contrast))
+                paintOver(canvas, image.width, image.height, strokes, "")
+                val left = (cropX.start * image.width).toInt()
+                val top = (cropY.start * image.height).toInt()
+                val width = ((cropX.endInclusive * image.width).toInt() - left).coerceAtLeast(1)
+                val height = ((cropY.endInclusive * image.height).toInt() - top).coerceAtLeast(1)
+                val cropped = Bitmap.createBitmap(result, left, top, width, height).copy(Bitmap.Config.ARGB_8888, true)
+                paintOver(android.graphics.Canvas(cropped), cropped.width, cropped.height, emptyList(), text,
+                    PointF(textPosition.x - left, textPosition.y - top), sticker,
+                    PointF(stickerPosition.x - left, stickerPosition.y - top))
+                val file = File(context.cacheDir, "edit_${System.currentTimeMillis()}.jpg")
+                file.outputStream().use { cropped.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+                onSave(Uri.fromFile(file), true)
+                onDismiss()
+            }.onFailure { Toast.makeText(context, "Не удалось сохранить фото", Toast.LENGTH_LONG).show() }
+        }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 9.dp)) { Text("Сохранить") }
     }
 }
 
 @Composable
 private fun EditorButtons(busy: Boolean, onDismiss: () -> Unit, onSave: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         TextButton(onClick = onDismiss, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) { Text("Отмена") }
         if (busy) CircularProgressIndicator(Modifier.size(24.dp))
         Button(onClick = onSave, enabled = !busy, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) { Text("Сохранить") }
