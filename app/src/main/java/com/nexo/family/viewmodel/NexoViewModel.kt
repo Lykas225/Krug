@@ -639,8 +639,8 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update { it.copy(onlineGameError = "Войдите в аккаунт, чтобы пригласить в игру.") }
             return
         }
-        if (gameType != "tic_tac_toe") {
-            _uiState.update { it.copy(onlineGameError = "Онлайн-режим пока доступен только для крестиков-ноликов.") }
+        if (gameType !in setOf("tic_tac_toe", "chess")) {
+            _uiState.update { it.copy(onlineGameError = "Эта игра пока недоступна онлайн.") }
             return
         }
         if (_uiState.value.chats.none { it.id == chatId && !it.isFamilyChat }) {
@@ -648,13 +648,31 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         viewModelScope.launch {
-            val initialState = JSONObject()
-                .put("board", JSONArray().apply { repeat(9) { put("") } })
-                .put("turn", "X")
+            val initialState = if (gameType == "tic_tac_toe") {
+                JSONObject()
+                    .put("board", JSONArray().apply { repeat(9) { put("") } })
+                    .put("turn", "X")
+            } else {
+                val back = listOf("bR", "bN", "bB", "bQ", "bK", "bB", "bN", "bR")
+                val board = JSONArray()
+                repeat(64) { index ->
+                    val row = index / 8
+                    val col = index % 8
+                    val piece = when (row) {
+                        0 -> back[col]
+                        1 -> "bP"
+                        6 -> "wP"
+                        7 -> back[col].replaceFirst("b", "w")
+                        else -> null
+                    }
+                    board.put(piece ?: JSONObject.NULL)
+                }
+                JSONObject().put("board", board).put("turn", "white")
+            }
             when (val result = client.createGameSession(config, session.accessToken, chatId, gameType, initialState)) {
                 is ApiResult.Success -> {
                     _uiState.update { it.copy(onlineGameError = null) }
-                    sendMessage(chatId, "krug://game-invite/tic_tac_toe/" + result.data)
+                    sendMessage(chatId, "krug://game-invite/$gameType/" + result.data)
                 }
                 is ApiResult.Error -> _uiState.update { it.copy(onlineGameError = result.message) }
             }
