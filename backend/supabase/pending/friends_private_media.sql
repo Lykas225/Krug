@@ -75,7 +75,21 @@ begin
     and u.id <> v_me
   limit 1;
 
-  if v_target is null or public.are_friends(v_me, v_target) then
+  if v_target is null then
+    return;
+  end if;
+
+  -- Serialize reciprocal requests for the same unordered user pair.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(
+      least(v_me::text, v_target::text)
+      || ':' ||
+      greatest(v_me::text, v_target::text),
+      0
+    )
+  );
+
+  if public.are_friends(v_me, v_target) then
     return;
   end if;
 
