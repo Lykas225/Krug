@@ -1582,7 +1582,13 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                             isSharedWithMe = it.familyId != famId
                         )
                     }
-                    _uiState.update { it.copy(galleryPhotos = mapped) }
+                    val accessiblePaths = mapped.mapTo(mutableSetOf()) { it.storagePath }
+                    _uiState.update { state ->
+                        state.copy(
+                            galleryPhotos = mapped,
+                            galleryCache = state.galleryCache.filterKeys { it in accessiblePaths }
+                        )
+                    }
                     mapped.filterNot { com.nexo.family.ui.screens.isGalleryVideo(it.storagePath) }
                         .forEach { photo -> ensureGalleryPhotoLoaded(photo.storagePath) }
                 }
