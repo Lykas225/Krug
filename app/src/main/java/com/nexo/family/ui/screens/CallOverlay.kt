@@ -198,7 +198,7 @@ fun CallOverlay(
                 onMic, active = micMuted, size = 56.dp
             )
             CallRoundButton(
-                Icons.Rounded.CallEnd, "Завершить", onEnd,
+                Icons.Rounded.CallEnd, "Положить трубку", onEnd,
                 container = NexoColors.DangerRed, iconTint = Color.White, size = 56.dp
             )
         }
