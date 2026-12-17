@@ -156,7 +156,7 @@ fun FavoritesDialog(onClose: () -> Unit) {
                     .fillMaxSize()
                     .statusBarsPadding()
                     .imePadding()
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
@@ -166,7 +166,7 @@ fun FavoritesDialog(onClose: () -> Unit) {
                         Icon(Icons.Rounded.ArrowBack, "Назад", tint = NexoColors.TextPrimary)
                     }
                     Box(
-                        Modifier.size(32.dp).clip(CircleShape).background(NexoColors.Turquoise.copy(alpha = 0.16f)),
+                        Modifier.size(30.dp).clip(CircleShape).background(NexoColors.Turquoise.copy(alpha = 0.16f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(Icons.Rounded.Bookmark, null, tint = NexoColors.Turquoise, modifier = Modifier.size(18.dp))
@@ -176,7 +176,7 @@ fun FavoritesDialog(onClose: () -> Unit) {
                         Text("Избранное", color = NexoColors.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                         Text("${files.size} сохранённых элементов", color = NexoColors.TextSecondary, fontSize = 11.sp)
                     }
-                    IconButton(onClick = { backup.launch("Krug-izbrannoe.zip") }, enabled = files.isNotEmpty(), modifier = Modifier.size(40.dp)) {
+                    IconButton(onClick = { backup.launch("Krug-izbrannoe.zip") }, enabled = files.isNotEmpty(), modifier = Modifier.size(36.dp)) {
                         Icon(Icons.Rounded.Download, "Создать копию", tint = if (files.isNotEmpty()) NexoColors.TextPrimary else NexoColors.TextSecondary)
                     }
                     IconButton(onClick = { restore.launch("*/*") }, modifier = Modifier.size(40.dp)) {
@@ -211,7 +211,7 @@ fun FavoritesDialog(onClose: () -> Unit) {
                     leadingIcon = { Icon(Icons.Rounded.Search, null, modifier = Modifier.size(18.dp), tint = NexoColors.TextSecondary) },
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { searchQuery = "" }, modifier = Modifier.size(34.dp)) {
+                            IconButton(onClick = { searchQuery = "" }, modifier = Modifier.size(32.dp)) {
                                 Icon(Icons.Rounded.Close, "Очистить поиск", modifier = Modifier.size(17.dp))
                             }
                         }
@@ -261,7 +261,6 @@ fun FavoritesDialog(onClose: () -> Unit) {
                 } else {
                     LazyColumn(
                         Modifier.weight(1f).fillMaxWidth(),
-                        reverseLayout = true,
                         contentPadding = PaddingValues(top = 2.dp, bottom = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -273,7 +272,7 @@ fun FavoritesDialog(onClose: () -> Unit) {
                                     .clip(RoundedCornerShape(13.dp))
                                     .background(NexoColors.GraphiteCard)
                                     .border(1.dp, NexoColors.CardBorder.copy(alpha = 0.38f), RoundedCornerShape(13.dp))
-                                    .padding(start = 10.dp, end = 4.dp, top = 7.dp, bottom = 7.dp),
+                                    .padding(start = 9.dp, end = 3.dp, top = 5.dp, bottom = 5.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Box(
@@ -290,19 +289,19 @@ fun FavoritesDialog(onClose: () -> Unit) {
                                 }
                                 Spacer(Modifier.width(8.dp))
                                 Box(
-                                    Modifier.weight(1f).clickable { if (note) { editingNote = f; editingText = f.readText() } else open(f) }
-                                        .padding(vertical = 2.dp)
+                                    Modifier.weight(1f).fillMaxWidth().clickable { if (note) { editingNote = f; editingText = f.readText() } else open(f) }
+                                        .padding(vertical = 3.dp)
                                 ) {
                                     if (note) {
                                         androidx.compose.foundation.text.selection.SelectionContainer {
-                                            Text(f.readText(), color = NexoColors.TextPrimary, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 2, softWrap = true, overflow = TextOverflow.Ellipsis)
+                                            Text(f.readText().trim(), modifier = Modifier.fillMaxWidth(), color = NexoColors.TextPrimary, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2, softWrap = true, overflow = TextOverflow.Ellipsis)
                                         }
                                     } else {
                                         Column {
                                             Text(
                                                 f.name.substringAfter('_'),
                                                 color = NexoColors.TextPrimary,
-                                                fontSize = 13.sp,
+                                                fontSize = 12.sp,
                                                 fontWeight = FontWeight.Medium,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
