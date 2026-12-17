@@ -1508,6 +1508,88 @@ class SupabaseClient {
         }
     }
 
+    suspend fun listGalleryPhotoShares(
+        config: ServerConfig,
+        accessToken: String,
+        photoId: String
+    ): ApiResult<List<RemoteGalleryPhotoShare>> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject().put("p_photo_id", photoId)
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/list_gallery_photo_shares")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) return@withContext ApiResult.Error(parseError(raw, "Не удалось получить доступы к фото"), resp.code)
+                val arr = JSONArray(raw)
+                ApiResult.Success((0 until arr.length()).map { i ->
+                    val o = arr.getJSONObject(i)
+                    RemoteGalleryPhotoShare(
+                        friendUserId = o.optString("shared_with_user_id"),
+                        displayName = o.optString("display_name", "Друг"),
+                        revokedAt = o.optString("revoked_at").takeIf { it.isNotBlank() && it != "null" }
+                    )
+                })
+            }
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети")
+        }
+    }
+
+    suspend fun shareGalleryPhotoWithFriend(
+        config: ServerConfig,
+        accessToken: String,
+        photoId: String,
+        friendUserId: String
+    ): ApiResult<Boolean> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject().put("p_photo_id", photoId).put("p_friend_user_id", friendUserId)
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/share_gallery_photo_with_friend")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось поделиться фото"), resp.code)
+                else ApiResult.Success(raw.trim().trim('"') == "true")
+            }
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети")
+        }
+    }
+
+    suspend fun revokeGalleryPhotoShare(
+        config: ServerConfig,
+        accessToken: String,
+        photoId: String,
+        friendUserId: String
+    ): ApiResult<Boolean> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject().put("p_photo_id", photoId).put("p_friend_user_id", friendUserId)
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/revoke_gallery_photo_share")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось отозвать доступ"), resp.code)
+                else ApiResult.Success(raw.trim().trim('"') == "true")
+            }
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети")
+        }
+    }
+
     suspend fun uploadGalleryPhotoBytes(
         config: ServerConfig,
         accessToken: String,
