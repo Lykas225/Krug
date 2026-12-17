@@ -518,6 +518,7 @@ com.nexo.family.ui.screens.MediaEditHost(onSave = { uri, photo -> vm.sendMediaFr
                                             onlineGameError = state.onlineGameError,
                                             recentOnlineGames = state.recentOnlineGames,
                                             isRecentOnlineGamesLoading = state.isRecentOnlineGamesLoading,
+                                            recentOnlineGamesError = state.recentOnlineGamesError,
                                             currentUserId = state.currentUserId,
                                             onLoadRecentGames = { vm.loadRecentOnlineGames() },
                                             onInitialGameConsumed = { pendingGame = null },
