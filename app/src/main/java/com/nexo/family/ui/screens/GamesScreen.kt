@@ -46,7 +46,8 @@ fun GamesScreen(
     onSubmitOnlineMove: (String, String, String, String?, String?, Boolean) -> Unit = { _, _, _, _, _, _ -> },
     onCloseOnlineGame: () -> Unit = {},
     onCancelOnlineInvite: (String) -> Unit = {},
-    onSubmitBattleshipShot: (String, Int) -> Unit = { _, _ -> }
+    onSubmitBattleshipShot: (String, Int) -> Unit = { _, _ -> },
+    onRematch: (String, String) -> Unit = { _, _ -> }
 ) {
     val games = listOf(
         GameInfo("Крестики-нолики", "Быстрая партия на двоих", "2 игрока · онлайн и локально", Icons.Rounded.Grid3x3),
@@ -75,59 +76,77 @@ fun GamesScreen(
     if (activeOnlineSessionId != null) {
         val session = onlineGameSession?.takeIf { it.id == activeOnlineSessionId }
         if (session != null) {
-            if (session.gameType == "chess") {
-                OnlineChessGame(
-                    session = session,
-                    currentUserId = currentUserId,
-                    error = onlineGameError,
-                    onMove = onSubmitOnlineMove,
-                    onCancelInvite = onCancelOnlineInvite,
-                    onBack = {
-                        activeOnlineSessionId = null
-                        selectedGame = null
-                        onCloseOnlineGame()
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                if (session.gameType == "chess") {
+                    OnlineChessGame(
+                        session = session,
+                        currentUserId = currentUserId,
+                        error = onlineGameError,
+                        onMove = onSubmitOnlineMove,
+                        onCancelInvite = onCancelOnlineInvite,
+                        onBack = {
+                            activeOnlineSessionId = null
+                            selectedGame = null
+                            onCloseOnlineGame()
+                        }
+                    )
+                } else if (session.gameType == "checkers") {
+                    OnlineCheckersGame(
+                        session = session,
+                        currentUserId = currentUserId,
+                        error = onlineGameError,
+                        onMove = onSubmitOnlineMove,
+                        onCancelInvite = onCancelOnlineInvite,
+                        onBack = {
+                            activeOnlineSessionId = null
+                            selectedGame = null
+                            onCloseOnlineGame()
+                        }
+                    )
+                } else if (session.gameType == "battleship") {
+                    OnlineBattleshipGame(
+                        session = session,
+                        currentUserId = currentUserId,
+                        ownFleet = onlineBattleshipFleet,
+                        error = onlineGameError,
+                        onShot = onSubmitBattleshipShot,
+                        onCancelInvite = onCancelOnlineInvite,
+                        onBack = {
+                            activeOnlineSessionId = null
+                            selectedGame = null
+                            onCloseOnlineGame()
+                        }
+                    )
+                } else {
+                    OnlineTicTacToeGame(
+                        session = session,
+                        currentUserId = currentUserId,
+                        error = onlineGameError,
+                        onMove = onSubmitOnlineMove,
+                        onCancelInvite = onCancelOnlineInvite,
+                        onBack = {
+                            activeOnlineSessionId = null
+                            selectedGame = null
+                            onCloseOnlineGame()
+                        }
+                    )
+                }
+                }
+                if (session.status == "finished") {
+                    Button(
+                        onClick = {
+                            activeOnlineSessionId = null
+                            selectedGame = null
+                            onCloseOnlineGame()
+                            onRematch(session.chatId, session.gameType)
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = NexoColors.Turquoise)
+                    ) {
+                        Text("Предложить реванш в чате", color = Color.White)
                     }
-                )
-            } else if (session.gameType == "checkers") {
-                OnlineCheckersGame(
-                    session = session,
-                    currentUserId = currentUserId,
-                    error = onlineGameError,
-                    onMove = onSubmitOnlineMove,
-                    onCancelInvite = onCancelOnlineInvite,
-                    onBack = {
-                        activeOnlineSessionId = null
-                        selectedGame = null
-                        onCloseOnlineGame()
-                    }
-                )
-            } else if (session.gameType == "battleship") {
-                OnlineBattleshipGame(
-                    session = session,
-                    currentUserId = currentUserId,
-                    ownFleet = onlineBattleshipFleet,
-                    error = onlineGameError,
-                    onShot = onSubmitBattleshipShot,
-                    onCancelInvite = onCancelOnlineInvite,
-                    onBack = {
-                        activeOnlineSessionId = null
-                        selectedGame = null
-                        onCloseOnlineGame()
-                    }
-                )
-            } else {
-                OnlineTicTacToeGame(
-                    session = session,
-                    currentUserId = currentUserId,
-                    error = onlineGameError,
-                    onMove = onSubmitOnlineMove,
-                    onCancelInvite = onCancelOnlineInvite,
-                    onBack = {
-                        activeOnlineSessionId = null
-                        selectedGame = null
-                        onCloseOnlineGame()
-                    }
-                )
+                }
             }
         } else {
             Column(
