@@ -29,7 +29,7 @@ private data class GameInfo(
 )
 
 @Composable
-fun GamesScreen() {
+fun GamesScreen(initialGame: String? = null, onInitialGameConsumed: () -> Unit = {}) {
     val games = listOf(
         GameInfo("Крестики-нолики", "Быстрая партия на двоих", "2 игрока · локально", Icons.Rounded.Grid3x3),
         GameInfo("Шахматы", "Классическая стратегия", "2 игрока · локально", Icons.Rounded.Extension),
@@ -37,6 +37,12 @@ fun GamesScreen() {
         GameInfo("Морской бой", "Найди корабли соперника", "Игрок против компьютера", Icons.Rounded.Sailing)
     )
     var selectedGame by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(initialGame) {
+        if (initialGame in games.map { it.title }) {
+            selectedGame = initialGame
+            onInitialGameConsumed()
+        }
+    }
 
     when (selectedGame) {
         "Крестики-нолики" -> {
