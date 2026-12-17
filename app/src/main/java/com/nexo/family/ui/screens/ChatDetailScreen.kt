@@ -403,7 +403,7 @@ fun ChatDetailScreen(
                         IconButton(onClick = {
                             val copied = picked.mapNotNull { message ->
                                 when (message.kind) {
-                                    MessageKind.TEXT -> message.text.takeIf { it.isNotBlank() }
+                                    MessageKind.TEXT -> (friendlyGameInviteText(message.text) ?: message.text).takeIf { it.isNotBlank() }
                                     MessageKind.PHOTO -> "[Фото]"
                                     MessageKind.VOICE -> "[Голосовое сообщение]"
                                     MessageKind.FILE -> "[Файл: ${message.mediaName ?: "без названия"}]"
@@ -967,7 +967,7 @@ fun ChatDetailScreen(
                 menuMessage = null
             },
             onCopy = {
-                clipboard.setText(AnnotatedString(target.text))
+                clipboard.setText(AnnotatedString(friendlyGameInviteText(target.text) ?: target.text))
                 Toast.makeText(context, "Скопировано", Toast.LENGTH_SHORT).show()
                 menuMessage = null
             },
@@ -996,6 +996,8 @@ fun ChatDetailScreen(
                 menuMessage = null
             },
             isTranslated = translations.containsKey(target.id),
+            canEdit = gameInviteSlug(target.text) == null,
+            canTranslate = gameInviteSlug(target.text) == null,
             onTranslate = {
                 menuMessage = null
                 if (translations.containsKey(target.id)) {
