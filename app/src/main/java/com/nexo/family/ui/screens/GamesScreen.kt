@@ -20,6 +20,9 @@ import androidx.compose.ui.unit.sp
 import com.nexo.family.ui.components.NexoCard
 import com.nexo.family.ui.theme.NexoColors
 import kotlin.random.Random
+import org.json.JSONArray
+import org.json.JSONObject
+import com.nexo.family.model.OnlineGameSession
 
 private data class GameInfo(
     val title: String,
@@ -29,19 +32,77 @@ private data class GameInfo(
 )
 
 @Composable
-fun GamesScreen(initialGame: String? = null, onInitialGameConsumed: () -> Unit = {}) {
+fun GamesScreen(
+    initialGame: String? = null,
+    onInitialGameConsumed: () -> Unit = {},
+    initialGameSessionId: String? = null,
+    onlineGameSession: OnlineGameSession? = null,
+    isOnlineGameLoading: Boolean = false,
+    onlineGameError: String? = null,
+    currentUserId: String = "",
+    onInitialGameSessionConsumed: () -> Unit = {},
+    onOpenOnlineSession: (String) -> Unit = {},
+    onSubmitOnlineMove: (String, String, String, String?, String?, Boolean) -> Unit = { _, _, _, _, _, _ -> },
+    onCloseOnlineGame: () -> Unit = {}
+) {
     val games = listOf(
-        GameInfo("Крестики-нолики", "Быстрая партия на двоих", "2 игрока · локально", Icons.Rounded.Grid3x3),
+        GameInfo("Крестики-нолики", "Быстрая партия на двоих", "2 игрока · онлайн и локально", Icons.Rounded.Grid3x3),
         GameInfo("Шахматы", "Классическая стратегия", "2 игрока · локально", Icons.Rounded.Extension),
         GameInfo("Шашки", "Тактика и цепочки взятий", "2 игрока · локально", Icons.Rounded.Dashboard),
         GameInfo("Морской бой", "Найди корабли соперника", "Игрок против компьютера", Icons.Rounded.Sailing)
     )
     var selectedGame by remember { mutableStateOf<String?>(null) }
+    var activeOnlineSessionId by remember { mutableStateOf<String?>(null) }
+
     LaunchedEffect(initialGame) {
         if (initialGame != null && games.any { it.title == initialGame }) {
             selectedGame = initialGame
             onInitialGameConsumed()
         }
+    }
+    LaunchedEffect(initialGameSessionId) {
+        if (!initialGameSessionId.isNullOrBlank()) {
+            activeOnlineSessionId = initialGameSessionId
+            selectedGame = "Крестики-нолики"
+            onOpenOnlineSession(initialGameSessionId)
+            onInitialGameSessionConsumed()
+        }
+    }
+
+    if (activeOnlineSessionId != null) {
+        val session = onlineGameSession?.takeIf { it.id == activeOnlineSessionId }
+        if (session != null) {
+            OnlineTicTacToeGame(
+                session = session,
+                currentUserId = currentUserId,
+                error = onlineGameError,
+                onMove = onSubmitOnlineMove,
+                onBack = {
+                    activeOnlineSessionId = null
+                    selectedGame = null
+                    onCloseOnlineGame()
+                }
+            )
+        } else {
+            Column(
+                Modifier.fillMaxSize().padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                if (isOnlineGameLoading) CircularProgressIndicator(color = NexoColors.Turquoise)
+                Text(
+                    onlineGameError ?: "Подключаем игровую партию…",
+                    color = NexoColors.TextSecondary,
+                    modifier = Modifier.padding(top = 12.dp)
+                )
+                TextButton(onClick = {
+                    activeOnlineSessionId = null
+                    selectedGame = null
+                    onCloseOnlineGame()
+                }) { Text("Назад", color = NexoColors.Turquoise) }
+            }
+        }
+        return
     }
 
     when (selectedGame) {
@@ -64,6 +125,105 @@ fun GamesScreen(initialGame: String? = null, onInitialGameConsumed: () -> Unit =
     }
 
     LazyGamesList(games = games, onSelect = { selectedGame = it })
+}
+
+@Composable
+private fun OnlineTicTacToeGame(
+    session: OnlineGameSession,
+    currentUserId: String,
+    error: String?,
+    onMove: (String, String, String, String?, String?, Boolean) -> Unit,
+    onBack: () -> Unit
+) {
+    val board = remember(session.stateJson) {
+        runCatching {
+            val state = JSONObject(session.stateJson)
+            val array = state.optJSONArray("board") ?: JSONArray()
+            List(9) { index -> array.optString(index, "") }
+        }.getOrDefault(List(9) { "" })
+    }
+    val lines = listOf(
+        listOf(0, 1, 2), listOf(3, 4, 5), listOf(6, 7, 8),
+        listOf(0, 3, 6), listOf(1, 4, 7), listOf(2, 5, 8),
+        listOf(0, 4, 8), listOf(2, 4, 6)
+    )
+    val localWinner = lines.firstNotNullOfOrNull { line ->
+        val mark = board[line[0]]
+        if (mark.isNotEmpty() && line.all { board[it] == mark }) mark else null
+    }
+    val myMark = if (currentUserId == session.createdBy) "X" else "O"
+    val canMove = session.status == "active" &&
+        session.currentTurnUserId == currentUserId &&
+        session.winnerId == null && !session.isDraw && localWinner == null
+    val statusText = when {
+        session.status == "waiting" -> "Приглашение отправлено. Ожидаем соперника."
+        session.status == "cancelled" -> "Партия отменена"
+        session.status == "finished" && session.isDraw -> "Ничья"
+        session.status == "finished" && session.winnerId == currentUserId -> "Вы победили"
+        session.status == "finished" -> "Победил соперник"
+        canMove -> "Ваш ход ($myMark)"
+        else -> "Ход соперника"
+    }
+
+    Column(
+        Modifier.fillMaxSize().padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        GameHeader("Крестики-нолики · онлайн", onBack)
+        Spacer(Modifier.height(18.dp))
+        Text(statusText, color = NexoColors.Turquoise, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            if (myMark == "X") "Вы — X · соперник — O" else "Вы — O · соперник — X",
+            color = NexoColors.TextSecondary,
+            fontSize = 12.sp
+        )
+        Spacer(Modifier.height(18.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            for (row in 0..2) {
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    for (col in 0..2) {
+                        val index = row * 3 + col
+                        Box(
+                            Modifier.size(92.dp).clip(RoundedCornerShape(16.dp))
+                                .background(NexoColors.GraphiteCard)
+                                .clickable(enabled = canMove && board[index].isEmpty()) {
+                                    val nextBoard = board.toMutableList().also { it[index] = myMark }
+                                    val winner = lines.any { line -> line.all { nextBoard[it] == myMark } }
+                                    val draw = !winner && nextBoard.all { it.isNotEmpty() }
+                                    val nextUser = if (currentUserId == session.createdBy) session.opponentId else session.createdBy
+                                    val newState = JSONObject()
+                                        .put("board", JSONArray().apply { nextBoard.forEach { put(it) } })
+                                        .put("turn", if (myMark == "X") "O" else "X")
+                                    val move = JSONObject().put("cell", index).put("mark", myMark)
+                                    onMove(
+                                        session.id,
+                                        move.toString(),
+                                        newState.toString(),
+                                        if (winner || draw) null else nextUser,
+                                        if (winner) currentUserId else null,
+                                        draw
+                                    )
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                board[index],
+                                color = if (board[index] == "X") NexoColors.Turquoise else NexoColors.Purple,
+                                fontSize = 34.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        if (!error.isNullOrBlank()) {
+            Text(error, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp))
+        }
+        Spacer(Modifier.height(18.dp))
+        TextButton(onClick = onBack) { Text("Выйти из партии", color = NexoColors.Turquoise) }
+    }
 }
 
 @Composable
