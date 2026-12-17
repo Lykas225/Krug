@@ -179,6 +179,11 @@ fun NexoFamilyApp(activity: MainActivity, vm: NexoViewModel = viewModel()) {
     var otaError by remember { mutableStateOf<String?>(null) }
     val otaScope = rememberCoroutineScope()
     var pendingGame by remember { mutableStateOf<String?>(null) }
+    var showFriendsHub by remember { mutableStateOf(false) }
+
+    LaunchedEffect(state.currentTab) {
+        if (state.currentTab != NexoTab.FAMILY) showFriendsHub = false
+    }
 
     LaunchedEffect(Unit) {
         otaUpdate = OtaUpdater.check(context)
@@ -530,7 +535,23 @@ com.nexo.family.ui.screens.MediaEditHost(onSave = { uri, photo -> vm.sendMediaFr
                                             onRefresh = { vm.refreshFamilyHubData() }
                                         )
 
-                                        NexoTab.FAMILY -> FamilyScreen(
+                                        NexoTab.FAMILY -> if (showFriendsHub) {
+                                            FriendsScreen(
+                                                friends = state.friends,
+                                                requests = state.friendRequests,
+                                                isLoading = state.isLoading,
+                                                infoMessage = state.friendRequestInfo,
+                                                onBack = { showFriendsHub = false },
+                                                onSendRequest = { vm.requestFriendByEmail(it) },
+                                                onRespond = { id, accept -> vm.respondToFriendRequest(id, accept) },
+                                                onRemoveFriend = { vm.removeFriend(it) },
+                                                onStartChat = { id, name ->
+                                                    showFriendsHub = false
+                                                    vm.startDirectChat(id, name)
+                                                },
+                                                onRefresh = { vm.refreshFriends() }
+                                            )
+                                        } else FamilyScreen(
                                             familyName = state.familyName,
                                             currentUserRole = state.currentUserRole,
                                             members = state.members,
@@ -549,7 +570,11 @@ com.nexo.family.ui.screens.MediaEditHost(onSave = { uri, photo -> vm.sendMediaFr
                                             onRemoveMember = { vm.removeFamilyMember(it) },
                                             onStartDirectChat = { vm.startDirectChat(it) },
                                             onRefresh = { vm.refreshFamilyFromServer() },
-                                            onOpenEvents = { vm.selectTab(NexoTab.EVENTS) }
+                                            onOpenEvents = { vm.selectTab(NexoTab.EVENTS) },
+                                            onOpenFriends = {
+                                                showFriendsHub = true
+                                                vm.refreshFriends()
+                                            }
                                         )
 
                                         NexoTab.EVENTS -> EventsScreen(
