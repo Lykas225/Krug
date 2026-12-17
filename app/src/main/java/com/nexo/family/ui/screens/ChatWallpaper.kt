@@ -6,13 +6,21 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.nexo.family.data.WallpaperStore
 import com.nexo.family.ui.theme.ChatPrefs
 
@@ -45,13 +53,23 @@ val WALLPAPER_PRESETS: List<Pair<String, List<Color>>> = listOf(
 fun ChatWallpaper(chatId: String, modifier: Modifier = Modifier) {
     val spec = ChatPrefs.wallpapers[chatId] ?: return
     val context = LocalContext.current
-    when {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var resumeVersion by remember(chatId) { mutableIntStateOf(0) }
+    DisposableEffect(lifecycleOwner, chatId) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) resumeVersion++
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    key(resumeVersion) {
+        when {
         spec.startsWith("p") -> {
-            val colors = WALLPAPER_PRESETS.getOrNull(spec.drop(1).toIntOrNull() ?: -1)?.second ?: return
+            val colors = WALLPAPER_PRESETS.getOrNull(spec.drop(1).toIntOrNull() ?: -1)?.second ?: return@key
             Box(modifier.background(Brush.verticalGradient(colors)))
         }
         spec.startsWith("f:") -> {
-            val bmp = remember(chatId, spec) {
+            val bmp = remember(chatId, spec, resumeVersion) {
                 try {
                     BitmapFactory.decodeFile(WallpaperStore.file(context, chatId).absolutePath)?.asImageBitmap()
                 } catch (_: Throwable) {
@@ -64,6 +82,7 @@ fun ChatWallpaper(chatId: String, modifier: Modifier = Modifier) {
                     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
                 }
             }
+        }
         }
     }
 }
