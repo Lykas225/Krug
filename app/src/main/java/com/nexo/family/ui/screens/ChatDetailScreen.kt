@@ -696,7 +696,7 @@ fun ChatDetailScreen(
                                     ) {
                                         Icon(Icons.Rounded.SportsEsports, null, modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.width(6.dp))
-                                        Text("Открыть игру", fontSize = 12.sp)
+                                        Text("Открыть режим", fontSize = 12.sp)
                                     }
                                 }
                             }
@@ -933,7 +933,7 @@ fun ChatDetailScreen(
             title = { Text("Пригласить в игру", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Отправьте собеседнику приглашение. Партия откроется в разделе «Игры» на каждом устройстве.", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                    Text("Отправьте собеседнику приглашение открыть этот игровой режим. Совместная онлайн-партия и синхронизация ходов пока не подключены.", color = NexoColors.TextSecondary, fontSize = 12.sp)
                     games.forEach { (slug, title) ->
                         TextButton(
                             onClick = {
