@@ -48,7 +48,7 @@ fun GamesScreen(
 ) {
     val games = listOf(
         GameInfo("Крестики-нолики", "Быстрая партия на двоих", "2 игрока · онлайн и локально", Icons.Rounded.Grid3x3),
-        GameInfo("Шахматы", "Классическая стратегия", "2 игрока · локально", Icons.Rounded.Extension),
+        GameInfo("Шахматы", "Классическая стратегия", "2 игрока · онлайн и локально", Icons.Rounded.Extension),
         GameInfo("Шашки", "Тактика и цепочки взятий", "2 игрока · локально", Icons.Rounded.Dashboard),
         GameInfo("Морской бой", "Найди корабли соперника", "Игрок против компьютера", Icons.Rounded.Sailing)
     )
@@ -73,18 +73,33 @@ fun GamesScreen(
     if (activeOnlineSessionId != null) {
         val session = onlineGameSession?.takeIf { it.id == activeOnlineSessionId }
         if (session != null) {
-            OnlineTicTacToeGame(
-                session = session,
-                currentUserId = currentUserId,
-                error = onlineGameError,
-                onMove = onSubmitOnlineMove,
-                onCancelInvite = onCancelOnlineInvite,
-                onBack = {
-                    activeOnlineSessionId = null
-                    selectedGame = null
-                    onCloseOnlineGame()
-                }
-            )
+            if (session.gameType == "chess") {
+                OnlineChessGame(
+                    session = session,
+                    currentUserId = currentUserId,
+                    error = onlineGameError,
+                    onMove = onSubmitOnlineMove,
+                    onCancelInvite = onCancelOnlineInvite,
+                    onBack = {
+                        activeOnlineSessionId = null
+                        selectedGame = null
+                        onCloseOnlineGame()
+                    }
+                )
+            } else {
+                OnlineTicTacToeGame(
+                    session = session,
+                    currentUserId = currentUserId,
+                    error = onlineGameError,
+                    onMove = onSubmitOnlineMove,
+                    onCancelInvite = onCancelOnlineInvite,
+                    onBack = {
+                        activeOnlineSessionId = null
+                        selectedGame = null
+                        onCloseOnlineGame()
+                    }
+                )
+            }
         } else {
             Column(
                 Modifier.fillMaxSize().padding(20.dp),
@@ -246,6 +261,141 @@ private fun OnlineTicTacToeGame(
 }
 
 @Composable
+private fun OnlineChessGame(
+    session: OnlineGameSession,
+    currentUserId: String,
+    error: String?,
+    onMove: (String, String, String, String?, String?, Boolean) -> Unit,
+    onCancelInvite: (String) -> Unit,
+    onBack: () -> Unit
+) {
+    var isSubmittingMove by remember(session.id) { mutableStateOf(false) }
+    var submittedFromState by remember(session.id) { mutableStateOf<String?>(null) }
+    var selected by remember(session.id) { mutableIntStateOf(-1) }
+    LaunchedEffect(session.stateJson, error) {
+        if (error != null || (submittedFromState != null && session.stateJson != submittedFromState)) {
+            isSubmittingMove = false
+            submittedFromState = null
+        }
+    }
+    val board = remember(session.stateJson) {
+        runCatching {
+            val state = JSONObject(session.stateJson)
+            val array = state.optJSONArray("board") ?: JSONArray()
+            List(64) { index -> if (array.isNull(index)) null else array.optString(index) }
+        }.getOrDefault(initialChessBoard())
+    }
+    val side = if (currentUserId == session.createdBy) "w" else "b"
+    val myTurnName = if (side == "w") "white" else "black"
+    val turnName = runCatching { JSONObject(session.stateJson).optString("turn", "white") }.getOrDefault("white")
+    val moves = if (selected >= 0) chessMoves(board, selected) else emptyList()
+    val canMove = !isSubmittingMove && session.status == "active" &&
+        session.currentTurnUserId == currentUserId && session.winnerId == null
+    val statusText = when {
+        session.status == "waiting" -> "Приглашение отправлено. Ожидаем соперника."
+        session.status == "cancelled" -> "Партия отменена"
+        session.status == "finished" && session.winnerId == currentUserId -> "Вы победили"
+        session.status == "finished" -> "Победил соперник"
+        isSubmittingMove -> "Отправляем ход…"
+        canMove -> "Ваш ход · " + if (side == "w") "белые" else "чёрные"
+        else -> "Ход соперника · " + if (turnName == "white") "белые" else "чёрные"
+    }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        GameHeader("Шахматы · онлайн", onBack)
+        Text(statusText, color = NexoColors.Turquoise, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Spacer(Modifier.height(10.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            for (displayRow in 0..7) {
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    for (displayCol in 0..7) {
+                        val index = if (side == "b") (7 - displayRow) * 8 + (7 - displayCol)
+                            else displayRow * 8 + displayCol
+                        val piece = board[index]
+                        val light = ((index / 8) + (index % 8)) % 2 == 0
+                        val square = when {
+                            index == selected -> NexoColors.Turquoise.copy(alpha = 0.55f)
+                            index in moves -> NexoColors.Turquoise.copy(alpha = 0.22f)
+                            light -> Color(0xFFE7E0D4)
+                            else -> Color(0xFF59718A)
+                        }
+                        Box(
+                            Modifier.size(39.dp).clip(RoundedCornerShape(3.dp)).background(square)
+                                .clickable(enabled = canMove) {
+                                    if (selected >= 0 && index in moves) {
+                                        val moving = board[selected] ?: return@clickable
+                                        val captured = board[index]
+                                        val updated = board.toMutableList()
+                                        updated[index] = if (moving[1] == 'P' && (index / 8 == 0 || index / 8 == 7)) moving[0] + "Q" else moving
+                                        updated[selected] = null
+                                        val winner = captured == if (side == "w") "bK" else "wK"
+                                        val nextSide = if (side == "w") "b" else "w"
+                                        val newState = JSONObject()
+                                            .put("board", JSONArray().apply {
+                                                updated.forEach { put(it ?: JSONObject.NULL) }
+                                            })
+                                            .put("turn", if (side == "w") "black" else "white")
+                                        val move = JSONObject()
+                                            .put("from", selected)
+                                            .put("to", index)
+                                            .put("piece", moving)
+                                        isSubmittingMove = true
+                                        submittedFromState = session.stateJson
+                                        selected = -1
+                                        onMove(
+                                            session.id,
+                                            move.toString(),
+                                            newState.toString(),
+                                            if (winner) null else if (nextSide == "w") session.createdBy else session.opponentId,
+                                            if (winner) currentUserId else null,
+                                            false
+                                        )
+                                    } else if (piece != null && piece.startsWith(side)) {
+                                        selected = index
+                                    } else {
+                                        selected = -1
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (piece != null) {
+                                Text(
+                                    chessSymbol(piece),
+                                    color = if (piece[0] == 'w') Color(0xFFFFFEF7) else Color(0xFF17212B),
+                                    fontSize = 28.sp
+                                )
+                            }
+                            if (index in moves && piece == null) {
+                                Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(NexoColors.Turquoise))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Text(
+            "Упрощённые правила: базовые ходы, взятия и превращение пешки. Рокировка, взятие на проходе и проверка шаха пока не реализованы.",
+            color = NexoColors.TextSecondary,
+            fontSize = 11.sp,
+            modifier = Modifier.padding(top = 8.dp)
+        )
+        if (!error.isNullOrBlank()) {
+            Text(error, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+        }
+        Spacer(Modifier.height(8.dp))
+        if (session.status == "waiting" && session.createdBy == currentUserId) {
+            TextButton(onClick = { onCancelInvite(session.id) }) {
+                Text("Отменить приглашение", color = MaterialTheme.colorScheme.error)
+            }
+        }
+        TextButton(onClick = onBack) { Text("Выйти из партии", color = NexoColors.Turquoise) }
+    }
+}
+
+@Composable
 private fun LazyGamesList(
     games: List<GameInfo>,
     onSelect: (String) -> Unit
@@ -262,7 +412,7 @@ private fun LazyGamesList(
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Играй вместе", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    Text("Крестики-нолики доступны онлайн в личных чатах. Шахматы, шашки и морской бой пока работают локально.", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                    Text("Крестики-нолики и упрощённые шахматы доступны онлайн в личных чатах. Шашки и морской бой пока работают локально.", color = NexoColors.TextSecondary, fontSize = 12.sp)
                 }
             }
         }
