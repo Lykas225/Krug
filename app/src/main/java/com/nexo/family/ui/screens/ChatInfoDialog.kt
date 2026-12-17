@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -297,16 +298,18 @@ fun ChatInfoDialog(
                             }
                         }
                         "Фото" -> if (photos.isEmpty()) EmptyTab("Фото пока нет") else LazyVerticalGrid(
-                            columns = GridCells.Fixed(3),
-                            contentPadding = PaddingValues(4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                            columns = GridCells.Adaptive(minSize = 104.dp),
+                            contentPadding = PaddingValues(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             items(photos, key = { it.id }) { m ->
                                 val bytes = m.mediaPath?.let { mediaCache[it] }
+                                val isVideo = m.mediaMime?.startsWith("video/") == true
                                 Box(
-                                    Modifier.aspectRatio(1f).clip(RoundedCornerShape(8.dp))
+                                    Modifier.aspectRatio(1f).clip(RoundedCornerShape(12.dp))
                                         .background(NexoColors.GraphiteCard)
+                                        .border(1.dp, NexoColors.CardBorder.copy(alpha = 0.65f), RoundedCornerShape(12.dp))
                                         .clickable { onDismiss(); onJump(m.id) },
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -317,25 +320,71 @@ fun ChatInfoDialog(
                                             BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
                                         }
                                         if (bmp != null) {
-                                            Image(bmp, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                                            Image(
+                                                bitmap = bmp,
+                                                contentDescription = if (isVideo) "Видео из чата" else "Фото из чата",
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier.fillMaxSize()
+                                            )
+                                        } else {
+                                            Icon(Icons.Rounded.Info, contentDescription = "Превью недоступно", tint = NexoColors.TextSecondary)
                                         }
+                                    } else {
+                                        Icon(Icons.Rounded.Info, contentDescription = "Загрузка превью", tint = NexoColors.TextSecondary)
+                                    }
+                                    if (isVideo) {
+                                        Icon(
+                                            Icons.Rounded.Videocam,
+                                            contentDescription = "Видео",
+                                            tint = Color.White,
+                                            modifier = Modifier.size(34.dp)
+                                                .align(Alignment.BottomEnd)
+                                                .padding(6.dp)
+                                        )
                                     }
                                 }
                             }
                         }
-                        "Файлы" -> if (files.isEmpty()) EmptyTab("Файлов пока нет") else LazyColumn(contentPadding = PaddingValues(12.dp)) {
+                        "Файлы" -> if (files.isEmpty()) EmptyTab("Файлов пока нет") else LazyColumn(
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             items(files, key = { it.id }) { m ->
                                 Row(
-                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                                        .clickable { onOpenFile(m) }.padding(vertical = 10.dp, horizontal = 6.dp),
+                                    Modifier.fillMaxWidth()
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(NexoColors.GraphiteCard)
+                                        .border(1.dp, NexoColors.CardBorder.copy(alpha = 0.7f), RoundedCornerShape(14.dp))
+                                        .clickable { onOpenFile(m) }
+                                        .padding(horizontal = 12.dp, vertical = 12.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(Icons.Rounded.Description, null, tint = NexoColors.Turquoise)
-                                    Spacer(Modifier.width(12.dp))
-                                    Column(Modifier.weight(1f)) {
-                                        Text(m.mediaName ?: "Документ", color = NexoColors.TextPrimary, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text("${m.senderName} • ${m.dateLabel} ${m.time}", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                                    Box(
+                                        Modifier.size(42.dp).clip(RoundedCornerShape(12.dp))
+                                            .background(NexoColors.Turquoise.copy(alpha = 0.12f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(Icons.Rounded.Description, contentDescription = "Документ", tint = NexoColors.Turquoise)
                                     }
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Text(
+                                            m.mediaName ?: "Документ",
+                                            color = NexoColors.TextPrimary,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            "${m.senderName} • ${listOf(m.dateLabel, m.time).filter { it.isNotBlank() }.joinToString(" ")}",
+                                            color = NexoColors.TextSecondary,
+                                            fontSize = 11.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Icon(Icons.Rounded.ChevronRight, contentDescription = "Открыть файл", tint = NexoColors.TextSecondary)
                                 }
                             }
                         }
