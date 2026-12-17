@@ -797,7 +797,10 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                                         }
                                     }
                                 }
-                                if (refreshed.data.status !in setOf("waiting", "active")) break
+                                if (refreshed.data.status !in setOf("waiting", "active")) {
+                                    loadRecentOnlineGames()
+                                    break
+                                }
                             }
                             is ApiResult.Error -> _uiState.update { state ->
                                 if (activeOnlineGameSessionId == sessionId && state.onlineGameSession?.id == sessionId) state.copy(onlineGameError = refreshed.message)
@@ -830,9 +833,12 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                     nextTurnUserId, winnerId, isDraw,
                     _uiState.value.onlineGameSession?.takeIf { it.id == sessionId }?.gameType ?: "tic_tac_toe"
                 )) {
-                    is ApiResult.Success -> _uiState.update { state ->
-                        if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameSession = result.data, onlineGameError = null)
-                        else state
+                    is ApiResult.Success -> {
+                        _uiState.update { state ->
+                            if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameSession = result.data, onlineGameError = null)
+                            else state
+                        }
+                        if (result.data.status == "finished") loadRecentOnlineGames()
                     }
                     is ApiResult.Error -> _uiState.update { it.copy(onlineGameError = result.message) }
                 }
@@ -850,9 +856,12 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(onlineGameError = null) }
         viewModelScope.launch {
             when (val result = client.submitBattleshipShot(config, authSession.accessToken, sessionId, cell)) {
-                is ApiResult.Success -> _uiState.update { state ->
-                    if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameSession = result.data, onlineGameError = null)
-                    else state
+                is ApiResult.Success -> {
+                    _uiState.update { state ->
+                        if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameSession = result.data, onlineGameError = null)
+                        else state
+                    }
+                    if (result.data.status == "finished") loadRecentOnlineGames()
                 }
                 is ApiResult.Error -> _uiState.update { state ->
                     if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameError = result.message)
@@ -870,7 +879,10 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
             when (val cancelled = client.cancelGameSession(config, authSession.accessToken, sessionId)) {
                 is ApiResult.Success -> {
                     when (val refreshed = client.fetchGameSession(config, authSession.accessToken, sessionId)) {
-                        is ApiResult.Success -> _uiState.update { it.copy(onlineGameSession = refreshed.data, onlineGameError = null) }
+                        is ApiResult.Success -> {
+                            _uiState.update { it.copy(onlineGameSession = refreshed.data, onlineGameError = null) }
+                            loadRecentOnlineGames()
+                        }
                         is ApiResult.Error -> _uiState.update { it.copy(onlineGameError = refreshed.message) }
                     }
                 }
