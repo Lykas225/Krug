@@ -532,6 +532,73 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         refreshChatsOnly()
     }
 
+    fun refreshFriends() {
+        val config = storage.getServerConfig()
+        val session = storage.getSession() ?: return
+        viewModelScope.launch {
+            val friendsResult = client.listMyFriends(config, session.accessToken)
+            val requestsResult = client.listMyFriendRequests(config, session.accessToken)
+            _uiState.update { state ->
+                state.copy(
+                    friends = (friendsResult as? ApiResult.Success)?.data?.map {
+                        FriendContact(it.userId, it.displayName)
+                    } ?: state.friends,
+                    friendRequests = (requestsResult as? ApiResult.Success)?.data?.map {
+                        FriendRequest(it.id, it.peerUserId, it.peerName, it.direction, it.createdAt)
+                    } ?: state.friendRequests
+                )
+            }
+        }
+    }
+
+    fun requestFriendByEmail(email: String) {
+        val clean = email.trim()
+        if (clean.isBlank()) {
+            _uiState.update { it.copy(friendRequestInfo = "Введите email друга") }
+            return
+        }
+        val config = storage.getServerConfig()
+        val session = storage.getSession() ?: return
+        viewModelScope.launch {
+            when (val result = client.requestFriendByEmail(config, session.accessToken, clean)) {
+                is ApiResult.Success -> {
+                    _uiState.update { it.copy(friendRequestInfo = "Если аккаунт с таким email существует, запрос отправлен.") }
+                    refreshFriends()
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(friendRequestInfo = result.message) }
+            }
+        }
+    }
+
+    fun respondToFriendRequest(requestId: String, accept: Boolean) {
+        val config = storage.getServerConfig()
+        val session = storage.getSession() ?: return
+        viewModelScope.launch {
+            when (val result = client.respondFriendRequest(config, session.accessToken, requestId, accept)) {
+                is ApiResult.Success -> {
+                    _uiState.update { it.copy(friendRequestInfo = if (accept) "Запрос принят" else "Запрос отклонён") }
+                    refreshFriends()
+                    refreshChats()
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(friendRequestInfo = result.message) }
+            }
+        }
+    }
+
+    fun removeFriend(friendUserId: String) {
+        val config = storage.getServerConfig()
+        val session = storage.getSession() ?: return
+        viewModelScope.launch {
+            when (val result = client.removeFriend(config, session.accessToken, friendUserId)) {
+                is ApiResult.Success -> {
+                    _uiState.update { it.copy(friendRequestInfo = "Друг удалён из списка") }
+                    refreshFriends()
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(friendRequestInfo = result.message) }
+            }
+        }
+    }
+
     fun startDirectChat(member: FamilyMember) = startDirectChat(member.id, member.name)
 
     fun startDirectChat(friendUserId: String, friendName: String) {
