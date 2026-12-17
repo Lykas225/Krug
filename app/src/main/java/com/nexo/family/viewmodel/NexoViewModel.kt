@@ -696,6 +696,23 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun loadRecentOnlineGames() {
+        val config = storage.getServerConfig()
+        val authSession = storage.getSession() ?: return
+        if (!config.isConfigured || _uiState.value.isRecentOnlineGamesLoading) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isRecentOnlineGamesLoading = true) }
+            when (val result = client.fetchRecentGameSessions(config, authSession.accessToken)) {
+                is ApiResult.Success -> _uiState.update {
+                    it.copy(recentOnlineGames = result.data, isRecentOnlineGamesLoading = false)
+                }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(isRecentOnlineGamesLoading = false)
+                }
+            }
+        }
+    }
+
     fun openOnlineGameSession(sessionId: String) {
         val config = storage.getServerConfig()
         val authSession = storage.getSession()
