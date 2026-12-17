@@ -160,11 +160,13 @@ private fun ColumnScope.PhotoEditor(bytes: ByteArray, onSave: (Uri, Boolean) -> 
             c.restore()
         }
     }
+    Column(Modifier.fillMaxWidth().heightIn(max = 240.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(5.dp)) {
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         AssistChip(onClick = { transform(90f, false) }, label = { Text("Повернуть") })
         AssistChip(onClick = { transform(0f, true) }, label = { Text("Отразить") })
         FilterChip(selected = drawingEnabled, onClick = { drawingEnabled = !drawingEnabled }, label = { Text(if (drawingEnabled) "Рисование: вкл." else "Рисование") })
         AssistChip(onClick = { if (strokes.isNotEmpty()) strokes = strokes.dropLast(1) }, label = { Text("Отменить") })
+        AssistChip(onClick = { filter = 0; brightness = 0f; contrast = 1f; text = ""; strokes = emptyList(); cropX = 0f..1f; cropY = 0f..1f }, label = { Text("Сбросить") })
         listOf("Оригинал", "Ч/б", "Сепия", "Тепло").forEachIndexed { i, label ->
             FilterChip(selected = filter == i, onClick = { filter = i }, label = { Text(label) })
         }
@@ -195,6 +197,7 @@ private fun ColumnScope.PhotoEditor(bytes: ByteArray, onSave: (Uri, Boolean) -> 
             onSave(Uri.fromFile(file), true)
             onDismiss()
         }.onFailure { Toast.makeText(context, "Не удалось сохранить фото", Toast.LENGTH_LONG).show() }
+    }
     }
 }
 
