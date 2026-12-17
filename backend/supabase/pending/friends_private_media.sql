@@ -140,12 +140,37 @@ begin
 
   update public.friend_requests
      set status = 'removed', updated_at = pg_catalog.now()
-   where status = 'accepted'
+   where status in ('accepted', 'pending')
      and (
        (requester_id = auth.uid() and addressee_id = p_friend_user_id)
        or
        (requester_id = p_friend_user_id and addressee_id = auth.uid())
      );
+
+  -- Revoke photo grants in both directions immediately.
+  update public.gallery_photo_shares
+     set revoked_at = pg_catalog.now()
+   where revoked_at is null
+     and (
+       (shared_by_user_id = auth.uid() and shared_with_user_id = p_friend_user_id)
+       or
+       (shared_by_user_id = p_friend_user_id and shared_with_user_id = auth.uid())
+     );
+
+  -- Close cross-family direct chats created by the friend feature. Old
+  -- same-family direct chats and the shared family chat remain untouched.
+  delete from public.chat_members as cm
+  using public.chats as c
+  where cm.chat_id = c.id
+    and c.kind = 'direct'
+    and c.encryption_scope = 'chat'
+    and cm.user_id in (auth.uid(), p_friend_user_id)
+    and exists (
+      select 1 from public.chat_members as other_member
+      where other_member.chat_id = c.id
+        and other_member.user_id in (auth.uid(), p_friend_user_id)
+        and other_member.user_id <> cm.user_id
+    );
 
   return found;
 end;
@@ -287,9 +312,9 @@ begin
 
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended(
-      pg_catalog.least(v_user_id::text, p_other_user_id::text)
+      least(v_user_id::text, p_other_user_id::text)
       || ':' ||
-      pg_catalog.greatest(v_user_id::text, p_other_user_id::text),
+      greatest(v_user_id::text, p_other_user_id::text),
       0
     )
   );
@@ -363,7 +388,10 @@ begin
     c.id,
     case when c.kind = 'direct' then coalesce(
       (
-        select fm.display_name
+        select coalesce(
+          fm.display_name,
+          nullif(pg_catalog.split_part(u.email, '@', 1), '')
+        )
         from public.chat_members as cm_other
         left join public.family_members as fm on fm.user_id = cm_other.user_id
         left join auth.users as u on u.id = cm_other.user_id
@@ -528,6 +556,7 @@ as $function$
     where p.storage_path = target_path
       and s.shared_with_user_id = auth.uid()
       and s.revoked_at is null
+      and public.are_friends(s.shared_by_user_id, s.shared_with_user_id)
   );
 $function$;
 
