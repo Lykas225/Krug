@@ -155,6 +155,7 @@ fun FavoritesDialog(onClose: () -> Unit) {
                 Modifier
                     .fillMaxSize()
                     .statusBarsPadding()
+                    .navigationBarsPadding()
                     .imePadding()
                     .padding(horizontal = 12.dp, vertical = 4.dp)
             ) {
@@ -341,8 +342,7 @@ fun FavoritesDialog(onClose: () -> Unit) {
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(top = 6.dp, bottom = 4.dp)
+                        .padding(top = 6.dp)
                         .clip(RoundedCornerShape(18.dp))
                         .background(NexoColors.GraphiteCard)
                         .border(1.dp, NexoColors.CardBorder.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
