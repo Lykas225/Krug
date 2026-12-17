@@ -1898,7 +1898,7 @@ class SupabaseClient {
             http.newCall(req).execute().use { resp ->
                 val raw = resp.body?.string().orEmpty()
                 if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось сохранить ход"), resp.code)
-                else ApiResult.Success(parseGameSession(JSONObject(raw)))
+                else ApiResult.Success(parseGameSession(parseGameSessionResponse(raw)))
             }
         } catch (e: Exception) {
             ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
