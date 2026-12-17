@@ -144,36 +144,19 @@ fun ChatsScreen(
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
         item {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = onSearchChange,
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = {
-                    Text("Поиск", color = NexoColors.TextSecondary, fontSize = 14.sp, maxLines = 1)
-                },
-                leadingIcon = {
-                    Icon(Icons.Rounded.Search, contentDescription = null, tint = NexoColors.TextSecondary)
-                },
-                trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { onSearchChange("") }) {
-                            Icon(Icons.Rounded.Close, contentDescription = "Очистить", tint = NexoColors.TextSecondary)
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(50),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = NexoColors.GraphiteCard,
-                    unfocusedContainerColor = NexoColors.GraphiteCard,
-                    focusedBorderColor = NexoColors.Turquoise,
-                    unfocusedBorderColor = NexoColors.CardBorder,
-                    focusedTextColor = NexoColors.TextPrimary,
-                    unfocusedTextColor = NexoColors.TextPrimary
-                )
-            )
+            var showFavorites by remember { mutableStateOf(false) }
+            if (showFavorites) FavoritesDialog(onClose = { showFavorites = false })
+            Row(
+                Modifier.fillMaxWidth().clickable { showFavorites = true }.padding(horizontal = 6.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.size(52.dp).background(NexoColors.Turquoise, CircleShape), Alignment.Center) {
+                    Icon(Icons.Rounded.Bookmark, null, tint = androidx.compose.ui.graphics.Color.White)
+                }
+                Spacer(Modifier.width(12.dp))
+                Text("Избранное", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold)
+            }
         }
-
         item {
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),

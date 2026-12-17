@@ -22,7 +22,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Cameraswitch
+import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -34,6 +35,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import java.io.File
@@ -41,6 +43,7 @@ import kotlinx.coroutines.delay
 
 /** Запись видео-кружочка с фронтальной камеры, до 60 секунд. */
 @SuppressLint("MissingPermission")
+@androidx.annotation.OptIn(markerClass = [ExperimentalPersistentRecording::class])
 @Composable
 fun CircleRecorderDialog(onSend: (Uri) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
@@ -60,6 +63,8 @@ fun CircleRecorderDialog(onSend: (Uri) -> Unit, onDismiss: () -> Unit) {
     var recording by remember { mutableStateOf<Recording?>(null) }
     val send = remember { booleanArrayOf(false) }
     var seconds by remember { mutableStateOf(0) }
+    var front by remember { mutableStateOf(true) }
+    var rebind by remember { mutableStateOf<((Boolean) -> Unit)?>(null) }
 
     DisposableEffect(Unit) {
         var disposed = false
@@ -78,12 +83,22 @@ fun CircleRecorderDialog(onSend: (Uri) -> Unit, onDismiss: () -> Unit) {
                     .setTargetVideoEncodingBitRate(1_000_000)
                     .build()
                 val capture = VideoCapture.withOutput(recorder)
-                p.unbindAll()
-                p.bindToLifecycle(context as LifecycleOwner, CameraSelector.DEFAULT_FRONT_CAMERA, view, capture)
+                val bind = { useFront: Boolean ->
+                    p.unbindAll()
+                    p.bindToLifecycle(
+                        context as LifecycleOwner,
+                        if (useFront) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA,
+                        view, capture
+                    )
+                    Unit
+                }
+                bind(true)
+                rebind = bind
                 val file = File(context.cacheDir, "circle_${System.currentTimeMillis()}.mp4")
                 recording = capture.output
                     .prepareRecording(context, FileOutputOptions.Builder(file).build())
                     .withAudioEnabled()
+                    .asPersistentRecording()
                     .start(main) { event ->
                         if (event is VideoRecordEvent.Finalize) {
                             if (send[0] && file.length() > 0) onSend(Uri.fromFile(file)) else file.delete()
@@ -112,12 +127,22 @@ fun CircleRecorderDialog(onSend: (Uri) -> Unit, onDismiss: () -> Unit) {
         finish(true)
     }
 
-    Dialog(onDismissRequest = { finish(false) }) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            AndroidView(factory = { preview }, modifier = Modifier.size(280.dp).clip(CircleShape))
-            Text("%d:%02d".format(seconds / 60, seconds % 60), color = Color.White)
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    Dialog(
+        onDismissRequest = { finish(false) },
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            Box(Modifier.size(330.dp), contentAlignment = Alignment.Center) {
+                AndroidView(factory = { preview }, modifier = Modifier.size(316.dp).clip(CircleShape))
+                CircularProgressIndicator(progress = { seconds / 60f }, modifier = Modifier.fillMaxSize(), color = Color.White, strokeWidth = 4.dp)
+            }
+            Text("● %d:%02d".format(seconds / 60, seconds % 60), color = Color.White)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 FilledTonalButton(onClick = { finish(false) }) { Text("Отмена") }
+                FilledTonalIconButton(onClick = {
+                    runCatching { rebind?.invoke(!front) }.onSuccess { front = !front }
+                        .onFailure { rebind?.invoke(front) }
+                }) { Icon(Icons.Rounded.Cameraswitch, "Сменить камеру") }
                 Button(onClick = { finish(true) }, enabled = seconds >= 1) { Text("Отправить") }
             }
         }
@@ -141,8 +166,10 @@ fun CircleVideoPlayer(bytes: ByteArray?, id: String, onLongPress: () -> Unit) {
                     onLongPress = { longPress() },
                     onTap = {
                         if (ready) {
-                            if (playing) player.pause() else player.start()
                             playing = !playing
+                            val v = if (playing) 1f else 0f
+                            player.setVolume(v, v)
+                            if (playing) player.seekTo(0)
                         }
                     }
                 )
@@ -168,10 +195,11 @@ fun CircleVideoPlayer(bytes: ByteArray?, id: String, onLongPress: () -> Unit) {
                                     if (vw > 0 && vh > 0) setTransform(Matrix().apply {
                                         setScale(maxOf(1f, vw / vh), maxOf(1f, vh / vw), w / 2f, h / 2f)
                                     })
-                                    it.seekTo(1)
+                                    player.isLooping = true
+                                    player.setVolume(0f, 0f)
+                                    it.start()
                                     ready = true
                                 }
-                                player.setOnCompletionListener { playing = false }
                                 player.prepareAsync()
                             } catch (_: Exception) {
                                 ready = false
@@ -188,7 +216,7 @@ fun CircleVideoPlayer(bytes: ByteArray?, id: String, onLongPress: () -> Unit) {
                     }
                 }
             })
-            if (!playing) Icon(Icons.Rounded.PlayArrow, "Воспроизвести", Modifier.size(48.dp), tint = Color.White)
+            if (!playing) Icon(Icons.Rounded.VolumeOff, "Без звука", Modifier.align(Alignment.BottomCenter).padding(8.dp).size(20.dp), tint = Color.White)
         }
     }
 }

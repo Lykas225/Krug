@@ -1169,65 +1169,15 @@ fun ChatDetailScreen(
         )
     }
 
-    if (showAttachDialog) {
-        AlertDialog(
-            onDismissRequest = { showAttachDialog = false },
-            containerColor = NexoColors.GraphiteCard,
-            shape = RoundedCornerShape(22.dp),
-            title = {
-                Text("Отправить вложение", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(
-                        onClick = {
-                            showAttachDialog = false
-                            photoPicker.launch("image/*")
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = NexoColors.Turquoise,
-                            contentColor = NexoColors.OnAccent
-                        )
-                    ) {
-                        Icon(Icons.Rounded.Image, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Фото из галереи", fontWeight = FontWeight.Bold)
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            showAttachDialog = false
-                            showGifPicker = true
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Icon(Icons.Rounded.Gif, contentDescription = null, tint = NexoColors.Turquoise, modifier = Modifier.size(22.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("GIF (поиск)", color = NexoColors.TextPrimary)
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            showAttachDialog = false
-                            filePicker.launch("*/*")
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Icon(Icons.Rounded.Description, contentDescription = null, tint = NexoColors.Purple, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Файл (PDF, документ, архив)", color = NexoColors.TextPrimary)
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showAttachDialog = false }) {
-                    Text("Отмена", color = NexoColors.TextSecondary)
-                }
-            }
-        )
-    }
+    AttachMenu(
+        visible = showAttachDialog,
+        onDismiss = { showAttachDialog = false },
+        onPhoto = { photoPicker.launch("image/*") },
+        onFile = { filePicker.launch("*/*") },
+        onGif = { showGifPicker = true },
+        onAudio = onSendFile,
+        onText = { onSendMessage(it, null) }
+    )
 
     if (showGifPicker) {
         GifPickerDialog(
