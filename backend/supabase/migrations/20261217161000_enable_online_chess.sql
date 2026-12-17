@@ -287,14 +287,14 @@ begin
 
   elsif v_session.game_type = 'chess' then
     v_side := case when v_user_id = v_session.created_by then 'w' else 'b' end;
-    if v_session.state ->> 'turn' is distinct from case when v_side = 'w' then 'white' else 'black' end then
+    if v_session.state ->> 'turn' is distinct from (case when v_side = 'w' then 'white' else 'black' end) then
       raise exception 'Chess turn is inconsistent' using errcode = '22023';
     end if;
     v_old_board := v_session.state -> 'board';
     v_new_board := p_new_state -> 'board';
     if jsonb_typeof(v_old_board) <> 'array' or jsonb_array_length(v_old_board) <> 64
        or jsonb_typeof(v_new_board) <> 'array' or jsonb_array_length(v_new_board) <> 64
-       or p_new_state ->> 'turn' is distinct from case when v_side = 'w' then 'black' else 'white' end then
+       or p_new_state ->> 'turn' is distinct from (case when v_side = 'w' then 'black' else 'white' end) then
       raise exception 'Invalid chess board state' using errcode = '22023';
     end if;
     if p_move ->> 'from' is null or p_move ->> 'from' !~ '^(0|[1-9]|[1-5][0-9]|6[0-3])$'
