@@ -7,10 +7,7 @@ set search_path = ''
 as $function$
 begin
   if new.game_type = 'chess' then
-    new.state := new.state || jsonb_build_object(
-      'castling', 'KQkq',
-      'enPassantTarget', null
-    );
+    new.state := new.state || jsonb_build_object('castling', 'KQkq', 'enPassantTarget', null);
   end if;
   return new;
 end;
@@ -179,7 +176,8 @@ begin
     v_captured_piece := v_old_board ->> v_to;
     v_castling_old := coalesce(v_session.state ->> 'castling', '');
     v_castling_new := coalesce(p_new_state ->> 'castling', '');
-    v_ep_old := case when v_session.state ->> 'enPassantTarget' ~ '^(0|[1-9]|[1-5][0-9]|6[0-3])
+    v_ep_old := case
+      when (v_session.state ->> 'enPassantTarget') ~ '^(0|[1-9]|[1-5][0-9]|6[0-3])
     if (select count(*) from jsonb_array_elements_text(v_old_board) as p(value) where p.value = 'wK') <> 1
        or (select count(*) from jsonb_array_elements_text(v_old_board) as p(value) where p.value = 'bK') <> 1 then
       raise exception 'Invalid chess position' using errcode = '22023';
@@ -203,7 +201,7 @@ begin
       if v_from = 7 or (v_to = 7 and v_captured_piece = 'bR') then v_expected_castling := replace(v_expected_castling,'k',''); end if;
       if v_from = 0 or (v_to = 0 and v_captured_piece = 'bR') then v_expected_castling := replace(v_expected_castling,'q',''); end if;
     end if;
-    if v_piece = v_side || 'P' and abs(v_to - v_from) = 16 then
+    if v_piece = (v_side || 'P') and abs(v_to - v_from) = 16 then
       v_expected_ep := (v_from + v_to) / 2;
     end if;
     if v_castling_new is distinct from v_expected_castling
@@ -228,7 +226,7 @@ begin
       elsif v_is_castle and i = v_rook_from then
         if v_new_value is not null then raise exception 'Castling rook source must be empty' using errcode = '22023'; end if;
       elsif v_is_castle and i = v_rook_to then
-        if v_new_value is distinct from v_side || 'R' then raise exception 'Castling rook destination is invalid' using errcode = '22023'; end if;
+        if v_new_value is distinct from (v_side || 'R') then raise exception 'Castling rook destination is invalid' using errcode = '22023'; end if;
       elsif v_new_value is distinct from v_old_value then
         raise exception 'A chess move may change only squares involved in that move' using errcode = '22023';
       end if;
@@ -271,19 +269,21 @@ begin
 end;
 $function$;
 
-      then (v_session.state ->> 'enPassantTarget')::integer else null end;
+      then (v_session.state ->> 'enPassantTarget')::integer
+      else null
+    end;
     v_expected_ep := null;
     v_capture_square := null;
     v_rook_from := null;
     v_rook_to := null;
-    v_is_castle := v_piece = v_side || 'K'
+    v_is_castle := v_piece = (v_side || 'K')
       and ((v_side = 'w' and v_from = 60 and v_to in (58,62))
         or (v_side = 'b' and v_from = 4 and v_to in (2,6)));
-    v_is_en_passant := v_piece = v_side || 'P' and v_captured_piece is null
+    v_is_en_passant := v_piece = (v_side || 'P') and v_captured_piece is null
       and v_ep_old = v_to and abs((v_to % 8) - (v_from % 8)) = 1
       and (v_to / 8 - v_from / 8) = case when v_side = 'w' then -1 else 1 end;
     if v_piece is null or p_move ->> 'piece' is distinct from v_piece
-       or v_captured_piece = v_opponent_side || 'K' then
+       or v_captured_piece = (v_opponent_side || 'K') then
       raise exception 'Illegal chess move' using errcode = '22023';
     end if;
 
@@ -309,7 +309,7 @@ $function$;
           if v_old_board ->> 3 is not null or v_old_board ->> 2 is not null or v_old_board ->> 1 is not null then raise exception 'Castling path is blocked' using errcode = '22023'; end if;
         end if;
       end if;
-      if v_old_board ->> v_rook_from is distinct from v_side || 'R'
+      if v_old_board ->> v_rook_from is distinct from (v_side || 'R')
          or app_private.chess_in_check(v_old_board, v_side) then
         raise exception 'Castling through check is illegal' using errcode = '22023';
       end if;
@@ -323,7 +323,7 @@ $function$;
       end if;
     elsif v_is_en_passant then
       v_capture_square := v_to - case when v_side = 'w' then -8 else 8 end;
-      if v_old_board ->> v_capture_square is distinct from v_opponent_side || 'P' then
+      if v_old_board ->> v_capture_square is distinct from (v_opponent_side || 'P') then
         raise exception 'Invalid en passant capture' using errcode = '22023';
       end if;
     elsif not app_private.is_valid_chess_move(v_old_board, v_from, v_to, v_side) then
