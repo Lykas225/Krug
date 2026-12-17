@@ -24,8 +24,6 @@ import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.PhotoLibrary
-import androidx.compose.material.icons.rounded.PlayCircleFilled
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -329,14 +327,14 @@ fun ChatInfoDialog(
                                                 modifier = Modifier.fillMaxSize()
                                             )
                                         } else {
-                                            Icon(PhotoLibrary, contentDescription = "Превью недоступно", tint = NexoColors.TextSecondary)
+                                            Icon(Icons.Rounded.Info, contentDescription = "Превью недоступно", tint = NexoColors.TextSecondary)
                                         }
                                     } else {
-                                        Icon(PhotoLibrary, contentDescription = "Загрузка превью", tint = NexoColors.TextSecondary)
+                                        Icon(Icons.Rounded.Info, contentDescription = "Загрузка превью", tint = NexoColors.TextSecondary)
                                     }
                                     if (isVideo) {
                                         Icon(
-                                            PlayCircleFilled,
+                                            Icons.Rounded.Videocam,
                                             contentDescription = "Видео",
                                             tint = Color.White,
                                             modifier = Modifier.size(34.dp)
