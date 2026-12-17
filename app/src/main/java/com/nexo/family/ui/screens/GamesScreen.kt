@@ -37,6 +37,7 @@ fun GamesScreen(
     onInitialGameConsumed: () -> Unit = {},
     initialGameSessionId: String? = null,
     onlineGameSession: OnlineGameSession? = null,
+    onlineBattleshipFleet: List<Int> = emptyList(),
     isOnlineGameLoading: Boolean = false,
     onlineGameError: String? = null,
     currentUserId: String = "",
@@ -44,13 +45,14 @@ fun GamesScreen(
     onOpenOnlineSession: (String) -> Unit = {},
     onSubmitOnlineMove: (String, String, String, String?, String?, Boolean) -> Unit = { _, _, _, _, _, _ -> },
     onCloseOnlineGame: () -> Unit = {},
-    onCancelOnlineInvite: (String) -> Unit = {}
+    onCancelOnlineInvite: (String) -> Unit = {},
+    onSubmitBattleshipShot: (String, Int) -> Unit = { _, _ -> }
 ) {
     val games = listOf(
         GameInfo("Крестики-нолики", "Быстрая партия на двоих", "2 игрока · онлайн и локально", Icons.Rounded.Grid3x3),
         GameInfo("Шахматы", "Классическая стратегия", "2 игрока · онлайн и локально", Icons.Rounded.Extension),
         GameInfo("Шашки", "Тактика и цепочки взятий", "2 игрока · онлайн и локально", Icons.Rounded.Dashboard),
-        GameInfo("Морской бой", "Найди корабли соперника", "Игрок против компьютера", Icons.Rounded.Sailing)
+        GameInfo("Морской бой", "Потопи флот соперника", "2 игрока · онлайн; против ИИ локально", Icons.Rounded.Sailing)
     )
     var selectedGame by remember { mutableStateOf<String?>(null) }
     var activeOnlineSessionId by remember { mutableStateOf<String?>(null) }
@@ -92,6 +94,20 @@ fun GamesScreen(
                     currentUserId = currentUserId,
                     error = onlineGameError,
                     onMove = onSubmitOnlineMove,
+                    onCancelInvite = onCancelOnlineInvite,
+                    onBack = {
+                        activeOnlineSessionId = null
+                        selectedGame = null
+                        onCloseOnlineGame()
+                    }
+                )
+            } else if (session.gameType == "battleship") {
+                OnlineBattleshipGame(
+                    session = session,
+                    currentUserId = currentUserId,
+                    ownFleet = onlineBattleshipFleet,
+                    error = onlineGameError,
+                    onShot = onSubmitBattleshipShot,
                     onCancelInvite = onCancelOnlineInvite,
                     onBack = {
                         activeOnlineSessionId = null
@@ -1042,6 +1058,103 @@ private fun FleetBoard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun OnlineBattleshipGame(
+    session: OnlineGameSession,
+    currentUserId: String,
+    ownFleet: List<Int>,
+    error: String?,
+    onShot: (String, Int) -> Unit,
+    onCancelInvite: (String) -> Unit,
+    onBack: () -> Unit
+) {
+    var isSubmittingShot by remember(session.id) { mutableStateOf(false) }
+    var submittedFromState by remember(session.id) { mutableStateOf<String?>(null) }
+    val shots = remember(session.stateJson) {
+        runCatching {
+            val array = JSONObject(session.stateJson).optJSONArray("shots") ?: JSONArray()
+            List(array.length()) { index ->
+                val item = array.getJSONObject(index)
+                Triple(item.optString("by"), item.optInt("cell", -1), item.optBoolean("hit"))
+            }.filter { it.first.isNotBlank() && it.second in 0..99 }
+        }.getOrDefault(emptyList())
+    }
+    LaunchedEffect(session.stateJson, error) {
+        if (error != null || (submittedFromState != null && session.stateJson != submittedFromState)) {
+            isSubmittingShot = false
+            submittedFromState = null
+        }
+    }
+    val myShots = shots.filter { it.first == currentUserId }
+    val incomingShots = shots.filter { it.first != currentUserId }
+    val targetCells = myShots.map { it.second }.toSet()
+    val targetHits = myShots.filter { it.third }.map { it.second }.toSet()
+    val ownShotCells = incomingShots.map { it.second }.toSet()
+    val canShoot = !isSubmittingShot && session.status == "active" &&
+        session.currentTurnUserId == currentUserId
+    val statusText = when {
+        session.status == "waiting" -> "Приглашение отправлено. Ожидаем соперника."
+        session.status == "cancelled" -> "Партия отменена"
+        session.status == "finished" && session.winnerId == currentUserId -> "Вы победили!"
+        session.status == "finished" -> "Победил соперник"
+        isSubmittingShot -> "Отправляем выстрел…"
+        canShoot -> "Ваш ход · выберите клетку"
+        else -> "Ход соперника"
+    }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        GameHeader("Морской бой · онлайн", onBack)
+        Text(statusText, color = NexoColors.Turquoise, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Spacer(Modifier.height(8.dp))
+        FleetBoard(
+            title = "Поле соперника · выстрелы",
+            ships = targetHits,
+            shots = targetCells,
+            showShips = false,
+            onShot = if (canShoot) { cell ->
+                if (cell !in targetCells) {
+                    isSubmittingShot = true
+                    submittedFromState = session.stateJson
+                    onShot(session.id, cell)
+                }
+            } else null
+        )
+        Spacer(Modifier.height(12.dp))
+        FleetBoard(
+            title = "Ваш флот · выстрелы соперника",
+            ships = ownFleet.toSet(),
+            shots = ownShotCells,
+            showShips = true
+        )
+        if (ownFleet.size != 20) {
+            Text(
+                error ?: "Загружаем ваш флот…",
+                color = if (error.isNullOrBlank()) NexoColors.TextSecondary else MaterialTheme.colorScheme.error,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
+        Text(
+            "Попадание сохраняет ход. После промаха ход переходит сопернику.",
+            color = NexoColors.TextSecondary,
+            fontSize = 11.sp,
+            modifier = Modifier.padding(top = 8.dp)
+        )
+        if (!error.isNullOrBlank() && ownFleet.size == 20) {
+            Text(error, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+        }
+        Spacer(Modifier.height(8.dp))
+        if (session.status == "waiting" && session.createdBy == currentUserId) {
+            TextButton(onClick = { onCancelInvite(session.id) }) {
+                Text("Отменить приглашение", color = MaterialTheme.colorScheme.error)
+            }
+        }
+        TextButton(onClick = onBack) { Text("Выйти из партии", color = NexoColors.Turquoise) }
     }
 }
 
