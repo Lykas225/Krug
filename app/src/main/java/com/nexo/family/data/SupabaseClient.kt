@@ -33,7 +33,8 @@ data class RemoteChat(
     val kind: String,
     val lastMessage: String = "",
     val lastMessageAt: String = "",
-    val lastSenderId: String = ""
+    val lastSenderId: String = "",
+    val encryptionScope: String = "family"
 )
 
 data class RemoteChatAvatar(val chatId: String, val storagePath: String)
@@ -110,7 +111,24 @@ data class RemoteGalleryPhoto(
     val albumName: String,
     val storagePath: String,
     val caption: String,
+    val createdAt: String,
+    val familyId: String
+)
+
+data class RemoteFriend(val userId: String, val displayName: String)
+
+data class RemoteFriendRequest(
+    val id: String,
+    val peerUserId: String,
+    val peerName: String,
+    val direction: String,
     val createdAt: String
+)
+
+data class RemoteGalleryPhotoShare(
+    val friendUserId: String,
+    val displayName: String,
+    val revokedAt: String?
 )
 
 
@@ -647,36 +665,46 @@ class SupabaseClient {
         accessToken: String
     ): ApiResult<List<RemoteChat>> = withContext(Dispatchers.IO) {
         try {
-            val req = Request.Builder()
-                .url("${config.url}/rest/v1/rpc/list_my_chats_with_preview")
+            fun request(functionName: String) = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/$functionName")
                 .addHeader("apikey", config.anonKey)
                 .addHeader("Authorization", "Bearer $accessToken")
                 .addHeader("Content-Type", "application/json")
                 .post("{}".toRequestBody(jsonMediaType))
                 .build()
 
-            http.newCall(req).execute().use { resp ->
-                val raw = resp.body?.string().orEmpty()
-                if (!resp.isSuccessful) {
-                    return@withContext ApiResult.Error(parseError(raw, "Ошибка загрузки чатов"), resp.code)
+            val v2Response = http.newCall(request("list_my_chats_with_preview_v2")).execute()
+            val (raw, hasScope) = if (v2Response.isSuccessful) {
+                v2Response.use { it.body?.string().orEmpty() } to true
+            } else {
+                v2Response.close()
+                val legacy = http.newCall(request("list_my_chats_with_preview")).execute()
+                legacy.use { response ->
+                    val body = response.body?.string().orEmpty()
+                    if (!response.isSuccessful) {
+                        return@withContext ApiResult.Error(parseError(body, "Ошибка загрузки чатов"), response.code)
+                    }
+                    body to false
                 }
-                val arr = JSONArray(raw)
-                val chats = mutableListOf<RemoteChat>()
-                for (i in 0 until arr.length()) {
-                    val obj = arr.getJSONObject(i)
-                    chats.add(
-                        RemoteChat(
-                            id = obj.optString("id", ""),
-                            title = obj.optString("title", "Чат"),
-                            kind = obj.optString("kind", "family"),
-                            lastMessage = obj.optString("last_message", ""),
-                            lastMessageAt = obj.optString("last_message_at", ""),
-                            lastSenderId = obj.optString("last_sender_id", "")
-                        )
-                    )
-                }
-                ApiResult.Success(chats)
             }
+
+            val arr = JSONArray(raw)
+            val chats = mutableListOf<RemoteChat>()
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                chats.add(
+                    RemoteChat(
+                        id = obj.optString("id", ""),
+                        title = obj.optString("title", "Чат"),
+                        kind = obj.optString("kind", "family"),
+                        lastMessage = obj.optString("last_message", ""),
+                        lastMessageAt = obj.optString("last_message_at", ""),
+                        lastSenderId = obj.optString("last_sender_id", ""),
+                        encryptionScope = if (hasScope) obj.optString("encryption_scope", "family") else "family"
+                    )
+                )
+            }
+            ApiResult.Success(chats)
         } catch (e: Exception) {
             ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
         }
@@ -709,6 +737,136 @@ class SupabaseClient {
         }
     }
 
+    suspend fun requestFriendByEmail(
+        config: ServerConfig,
+        accessToken: String,
+        email: String
+    ): ApiResult<Boolean> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject().put("p_email", email.trim())
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/request_friend_by_email")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            http.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) ApiResult.Error(parseError(resp.body?.string().orEmpty(), "Не удалось отправить запрос"), resp.code)
+                else ApiResult.Success(true)
+            }
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
+        }
+    }
+
+    suspend fun listMyFriends(
+        config: ServerConfig,
+        accessToken: String
+    ): ApiResult<List<RemoteFriend>> = withContext(Dispatchers.IO) {
+        try {
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/list_my_friends")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post("{}".toRequestBody(jsonMediaType))
+                .build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) return@withContext ApiResult.Error(parseError(raw, "Не удалось загрузить друзей"), resp.code)
+                val arr = JSONArray(raw)
+                ApiResult.Success((0 until arr.length()).map { i ->
+                    val o = arr.getJSONObject(i)
+                    RemoteFriend(o.optString("friend_user_id"), o.optString("display_name", "Друг"))
+                })
+            }
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети")
+        }
+    }
+
+    suspend fun listMyFriendRequests(
+        config: ServerConfig,
+        accessToken: String
+    ): ApiResult<List<RemoteFriendRequest>> = withContext(Dispatchers.IO) {
+        try {
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/list_my_friend_requests")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post("{}".toRequestBody(jsonMediaType))
+                .build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) return@withContext ApiResult.Error(parseError(raw, "Не удалось загрузить запросы"), resp.code)
+                val arr = JSONArray(raw)
+                ApiResult.Success((0 until arr.length()).map { i ->
+                    val o = arr.getJSONObject(i)
+                    RemoteFriendRequest(
+                        id = o.optString("id"),
+                        peerUserId = o.optString("peer_user_id"),
+                        peerName = o.optString("peer_name", "Пользователь"),
+                        direction = o.optString("direction", "incoming"),
+                        createdAt = o.optString("created_at", "")
+                    )
+                })
+            }
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети")
+        }
+    }
+
+    suspend fun respondFriendRequest(
+        config: ServerConfig,
+        accessToken: String,
+        requestId: String,
+        accept: Boolean
+    ): ApiResult<Boolean> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject().put("p_request_id", requestId).put("p_accept", accept)
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/respond_friend_request")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось обработать запрос"), resp.code)
+                else ApiResult.Success(raw.trim().trim('"') == "true")
+            }
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети")
+        }
+    }
+
+    suspend fun removeFriend(
+        config: ServerConfig,
+        accessToken: String,
+        friendUserId: String
+    ): ApiResult<Boolean> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject().put("p_friend_user_id", friendUserId)
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/remove_friend")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось удалить друга"), resp.code)
+                else ApiResult.Success(raw.trim().trim('"') == "true")
+            }
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети")
+        }
+    }
+
     suspend fun listChatMessages(
         config: ServerConfig,
         accessToken: String,
@@ -722,38 +880,48 @@ class SupabaseClient {
                 .put("p_limit", 100)
                 .put("p_before_created_at", beforeCreatedAt)
                 .put("p_before_id", beforeId)
-            val req = Request.Builder()
-                .url("${config.url}/rest/v1/rpc/list_chat_messages")
+
+            fun request(functionName: String) = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/$functionName")
                 .addHeader("apikey", config.anonKey)
                 .addHeader("Authorization", "Bearer $accessToken")
                 .addHeader("Content-Type", "application/json")
                 .post(payload.toString().toRequestBody(jsonMediaType))
                 .build()
 
-            http.newCall(req).execute().use { resp ->
-                val raw = resp.body?.string().orEmpty()
-                if (!resp.isSuccessful) {
-                    return@withContext ApiResult.Error(parseError(raw, "Ошибка загрузки сообщений"), resp.code)
+            val v2Response = http.newCall(request("list_chat_messages_v2")).execute()
+            val raw = if (v2Response.isSuccessful) {
+                v2Response.use { it.body?.string().orEmpty() }
+            } else {
+                v2Response.close()
+                val legacy = http.newCall(request("list_chat_messages")).execute()
+                legacy.use { response ->
+                    val body = response.body?.string().orEmpty()
+                    if (!response.isSuccessful) {
+                        return@withContext ApiResult.Error(parseError(body, "Ошибка загрузки сообщений"), response.code)
+                    }
+                    body
                 }
-                val arr = JSONArray(raw)
-                val list = mutableListOf<RemoteMessage>()
-                for (i in 0 until arr.length()) {
-                    val obj = arr.getJSONObject(i)
-                    list.add(
-                        RemoteMessage(
-                            id = obj.optString("id", ""),
-                            chatId = obj.optString("chat_id", chatId),
-                            senderId = obj.optString("sender_id", ""),
-                            senderName = obj.optString("sender_name", "Участник"),
-                            ciphertext = obj.optString("ciphertext", ""),
-                            messageType = obj.optString("message_type", "text"),
-                            createdAt = obj.optString("created_at", ""),
-                            editedAt = if (obj.isNull("edited_at")) null else obj.optString("edited_at", "")
-                        )
-                    )
-                }
-                ApiResult.Success(list)
             }
+
+            val arr = JSONArray(raw)
+            val list = mutableListOf<RemoteMessage>()
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                list.add(
+                    RemoteMessage(
+                        id = obj.optString("id", ""),
+                        chatId = obj.optString("chat_id", chatId),
+                        senderId = obj.optString("sender_id", ""),
+                        senderName = obj.optString("sender_name", "Участник"),
+                        ciphertext = obj.optString("ciphertext", ""),
+                        messageType = obj.optString("message_type", "text"),
+                        createdAt = obj.optString("created_at", ""),
+                        editedAt = if (obj.isNull("edited_at")) null else obj.optString("edited_at", "")
+                    )
+                )
+            }
+            ApiResult.Success(list)
         } catch (e: Exception) {
             ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
         }
@@ -1329,7 +1497,7 @@ class SupabaseClient {
     ): ApiResult<List<RemoteGalleryPhoto>> = withContext(Dispatchers.IO) {
         try {
             val req = Request.Builder()
-                .url("${config.url}/rest/v1/gallery_photos?select=id,album_name,storage_path,caption,created_at&family_id=eq.$familyId&order=created_at.desc&limit=60")
+                .url("${config.url}/rest/v1/gallery_photos?select=id,family_id,album_name,storage_path,caption,created_at&order=created_at.desc&limit=60")
                 .addHeader("apikey", config.anonKey)
                 .addHeader("Authorization", "Bearer $accessToken")
                 .get()
@@ -1347,11 +1515,94 @@ class SupabaseClient {
                             albumName = obj.optString("album_name", "Семейные встречи"),
                             storagePath = obj.optString("storage_path", ""),
                             caption = obj.optString("caption", ""),
-                            createdAt = obj.optString("created_at", "")
+                            createdAt = obj.optString("created_at", ""),
+                            familyId = obj.optString("family_id", "")
                         )
                     )
                 }
                 ApiResult.Success(list)
+            }
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети")
+        }
+    }
+
+    suspend fun listGalleryPhotoShares(
+        config: ServerConfig,
+        accessToken: String,
+        photoId: String
+    ): ApiResult<List<RemoteGalleryPhotoShare>> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject().put("p_photo_id", photoId)
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/list_gallery_photo_shares")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) return@withContext ApiResult.Error(parseError(raw, "Не удалось получить доступы к фото"), resp.code)
+                val arr = JSONArray(raw)
+                ApiResult.Success((0 until arr.length()).map { i ->
+                    val o = arr.getJSONObject(i)
+                    RemoteGalleryPhotoShare(
+                        friendUserId = o.optString("shared_with_user_id"),
+                        displayName = o.optString("display_name", "Друг"),
+                        revokedAt = o.optString("revoked_at").takeIf { it.isNotBlank() && it != "null" }
+                    )
+                })
+            }
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети")
+        }
+    }
+
+    suspend fun shareGalleryPhotoWithFriend(
+        config: ServerConfig,
+        accessToken: String,
+        photoId: String,
+        friendUserId: String
+    ): ApiResult<Boolean> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject().put("p_photo_id", photoId).put("p_friend_user_id", friendUserId)
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/share_gallery_photo_with_friend")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось поделиться фото"), resp.code)
+                else ApiResult.Success(raw.trim().trim('"') == "true")
+            }
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети")
+        }
+    }
+
+    suspend fun revokeGalleryPhotoShare(
+        config: ServerConfig,
+        accessToken: String,
+        photoId: String,
+        friendUserId: String
+    ): ApiResult<Boolean> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject().put("p_photo_id", photoId).put("p_friend_user_id", friendUserId)
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/revoke_gallery_photo_share")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось отозвать доступ"), resp.code)
+                else ApiResult.Success(raw.trim().trim('"') == "true")
             }
         } catch (e: Exception) {
             ApiResult.Error("Ошибка сети")
@@ -1568,33 +1819,51 @@ class SupabaseClient {
         familyId: String
     ): ApiResult<List<RemoteCallSession>> = withContext(Dispatchers.IO) {
         try {
-            val req = Request.Builder()
-                .url("${config.url}/rest/v1/call_sessions?select=id,chat_id,starter_name,call_type,room_code,started_by,created_at&family_id=eq.$familyId&status=eq.active&order=created_at.desc&limit=5")
+            val headers = Request.Builder()
                 .addHeader("apikey", config.anonKey)
                 .addHeader("Authorization", "Bearer $accessToken")
-                .get()
+                .addHeader("Content-Type", "application/json")
+
+            val v2Request = headers.url("${config.url}/rest/v1/rpc/list_my_active_calls")
+                .post("{}".toRequestBody(jsonMediaType))
                 .build()
-            http.newCall(req).execute().use { resp ->
-                val raw = resp.body?.string().orEmpty()
-                if (!resp.isSuccessful) return@withContext ApiResult.Error("Ошибка проверки звонков", resp.code)
-                val arr = JSONArray(raw)
-                val list = mutableListOf<RemoteCallSession>()
-                for (i in 0 until arr.length()) {
-                    val obj = arr.getJSONObject(i)
-                    list.add(
-                        RemoteCallSession(
-                            id = obj.optString("id", ""),
-                            chatId = obj.optString("chat_id", ""),
-                            starterName = obj.optString("starter_name", "Участник"),
-                            callType = obj.optString("call_type", "video"),
-                            roomCode = obj.optString("room_code", ""),
-                            startedBy = obj.optString("started_by", ""),
-                            createdAt = obj.optString("created_at", "")
-                        )
-                    )
+            val v2Response = http.newCall(v2Request).execute()
+            val raw = if (v2Response.isSuccessful) {
+                v2Response.use { it.body?.string().orEmpty() }
+            } else {
+                v2Response.close()
+                val legacyRequest = Request.Builder()
+                    .url("${config.url}/rest/v1/call_sessions?select=id,chat_id,starter_name,call_type,room_code,started_by,created_at&family_id=eq.$familyId&status=eq.active&order=created_at.desc&limit=5")
+                    .addHeader("apikey", config.anonKey)
+                    .addHeader("Authorization", "Bearer $accessToken")
+                    .get()
+                    .build()
+                http.newCall(legacyRequest).execute().use { response ->
+                    val body = response.body?.string().orEmpty()
+                    if (!response.isSuccessful) {
+                        return@withContext ApiResult.Error(parseError(body, "Ошибка проверки звонков"), response.code)
+                    }
+                    body
                 }
-                ApiResult.Success(list)
             }
+
+            val arr = JSONArray(raw)
+            val list = mutableListOf<RemoteCallSession>()
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                list.add(
+                    RemoteCallSession(
+                        id = obj.optString("id", ""),
+                        chatId = obj.optString("chat_id", ""),
+                        starterName = obj.optString("starter_name", "Участник"),
+                        callType = obj.optString("call_type", "video"),
+                        roomCode = obj.optString("room_code", ""),
+                        startedBy = obj.optString("started_by", ""),
+                        createdAt = obj.optString("created_at", "")
+                    )
+                )
+            }
+            ApiResult.Success(list)
         } catch (e: Exception) {
             ApiResult.Error("Ошибка сети")
         }

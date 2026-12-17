@@ -35,6 +35,8 @@ import com.nexo.family.model.GalleryPhoto
 import com.nexo.family.ui.components.rememberDecodedImage
 import com.nexo.family.ui.components.NexoCard
 import com.nexo.family.ui.components.SectionLabel
+import com.nexo.family.model.FriendContact
+import com.nexo.family.model.GalleryPhotoShare
 import com.nexo.family.ui.theme.NexoColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -49,7 +51,12 @@ fun GalleryScreen(
     onLoadVideo: (String) -> Unit,
     onDelete: (GalleryPhoto) -> Unit,
     onMove: (GalleryPhoto, String) -> Unit,
-    onRefresh: () -> Unit
+    onRefresh: () -> Unit,
+    friends: List<FriendContact> = emptyList(),
+    sharesByPhotoId: Map<String, List<GalleryPhotoShare>> = emptyMap(),
+    onLoadPhotoShares: (String) -> Unit = {},
+    onShareWithFriend: (String, String) -> Unit = { _, _ -> },
+    onRevokePhotoShare: (String, String) -> Unit = { _, _ -> }
 ) {
     val albumStore = androidx.compose.ui.platform.LocalContext.current
         .getSharedPreferences("gallery_albums", android.content.Context.MODE_PRIVATE)
@@ -62,6 +69,7 @@ fun GalleryScreen(
     var searchQuery by remember { mutableStateOf("") }
     var newestFirst by remember { mutableStateOf(true) }
     var selectedPhoto by remember { mutableStateOf<GalleryPhoto?>(null) }
+    var shareTargetPhoto by remember { mutableStateOf<GalleryPhoto?>(null) }
     LaunchedEffect(albums) {
         if (selectedAlbum !in albums) selectedAlbum = "Все фото"
     }
@@ -69,6 +77,15 @@ fun GalleryScreen(
     val targetAlbumForUpload = if (selectedAlbum == "Все фото") "Семейные встречи" else selectedAlbum
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) onUploadPhoto(uri, targetAlbumForUpload)
+    }
+
+    LaunchedEffect(photos) {
+        selectedPhoto?.let { opened ->
+            if (photos.none { it.id == opened.id }) selectedPhoto = null
+        }
+        shareTargetPhoto?.let { sharing ->
+            if (photos.none { it.id == sharing.id }) shareTargetPhoto = null
+        }
     }
 
     val displayed = remember(photos, selectedAlbum, searchQuery, newestFirst) {
@@ -404,6 +421,50 @@ fun GalleryScreen(
         )
     }
 
+    shareTargetPhoto?.let { photo ->
+        val shares = sharesByPhotoId[photo.id].orEmpty()
+        AlertDialog(
+            onDismissRequest = { shareTargetPhoto = null },
+            containerColor = NexoColors.GraphiteCard,
+            title = { Text("Доступ к одной фотографии", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        "Выберите друга. Будет доступно только это фото или видео, не альбом.",
+                        color = NexoColors.TextSecondary,
+                        fontSize = 12.sp
+                    )
+                    if (friends.isEmpty()) {
+                        Text("Сначала добавьте друга в разделе «Семья → Друзья».", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                    } else {
+                        friends.forEach { friend ->
+                            val active = shares.firstOrNull { it.friendUserId == friend.id }?.isActive == true
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(friend.name, color = NexoColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(if (active) "Фото доступно" else "Доступ закрыт", color = NexoColors.TextSecondary, fontSize = 10.sp)
+                                }
+                                TextButton(
+                                    onClick = {
+                                        if (active) onRevokePhotoShare(photo.id, friend.id)
+                                        else onShareWithFriend(photo.id, friend.id)
+                                    }
+                                ) {
+                                    Text(if (active) "Отозвать" else "Показать", color = if (active) NexoColors.DangerRed else NexoColors.Turquoise)
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { shareTargetPhoto = null }) {
+                    Text("Готово", color = NexoColors.Turquoise)
+                }
+            }
+        )
+    }
+
     selectedPhoto?.let { photo ->
         val bytes = galleryCache[photo.storagePath]
         val bitmap = rememberDecodedImage(bytes)
@@ -439,17 +500,30 @@ fun GalleryScreen(
                         }
                     }
                     var albumMenu by remember { mutableStateOf(false) }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        TextButton(enabled = bytes != null, onClick = { editing = photo; selectedPhoto = null }) { Text("Изменить") }
-                        Box {
-                            TextButton(onClick = { albumMenu = true }) { Text("В альбом") }
-                            DropdownMenu(expanded = albumMenu, onDismissRequest = { albumMenu = false }) {
-                                albums.drop(1).filter { it != photo.albumName }.forEach { album ->
-                                    DropdownMenuItem(text = { Text(album) }, onClick = { onMove(photo, album); albumMenu = false; selectedPhoto = null })
+                    if (photo.isSharedWithMe) {
+                        Text(
+                            "Вам открыли доступ только к этому файлу. Остальная семейная галерея закрыта.",
+                            color = NexoColors.TextSecondary,
+                            fontSize = 12.sp,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)
+                        )
+                    } else {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                            TextButton(onClick = {
+                                shareTargetPhoto = photo
+                                onLoadPhotoShares(photo.id)
+                            }) { Text("Показать другу", color = NexoColors.Turquoise) }
+                            TextButton(enabled = bytes != null, onClick = { editing = photo; selectedPhoto = null }) { Text("Изменить") }
+                            Box {
+                                TextButton(onClick = { albumMenu = true }) { Text("В альбом") }
+                                DropdownMenu(expanded = albumMenu, onDismissRequest = { albumMenu = false }) {
+                                    albums.drop(1).filter { it != photo.albumName }.forEach { album ->
+                                        DropdownMenuItem(text = { Text(album) }, onClick = { onMove(photo, album); albumMenu = false; selectedPhoto = null })
+                                    }
                                 }
                             }
+                            TextButton(onClick = { confirmDelete = photo }) { Text("Удалить") }
                         }
-                        TextButton(onClick = { confirmDelete = photo }) { Text("Удалить") }
                     }
                     if (photo.caption.isNotBlank()) {
                         Text(photo.caption, color = NexoColors.TextPrimary, fontSize = 14.sp, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp))

@@ -58,9 +58,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const recipientIds = (members ?? []).map((m: any) => m.user_id).filter((id: string) => id !== senderId);
   if (recipientIds.length === 0) return new Response("no recipients");
 
-  const { data: chat } = await admin.from("chats").select("family_id,title,kind").eq("id", chatId).single();
+  const { data: chat } = await admin.from("chats").select("title,kind").eq("id", chatId).single();
+  // A cross-family direct chat stores the caller's family_id on the chat.
+  // Resolve the sender from their own family membership instead of that chat family.
   const { data: sender } = await admin.from("family_members").select("display_name")
-    .eq("family_id", chat?.family_id).eq("user_id", senderId).maybeSingle();
+    .eq("user_id", senderId)
+    .order("joined_at", { ascending: true })
+    .limit(1)
+    .maybeSingle();
   const senderName = sender?.display_name || p.starter_name || "Участник";
 
   const { data: tokens } = await admin.from("device_tokens").select("token").in("user_id", recipientIds);
