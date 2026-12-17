@@ -666,23 +666,24 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         gamePollingJob?.cancel()
         viewModelScope.launch {
             _uiState.update { it.copy(isOnlineGameLoading = true, onlineGameError = null) }
-            var current: OnlineGameSession? = null
+            var shouldPoll = false
             when (val fetched = client.fetchGameSession(config, authSession.accessToken, sessionId)) {
                 is ApiResult.Success -> {
-                    current = fetched.data
-                    if (current.status == "waiting" && current.opponentId == authSession.userId) {
+                    var loadedSession = fetched.data
+                    if (loadedSession.status == "waiting" && loadedSession.opponentId == authSession.userId) {
                         when (val accepted = client.acceptGameSession(config, authSession.accessToken, sessionId)) {
-                            is ApiResult.Success -> current = accepted.data
+                            is ApiResult.Success -> loadedSession = accepted.data
                             is ApiResult.Error -> _uiState.update { it.copy(onlineGameError = accepted.message) }
                         }
                     }
-                    _uiState.update { it.copy(onlineGameSession = current, isOnlineGameLoading = false) }
+                    shouldPoll = loadedSession.status in setOf("waiting", "active")
+                    _uiState.update { it.copy(onlineGameSession = loadedSession, isOnlineGameLoading = false) }
                 }
                 is ApiResult.Error -> {
                     _uiState.update { it.copy(isOnlineGameLoading = false, onlineGameError = fetched.message) }
                 }
             }
-            if (current != null && current.status in setOf("waiting", "active")) {
+            if (shouldPoll) {
                 gamePollingJob = viewModelScope.launch {
                     while (isActive) {
                         delay(1200)
