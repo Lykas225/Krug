@@ -40,7 +40,10 @@ fun GamesScreen(
     onlineBattleshipFleet: List<Int> = emptyList(),
     isOnlineGameLoading: Boolean = false,
     onlineGameError: String? = null,
+    recentOnlineGames: List<OnlineGameSession> = emptyList(),
+    isRecentOnlineGamesLoading: Boolean = false,
     currentUserId: String = "",
+    onLoadRecentGames: () -> Unit = {},
     onInitialGameSessionConsumed: () -> Unit = {},
     onOpenOnlineSession: (String) -> Unit = {},
     onSubmitOnlineMove: (String, String, String, String?, String?, Boolean) -> Unit = { _, _, _, _, _, _ -> },
@@ -57,6 +60,8 @@ fun GamesScreen(
     )
     var selectedGame by remember { mutableStateOf<String?>(null) }
     var activeOnlineSessionId by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) { onLoadRecentGames() }
 
     LaunchedEffect(initialGame) {
         if (initialGame != null && games.any { it.title == initialGame }) {
@@ -189,7 +194,18 @@ fun GamesScreen(
         }
     }
 
-    LazyGamesList(games = games, onSelect = { selectedGame = it })
+    LazyGamesList(
+        games = games,
+        recentGames = recentOnlineGames,
+        isRecentGamesLoading = isRecentOnlineGamesLoading,
+        currentUserId = currentUserId,
+        onSelect = { selectedGame = it },
+        onOpenOnlineSession = { sessionId ->
+            activeOnlineSessionId = sessionId
+            onOpenOnlineSession(sessionId)
+        },
+        onRefreshRecentGames = onLoadRecentGames
+    )
 }
 
 @Composable
@@ -445,7 +461,12 @@ private fun OnlineChessGame(
 @Composable
 private fun LazyGamesList(
     games: List<GameInfo>,
-    onSelect: (String) -> Unit
+    recentGames: List<OnlineGameSession>,
+    isRecentGamesLoading: Boolean,
+    currentUserId: String,
+    onSelect: (String) -> Unit,
+    onOpenOnlineSession: (String) -> Unit,
+    onRefreshRecentGames: () -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
@@ -460,6 +481,42 @@ private fun LazyGamesList(
                 Column(Modifier.weight(1f)) {
                     Text("Играй вместе", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     Text("Все четыре игры доступны онлайн в личных чатах; морской бой также можно играть локально против компьютера.", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Последние партии", color = NexoColors.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            TextButton(onClick = onRefreshRecentGames, enabled = !isRecentGamesLoading) {
+                Text(if (isRecentGamesLoading) "Загрузка…" else "Обновить", color = NexoColors.Turquoise)
+            }
+        }
+        recentGames.forEach { session ->
+            val gameTitle = when (session.gameType) {
+                "chess" -> "Шахматы"
+                "checkers" -> "Шашки"
+                "battleship" -> "Морской бой"
+                else -> "Крестики-нолики"
+            }
+            val statusLabel = when (session.status) {
+                "waiting" -> "Ожидает соперника"
+                "active" -> if (session.currentTurnUserId == currentUserId) "Ваш ход" else "Ход соперника"
+                "finished" -> when {
+                    session.isDraw -> "Ничья"
+                    session.winnerId == currentUserId -> "Вы победили"
+                    else -> "Победил соперник"
+                }
+                "cancelled" -> "Отменена"
+                else -> "Партия"
+            }
+            NexoCard(onClick = { onOpenOnlineSession(session.id) }) {
+                Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.History, null, tint = NexoColors.Turquoise, modifier = Modifier.size(24.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(gameTitle, color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        Text(statusLabel, color = NexoColors.TextSecondary, fontSize = 12.sp)
+                    }
+                    Icon(Icons.Rounded.ChevronRight, null, tint = NexoColors.TextSecondary)
                 }
             }
         }
