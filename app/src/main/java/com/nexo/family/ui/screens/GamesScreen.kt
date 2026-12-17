@@ -552,23 +552,40 @@ private fun LocalBattleshipGame(onBack: () -> Unit) {
     }
     fun fire(index: Int) {
         if (result != null || index in playerShots) return
+
         playerShots = playerShots + index
         if (computerShips.all { it in playerShots }) {
             result = "Вы победили!"
             message = "Все корабли противника потоплены"
             return
         }
-        val candidates = (0..99).filter { it !in computerShots }
-        if (candidates.isNotEmpty()) {
-            val cpuShot = candidates.random()
-            computerShots = computerShots + cpuShot
-            if (playerShips.all { it in computerShots }) {
-                result = "Компьютер победил"
-                message = "Все ваши корабли потоплены"
-                return
-            }
+
+        if (index in computerShips) {
+            message = "Попадание! Ваш ход продолжается"
+            return
         }
-        message = if (index in computerShips) "Попадание! Теперь ход компьютера" else "Мимо. Теперь ход компьютера"
+
+        var updatedComputerShots = computerShots
+        var computerHit: Boolean
+        do {
+            val candidates = (0..99).filter { it !in updatedComputerShots }
+            if (candidates.isEmpty()) break
+            val cpuShot = candidates.random()
+            updatedComputerShots = updatedComputerShots + cpuShot
+            computerHit = cpuShot in playerShips
+        } while (computerHit && !playerShips.all { it in updatedComputerShots })
+
+        computerShots = updatedComputerShots
+        if (playerShips.all { it in computerShots }) {
+            result = "Компьютер победил"
+            message = "Все ваши корабли потоплены"
+            return
+        }
+        message = if (computerHit) {
+            "Компьютер попал. Его ход продолжается"
+        } else {
+            "Компьютер промахнулся. Ваш ход"
+        }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         GameHeader("Морской бой", onBack)
