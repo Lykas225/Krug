@@ -37,7 +37,7 @@ begin
     v_dr := v_tr - v_fr;
     v_dc := v_tc - v_fc;
     if v_kind = 'P' then
-      if v_dr = case when p_by_side = 'w' then -1 else 1 end and abs(v_dc) = 1 then
+      if v_dr = (case when p_by_side = 'w' then -1 else 1 end) and abs(v_dc) = 1 then
         return true;
       end if;
     elsif v_kind = 'N' then
