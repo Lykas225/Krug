@@ -104,8 +104,10 @@ fun CallScreen(
                 .setAudioOnly(!isVideo)
                 .setConfigOverride("resolution", targetHeight)
                 .setConfigOverride("constraints", constraintsBundle)
-                // Своя камера без зеркального отражения (настройка: Профиль → Оформление и чаты → Звонки)
-                .setConfigOverride("disableLocalVideoFlip", !ChatPrefs.mirrorSelf)
+                // Не зеркалим локальное видео: предметы должны отображаться в естественной ориентации.
+                // disableLocalVideoFlip скрывает ручное переключение зеркала, doNotFlipLocalVideo отключает само отражение.
+                .setConfigOverride("disableLocalVideoFlip", true)
+                .setConfigOverride("doNotFlipLocalVideo", true)
                 .setFeatureFlag("welcomepage.enabled", false)
                 .setFeatureFlag("prejoinpage.enabled", false)
                 .setFeatureFlag("pip.enabled", true)
@@ -247,7 +249,7 @@ fun CallScreen(
                 )
                 CallRoundButton(
                     icon = Icons.Rounded.CallEnd,
-                    label = "Завершить",
+                    label = "Положить трубку",
                     onClick = onEndCall,
                     container = NexoColors.DangerRed,
                     iconTint = Color.White,
