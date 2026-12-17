@@ -140,22 +140,35 @@ fun ChatsScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
         item {
-            var showFavorites by remember { mutableStateOf(false) }
-            if (showFavorites) FavoritesDialog(onClose = { showFavorites = false })
-            Row(
-                Modifier.fillMaxWidth().clickable { showFavorites = true }.padding(horizontal = 6.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(Modifier.size(52.dp).background(NexoColors.Turquoise, CircleShape), Alignment.Center) {
-                    Icon(Icons.Rounded.Bookmark, null, tint = androidx.compose.ui.graphics.Color.White)
-                }
-                Spacer(Modifier.width(12.dp))
-                Text("Избранное", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold)
-            }
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = onSearchChange,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 5.dp).heightIn(min = 48.dp),
+                singleLine = true,
+                leadingIcon = { Icon(Icons.Rounded.Search, null, tint = NexoColors.TextSecondary, modifier = Modifier.size(19.dp)) },
+                trailingIcon = {
+                    if (searchQuery.isNotBlank()) {
+                        IconButton(onClick = { onSearchChange("") }, modifier = Modifier.size(34.dp)) {
+                            Icon(Icons.Rounded.Close, "Очистить поиск", tint = NexoColors.TextSecondary)
+                        }
+                    }
+                },
+                placeholder = { Text("Поиск по чатам и сообщениям", fontSize = 13.sp, color = NexoColors.TextSecondary) },
+                shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = NexoColors.GraphiteCard,
+                    unfocusedContainerColor = NexoColors.GraphiteCard,
+                    focusedBorderColor = NexoColors.Turquoise.copy(alpha = 0.7f),
+                    unfocusedBorderColor = NexoColors.CardBorder.copy(alpha = 0.45f),
+                    focusedTextColor = NexoColors.TextPrimary,
+                    unfocusedTextColor = NexoColors.TextPrimary,
+                    cursorColor = NexoColors.Turquoise
+                )
+            )
         }
         item {
             Row(
@@ -350,13 +363,13 @@ private fun ChatRowCard(
                         true
                     }
                 }
-                .padding(horizontal = 6.dp, vertical = 7.dp),
+                .padding(horizontal = 6.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             NexoAvatar(
                 initials = chat.initials,
                 accentColor = chat.accentColor,
-                size = 52.dp,
+                size = 46.dp,
                 isOnline = chat.isOnline,
                 avatarBytes = chat.avatarBytes
             )

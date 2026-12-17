@@ -85,6 +85,32 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
+private const val GAME_INVITE_PREFIX = "krug://game-invite/"
+
+private fun gameInviteSlug(text: String): String? {
+    val slug = if (text.startsWith(GAME_INVITE_PREFIX)) {
+        text.removePrefix(GAME_INVITE_PREFIX)
+    } else {
+        when (text.trim()) {
+            "Приглашение в игру: Крестики-нолики" -> "tic_tac_toe"
+            "Приглашение в игру: Шахматы" -> "chess"
+            "Приглашение в игру: Шашки" -> "checkers"
+            "Приглашение в игру: Морской бой" -> "battleship"
+            else -> return null
+        }
+    }
+    return slug.takeIf { it in setOf("tic_tac_toe", "chess", "checkers", "battleship") }
+}
+
+private fun gameInviteTitle(slug: String): String = when (slug) {
+    "tic_tac_toe" -> "Крестики-нолики"
+    "chess" -> "Шахматы"
+    "checkers" -> "Шашки"
+    "battleship" -> "Морской бой"
+    else -> "Игра"
+}
+
+
 @Composable
 fun ChatDetailScreen(
     chat: ChatPreview,
@@ -119,13 +145,15 @@ fun ChatDetailScreen(
     onTogglePin: (String) -> Unit = {},
     onRenameChat: (String, String) -> Unit = { _, _ -> },
     onSetChatAvatar: (String, Uri) -> Unit = { _, _ -> },
-    onSaveChatBubbleColor: (String, String?) -> Unit = { _, _ -> }
+    onSaveChatBubbleColor: (String, String?) -> Unit = { _, _ -> },
+    onOpenGame: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     var draft by remember { mutableStateOf("") }
     var showAttachDialog by remember { mutableStateOf(false) }
     var showGifPicker by remember { mutableStateOf(false) }
     var showInfo by remember { mutableStateOf(false) }
+    var showGameInviteDialog by remember { mutableStateOf(false) }
     var showPinnedDialog by remember { mutableStateOf(false) }
     var showEmoji by remember { mutableStateOf(false) }
     var showMediaPanel by remember { mutableStateOf(false) }
@@ -383,7 +411,7 @@ fun ChatDetailScreen(
                         IconButton(onClick = {
                             val copied = picked.mapNotNull { message ->
                                 when (message.kind) {
-                                    MessageKind.TEXT -> message.text.takeIf { it.isNotBlank() }
+                                    MessageKind.TEXT -> (friendlyGameInviteText(message.text) ?: message.text).takeIf { it.isNotBlank() }
                                     MessageKind.PHOTO -> "[Фото]"
                                     MessageKind.VOICE -> "[Голосовое сообщение]"
                                     MessageKind.FILE -> "[Файл: ${message.mediaName ?: "без названия"}]"
@@ -432,10 +460,10 @@ fun ChatDetailScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .statusBarsPadding()
-                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                            .padding(horizontal = 4.dp, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(onClick = onBack) {
+                        IconButton(onClick = onBack, modifier = Modifier.size(36.dp)) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                                 contentDescription = "Назад",
@@ -445,7 +473,7 @@ fun ChatDetailScreen(
                         NexoAvatar(
                             initials = chat.initials,
                             accentColor = chat.accentColor,
-                            size = 38.dp,
+                            size = 34.dp,
                             isOnline = chat.isOnline,
                             avatarBytes = chat.avatarBytes
                         )
@@ -460,21 +488,24 @@ fun ChatDetailScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = if (chat.isFamilyChat) "Общий семейный чат" else "Личная переписка",
+                                text = if (chat.isFamilyChat) "Общий семейный чат" else if (chat.isOnline) "В сети" else "Личная переписка",
                                 color = if (chat.isOnline) NexoColors.SuccessGreen else NexoColors.TextSecondary,
                                 fontSize = 11.sp
                             )
                         }
-                        IconButton(onClick = { searchMode = true }) {
+                        IconButton(onClick = { searchMode = true }, modifier = Modifier.size(36.dp)) {
                             Icon(Icons.Rounded.Search, contentDescription = "Поиск по переписке", tint = NexoColors.TextSecondary)
                         }
-                        IconButton(onClick = { showMediaPanel = true }) {
+                        IconButton(onClick = { showMediaPanel = true }, modifier = Modifier.size(36.dp)) {
                             Icon(Icons.Rounded.PhotoLibrary, contentDescription = "Медиа", tint = NexoColors.TextSecondary)
                         }
-                        IconButton(onClick = onCallClick) {
+                        IconButton(onClick = { showGameInviteDialog = true }, modifier = Modifier.size(36.dp)) {
+                            Icon(Icons.Rounded.SportsEsports, contentDescription = "Пригласить в игру", tint = NexoColors.Turquoise)
+                        }
+                        IconButton(onClick = onCallClick, modifier = Modifier.size(36.dp)) {
                             Icon(Icons.Rounded.Call, contentDescription = "Аудиозвонок", tint = NexoColors.Turquoise)
                         }
-                        IconButton(onClick = onVideoCallClick) {
+                        IconButton(onClick = onVideoCallClick, modifier = Modifier.size(36.dp)) {
                             Icon(Icons.Rounded.Videocam, contentDescription = "Видеозвонок", tint = NexoColors.Purple)
                         }
                     }
@@ -619,10 +650,14 @@ fun ChatDetailScreen(
                         val firstTime = remember(msg.id) { seenIds.add(msg.id) }
                         Column(Modifier.animateItem()) {
                             if (newDay && msg.dateLabel.isNotBlank()) DateChip(msg.dateLabel)
+                            val inviteSlug = gameInviteSlug(msg.text)
+                            val bubbleMessage = if (inviteSlug != null) {
+                                msg.copy(text = "Приглашение в игру · " + gameInviteTitle(inviteSlug))
+                            } else msg
                             MessageBubbleItem(
                                 modifier = Modifier.padding(top = if (isFirstInGroup && !newDay) 8.dp else 2.dp),
                                 animateIn = firstTime,
-                                msg = msg,
+                                msg = bubbleMessage,
                                 showSender = chat.isFamilyChat && !msg.isMine,
                                 isFirstInGroup = isFirstInGroup,
                                 isLastInGroup = isLastInGroup,
@@ -654,6 +689,25 @@ fun ChatDetailScreen(
                                 translation = translations[msg.id],
                                 mineBubbleColor = mineBubbleColor
                             )
+                            if (inviteSlug != null) {
+                                Box(
+                                    Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+                                    contentAlignment = if (msg.isMine) Alignment.CenterEnd else Alignment.CenterStart
+                                ) {
+                                    FilledTonalButton(
+                                        onClick = { onOpenGame(gameInviteTitle(inviteSlug)) },
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp),
+                                        colors = ButtonDefaults.filledTonalButtonColors(
+                                            containerColor = NexoColors.Turquoise.copy(alpha = 0.16f),
+                                            contentColor = NexoColors.Turquoise
+                                        )
+                                    ) {
+                                        Icon(Icons.Rounded.SportsEsports, null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("Открыть режим", fontSize = 12.sp)
+                                    }
+                                }
+                            }
                             if (msg.deliveryStatus == com.nexo.family.model.MessageDeliveryStatus.FAILED) {
                                 Row(
                                     modifier = Modifier.align(if (msg.isMine) Alignment.End else Alignment.Start)
@@ -874,6 +928,43 @@ fun ChatDetailScreen(
         }
     }
 
+    if (showGameInviteDialog) {
+        val games = listOf(
+            "tic_tac_toe" to "Крестики-нолики",
+            "chess" to "Шахматы",
+            "checkers" to "Шашки",
+            "battleship" to "Морской бой"
+        )
+        AlertDialog(
+            onDismissRequest = { showGameInviteDialog = false },
+            containerColor = NexoColors.GraphiteCard,
+            title = { Text("Пригласить в игру", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Отправьте собеседнику приглашение открыть этот игровой режим. Совместная онлайн-партия и синхронизация ходов пока не подключены.", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                    games.forEach { (slug, title) ->
+                        TextButton(
+                            onClick = {
+                                onSendMessage("Приглашение в игру: $title", null)
+                                showGameInviteDialog = false
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Rounded.SportsEsports, null, tint = NexoColors.Turquoise)
+                            Spacer(Modifier.width(8.dp))
+                            Text(title, color = NexoColors.TextPrimary)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showGameInviteDialog = false }) {
+                    Text("Закрыть", color = NexoColors.Turquoise)
+                }
+            }
+        )
+    }
+
     menuMessage?.let { target ->
         MessageActionsDialog(
             msg = target,
@@ -884,7 +975,7 @@ fun ChatDetailScreen(
                 menuMessage = null
             },
             onCopy = {
-                clipboard.setText(AnnotatedString(target.text))
+                clipboard.setText(AnnotatedString(friendlyGameInviteText(target.text) ?: target.text))
                 Toast.makeText(context, "Скопировано", Toast.LENGTH_SHORT).show()
                 menuMessage = null
             },
@@ -913,6 +1004,8 @@ fun ChatDetailScreen(
                 menuMessage = null
             },
             isTranslated = translations.containsKey(target.id),
+            canEdit = gameInviteSlug(target.text) == null,
+            canTranslate = gameInviteSlug(target.text) == null,
             onTranslate = {
                 menuMessage = null
                 if (translations.containsKey(target.id)) {

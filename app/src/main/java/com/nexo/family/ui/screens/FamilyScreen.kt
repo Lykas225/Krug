@@ -53,7 +53,8 @@ fun FamilyScreen(
     onToggleAdminRole: (FamilyMember) -> Unit,
     onRemoveMember: (FamilyMember) -> Unit,
     onStartDirectChat: (FamilyMember) -> Unit,
-    onRefresh: () -> Unit
+    onRefresh: () -> Unit,
+    onOpenEvents: () -> Unit = {}
 ) {
     val progress = (members.size.toFloat() / memberLimit.coerceAtLeast(1)).coerceIn(0f, 1f)
     val clipboard = LocalClipboardManager.current
@@ -154,6 +155,15 @@ fun FamilyScreen(
                     color = NexoColors.TextSecondary,
                     fontSize = 13.sp
                 )
+                TextButton(
+                    onClick = onOpenEvents,
+                    contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp),
+                    colors = ButtonDefaults.textButtonColors(contentColor = NexoColors.Turquoise)
+                ) {
+                    Icon(Icons.Rounded.CalendarMonth, contentDescription = null, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("События, покупки и задачи", fontSize = 12.sp)
+                }
             }
         }
         item {

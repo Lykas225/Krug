@@ -54,8 +54,29 @@ import com.nexo.family.ui.components.LinkifiedText
 import com.nexo.family.ui.theme.NexoColors
 
 /** Короткая подпись сообщения для цитаты и панели ответа. */
+fun friendlyGameInviteText(text: String): String? {
+    val slug = when {
+        text.startsWith("krug://game-invite/") ->
+            text.removePrefix("krug://game-invite/")
+        text.trim() == "Приглашение в игру: Крестики-нолики" -> "tic_tac_toe"
+        text.trim() == "Приглашение в игру: Шахматы" -> "chess"
+        text.trim() == "Приглашение в игру: Шашки" -> "checkers"
+        text.trim() == "Приглашение в игру: Морской бой" -> "battleship"
+        else -> return null
+    }
+    if (slug !in setOf("tic_tac_toe", "chess", "checkers", "battleship")) return null
+    val game = when (slug) {
+        "tic_tac_toe" -> "Крестики-нолики"
+        "chess" -> "Шахматы"
+        "checkers" -> "Шашки"
+        "battleship" -> "Морской бой"
+        else -> return null
+    }
+    return "Приглашение в игру · $game"
+}
+
 fun replySnippet(m: ChatMessage): String = when (m.kind) {
-    MessageKind.TEXT -> m.text.replace('\n', ' ').trim().take(140)
+    MessageKind.TEXT -> (friendlyGameInviteText(m.text) ?: m.text).replace('\n', ' ').trim().take(140)
     MessageKind.PHOTO -> if ((m.mediaMime ?: "").contains("gif")) "GIF" else "📷 Фото"
     MessageKind.VOICE -> "🎤 Голосовое сообщение"
     MessageKind.FILE -> "📎 " + (m.mediaName ?: "Файл")
@@ -268,12 +289,14 @@ fun MessageActionsDialog(
     onSelect: () -> Unit,
     onReact: (String) -> Unit,
     isTranslated: Boolean = false,
+    canEdit: Boolean = true,
+    canTranslate: Boolean = true,
     onTranslate: () -> Unit = {}
 ) {
     val actions = buildList {
         if (canReply) add(MenuAction(Icons.AutoMirrored.Rounded.Reply, "Ответить", NexoColors.TextPrimary, onReply))
         if (msg.kind == MessageKind.TEXT) add(MenuAction(Icons.Rounded.ContentCopy, "Копировать", NexoColors.TextPrimary, onCopy))
-        if (msg.kind == MessageKind.TEXT) add(
+        if (msg.kind == MessageKind.TEXT && canTranslate) add(
             MenuAction(
                 Icons.Rounded.Translate,
                 if (isTranslated) "Скрыть перевод" else "Перевести",
@@ -290,7 +313,7 @@ fun MessageActionsDialog(
                 onTogglePin
             )
         )
-        if (msg.isMine && msg.kind == MessageKind.TEXT) add(MenuAction(Icons.Rounded.Edit, "Изменить", NexoColors.TextPrimary, onEdit))
+        if (msg.isMine && msg.kind == MessageKind.TEXT && canEdit) add(MenuAction(Icons.Rounded.Edit, "Изменить", NexoColors.TextPrimary, onEdit))
         add(MenuAction(Icons.Rounded.CheckBox, "Выбрать", NexoColors.TextPrimary, onSelect))
         if (msg.isMine) add(MenuAction(Icons.Rounded.Delete, "Удалить", NexoColors.DangerRed, onDelete))
     }

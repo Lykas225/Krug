@@ -178,6 +178,7 @@ fun NexoFamilyApp(activity: MainActivity, vm: NexoViewModel = viewModel()) {
     var otaBusy by remember { mutableStateOf(false) }
     var otaError by remember { mutableStateOf<String?>(null) }
     val otaScope = rememberCoroutineScope()
+    var pendingGame by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         otaUpdate = OtaUpdater.check(context)
@@ -411,7 +412,11 @@ com.nexo.family.ui.screens.MediaEditHost(onSave = { uri, photo -> vm.sendMediaFr
                             onTogglePin = { id -> vm.togglePin(activeChat.id, id) },
                             onRenameChat = { chatId, title -> vm.renameFamilyChat(chatId, title) },
                             onSetChatAvatar = { chatId, uri -> vm.setFamilyChatAvatar(chatId, uri) },
-                            onSaveChatBubbleColor = { chatId, color -> vm.saveChatBubbleColor(chatId, color) }
+                            onSaveChatBubbleColor = { chatId, color -> vm.saveChatBubbleColor(chatId, color) },
+                            onOpenGame = { title ->
+                                pendingGame = title
+                                vm.selectTab(NexoTab.GAMES)
+                            }
                         )
 }
 }
@@ -486,6 +491,45 @@ com.nexo.family.ui.screens.MediaEditHost(onSave = { uri, photo -> vm.sendMediaFr
                                             onRefresh = { vm.refreshChats() }
                                         )
 
+                                        NexoTab.FAVORITES -> FavoritesHubScreen()
+
+                                        NexoTab.GAMES -> GamesScreen(
+                                            initialGame = pendingGame,
+                                            onInitialGameConsumed = { pendingGame = null }
+                                        )
+
+                                        NexoTab.SETTINGS -> ProfileScreen(
+                                            displayName = state.currentUserDisplayName,
+                                            email = state.currentUserEmail,
+                                            role = state.currentUserRole,
+                                            biometricEnabled = state.biometricEnabled,
+                                            pinEnabled = state.pinEnabled,
+                                            onBack = { vm.selectTab(NexoTab.CHATS) },
+                                            onToggleBiometric = { vm.toggleBiometric(it) },
+                                            onTogglePin = { vm.togglePin(it) },
+                                            onRefreshServer = { vm.refreshFamilyFromServer() },
+                                            onSignOut = { vm.signOut() },
+                                            onCheckUpdate = { vm.checkReleaseUpdateOnce(manual = true) },
+                                            onOpenNotificationSettings = {
+                                                context.startActivity(
+                                                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                                )
+                                            },
+                                            onActionInfo = { title, body -> vm.showInfoDialog(title, body) }
+                                        )
+
+                                        NexoTab.MEDIA -> GalleryScreen(
+                                            photos = state.galleryPhotos,
+                                            galleryCache = state.galleryCache,
+                                            isUploading = state.isUploadingGallery,
+                                            onUploadPhoto = { uri, album -> vm.uploadGalleryPhoto(uri, album) },
+                                            onLoadVideo = { path -> vm.ensureGalleryPhotoLoaded(path) },
+                                            onDelete = { item -> vm.changeGalleryItem(item, null) },
+                                            onMove = { item, album -> vm.changeGalleryItem(item, album) },
+                                            onRefresh = { vm.refreshFamilyHubData() }
+                                        )
+
                                         NexoTab.FAMILY -> FamilyScreen(
                                             familyName = state.familyName,
                                             currentUserRole = state.currentUserRole,
@@ -504,7 +548,8 @@ com.nexo.family.ui.screens.MediaEditHost(onSave = { uri, photo -> vm.sendMediaFr
                                             onToggleAdminRole = { vm.toggleMemberAdminRole(it) },
                                             onRemoveMember = { vm.removeFamilyMember(it) },
                                             onStartDirectChat = { vm.startDirectChat(it) },
-                                            onRefresh = { vm.refreshFamilyFromServer() }
+                                            onRefresh = { vm.refreshFamilyFromServer() },
+                                            onOpenEvents = { vm.selectTab(NexoTab.EVENTS) }
                                         )
 
                                         NexoTab.EVENTS -> EventsScreen(
