@@ -718,19 +718,19 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                 is ApiResult.Success -> {
                     if (activeOnlineGameSessionId != sessionId) return@launch
                     var loadedSession = fetched.data
+                    var loadError: String? = null
                     if (loadedSession.status == "waiting" && loadedSession.opponentId == authSession.userId) {
                         when (val accepted = client.acceptGameSession(config, authSession.accessToken, sessionId)) {
                             is ApiResult.Success -> loadedSession = accepted.data
-                            is ApiResult.Error -> _uiState.update { it.copy(onlineGameError = accepted.message) }
+                            is ApiResult.Error -> loadError = accepted.message
                         }
                     }
                     if (activeOnlineGameSessionId != sessionId) return@launch
                     var ownFleet = emptyList<Int>()
-                    var fleetError: String? = null
                     if (loadedSession.gameType == "battleship") {
                         when (val fleet = client.fetchMyBattleshipFleet(config, authSession.accessToken, sessionId)) {
                             is ApiResult.Success -> ownFleet = fleet.data
-                            is ApiResult.Error -> fleetError = fleet.message
+                            is ApiResult.Error -> loadError = fleet.message
                         }
                     }
                     if (activeOnlineGameSessionId != sessionId) return@launch
@@ -741,7 +741,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                                 onlineGameSession = loadedSession,
                                 onlineBattleshipFleet = ownFleet,
                                 isOnlineGameLoading = false,
-                                onlineGameError = fleetError
+                                onlineGameError = loadError
                             )
                         } else state.copy(isOnlineGameLoading = false)
                     }
