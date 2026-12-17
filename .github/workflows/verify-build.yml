@@ -119,7 +119,10 @@ jobs:
           from pathlib import Path
           from pglast import parse_sql
 
-          path = Path("backend/supabase/pending/friends_private_media.sql")
-          parse_sql(path.read_text(encoding="utf-8"))
-          print(f"SQL syntax OK: {path}")
+          paths = sorted(Path("backend/supabase/pending").glob("*.sql"))
+          if not paths:
+              raise SystemExit("No pending SQL files found")
+          for path in paths:
+              parse_sql(path.read_text(encoding="utf-8"))
+              print(f"SQL syntax OK: {path}")
           PY
