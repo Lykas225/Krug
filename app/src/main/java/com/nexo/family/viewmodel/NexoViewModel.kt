@@ -923,7 +923,16 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         gameSessionLoadJob = null
         gamePollingJob?.cancel()
         gamePollingJob = null
-        _uiState.update { it.copy(onlineGameSession = null, onlineBattleshipFleet = emptyList(), isOnlineGameLoading = false, onlineGameError = null) }
+        _uiState.update {
+            it.copy(
+                onlineGameSession = null,
+                onlineBattleshipFleet = emptyList(),
+                isOnlineGameLoading = false,
+                onlineGameError = null
+            )
+        }
+        // The user may have accepted or completed a game while away from the list.
+        loadRecentOnlineGames(force = true)
     }
 
     fun sendMessage(chatId: String, rawText: String, reply: com.nexo.family.data.MessagePayload.Reply? = null) {
