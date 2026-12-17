@@ -29,7 +29,17 @@ fun GamesScreen() {
         GameInfo("Морской бой", "Найди корабли соперника", "2 игрока", Icons.Rounded.Sailing)
     )
     var selectedGame by remember { mutableStateOf<String?>(null) }
-    var inviteInfo by remember { mutableStateOf(false) }
+    var unavailableGame by remember { mutableStateOf<String?>(null) }
+
+    unavailableGame?.let { game ->
+        AlertDialog(
+            onDismissRequest = { unavailableGame = null },
+            containerColor = NexoColors.GraphiteCard,
+            title = { Text(game, color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold) },
+            text = { Text("Эта игра пока не подключена. Сейчас доступна локальная партия в крестики-нолики. Остальные игры будут добавлены отдельными этапами.", color = NexoColors.TextSecondary) },
+            confirmButton = { TextButton(onClick = { unavailableGame = null }) { Text("Понятно", color = NexoColors.Turquoise) } }
+        )
+    }
 
     if (selectedGame == "Крестики-нолики") {
         TicTacToeGame(onBack = { selectedGame = null })
@@ -60,7 +70,7 @@ fun GamesScreen() {
         }
         items(games.size) { index ->
             val game = games[index]
-            NexoCard(onClick = { selectedGame = game.title }) {
+            NexoCard(onClick = { if (game.title == "Крестики-нолики") selectedGame = game.title else unavailableGame = game.title }) {
                 Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)).background(NexoColors.Turquoise.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
                         Icon(game.icon, null, tint = NexoColors.Turquoise, modifier = Modifier.size(25.dp))
