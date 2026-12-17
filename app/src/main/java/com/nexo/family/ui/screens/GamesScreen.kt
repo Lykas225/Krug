@@ -247,6 +247,29 @@ private fun OnlineTicTacToeGame(
     val canMove = !isSubmittingMove && session.status == "active" &&
         session.currentTurnUserId == currentUserId &&
         session.winnerId == null && !session.isDraw && localWinner == null
+    fun submitChessMove(to: Int, promotion: String = "Q") {
+        val from = selected
+        val moving = board.getOrNull(from) ?: return
+        val updated = board.toMutableList()
+        val isPromotion = moving[1] == 'P' && (to / 8 == 0 || to / 8 == 7)
+        updated[to] = if (isPromotion) moving[0] + promotion else moving
+        updated[from] = null
+        val nextSide = if (side == "w") "b" else "w"
+        val newState = JSONObject()
+            .put("board", JSONArray().apply { updated.forEach { put(it ?: JSONObject.NULL) } })
+            .put("turn", if (side == "w") "black" else "white")
+        val move = JSONObject().put("from", from).put("to", to).put("piece", moving)
+        if (isPromotion) move.put("promotion", promotion)
+        isSubmittingMove = true
+        submittedFromState = session.stateJson
+        selected = -1
+        pendingPromotionTo = -1
+        onMove(
+            session.id, move.toString(), newState.toString(),
+            if (nextSide == "w") session.createdBy else session.opponentId,
+            null, false
+        )
+    }
     val statusText = when {
         session.status == "waiting" -> "Приглашение отправлено. Ожидаем соперника."
         session.status == "cancelled" -> "Партия отменена"
@@ -338,6 +361,7 @@ private fun OnlineChessGame(
     var isSubmittingMove by remember(session.id) { mutableStateOf(false) }
     var submittedFromState by remember(session.id) { mutableStateOf<String?>(null) }
     var selected by remember(session.id) { mutableIntStateOf(-1) }
+    var pendingPromotionTo by remember(session.id) { mutableIntStateOf(-1) }
     LaunchedEffect(session.stateJson, error) {
         selected = -1
         if (error != null || (submittedFromState != null && session.stateJson != submittedFromState)) {
@@ -400,30 +424,11 @@ private fun OnlineChessGame(
                                 .clickable(enabled = canMove) {
                                     if (selected >= 0 && index in moves) {
                                         val moving = board[selected] ?: return@clickable
-                                        val updated = board.toMutableList()
-                                        updated[index] = if (moving[1] == 'P' && (index / 8 == 0 || index / 8 == 7)) moving[0] + "Q" else moving
-                                        updated[selected] = null
-                                        val nextSide = if (side == "w") "b" else "w"
-                                        val newState = JSONObject()
-                                            .put("board", JSONArray().apply {
-                                                updated.forEach { put(it ?: JSONObject.NULL) }
-                                            })
-                                            .put("turn", if (side == "w") "black" else "white")
-                                        val move = JSONObject()
-                                            .put("from", selected)
-                                            .put("to", index)
-                                            .put("piece", moving)
-                                        isSubmittingMove = true
-                                        submittedFromState = session.stateJson
-                                        selected = -1
-                                        onMove(
-                                            session.id,
-                                            move.toString(),
-                                            newState.toString(),
-                                            if (nextSide == "w") session.createdBy else session.opponentId,
-                                            null,
-                                            false
-                                        )
+                                        if (moving[1] == 'P' && (index / 8 == 0 || index / 8 == 7)) {
+                                            pendingPromotionTo = index
+                                        } else {
+                                            submitChessMove(index)
+                                        }
                                     } else if (piece != null && piece.startsWith(side)) {
                                         selected = index
                                     } else {
@@ -447,8 +452,22 @@ private fun OnlineChessGame(
                 }
             }
         }
+        if (pendingPromotionTo >= 0) {
+            AlertDialog(
+                onDismissRequest = { },
+                title = { Text("Выберите фигуру") },
+                text = { Text("Во что превратить пешку?") },
+                confirmButton = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf("Q" to "Ферзь", "R" to "Ладья", "B" to "Слон", "N" to "Конь").forEach { (code, label) ->
+                            TextButton(onClick = { submitChessMove(pendingPromotionTo, code) }) { Text(label) }
+                        }
+                    }
+                }
+            )
+        }
         Text(
-            "Ходы, шах, мат и пат проверяются на сервере. Рокировка и взятие на проходе пока не поддерживаются.",
+            "Ходы, шах, мат и пат проверяются на сервере. Выбор превращения доступен. Рокировка и взятие на проходе пока не поддерживаются.",
             color = NexoColors.TextSecondary,
             fontSize = 11.sp,
             modifier = Modifier.padding(top = 8.dp)
@@ -768,9 +787,30 @@ private fun LocalChessGame(onBack: () -> Unit) {
     var whiteTurn by remember { mutableStateOf(true) }
     var selected by remember { mutableIntStateOf(-1) }
     var winner by remember { mutableStateOf<String?>(null) }
+    var pendingPromotionTo by remember { mutableIntStateOf(-1) }
     val moves = if (selected >= 0) chessMoves(board, selected) else emptyList()
     val currentSide = if (whiteTurn) "w" else "b"
     val checkedKingSquare = if (winner == null && chessIsInCheck(board, currentSide)) board.indexOf(currentSide + "K") else -1
+    fun applyLocalChessMove(to: Int, promotion: String = "Q") {
+        val from = selected
+        val moving = board.getOrNull(from) ?: return
+        val updated = board.toMutableList()
+        val isPromotion = moving[1] == 'P' && (to / 8 == 0 || to / 8 == 7)
+        updated[to] = if (isPromotion) moving[0] + promotion else moving
+        updated[from] = null
+        board = updated
+        selected = -1
+        pendingPromotionTo = -1
+        val nextSide = if (whiteTurn) "b" else "w"
+        if (!chessHasLegalMove(updated, nextSide)) {
+            winner = if (chessIsInCheck(updated, nextSide)) {
+                if (nextSide == "w") "Победили чёрные · мат" else "Победили белые · мат"
+            } else {
+                "Ничья · пат"
+            }
+        }
+        whiteTurn = !whiteTurn
+    }
     val localStatus = winner ?: when {
         checkedKingSquare >= 0 && whiteTurn -> "Шах белым · ход белых"
         checkedKingSquare >= 0 -> "Шах чёрным · ход чёрных"
@@ -800,20 +840,11 @@ private fun LocalChessGame(onBack: () -> Unit) {
                                 .clickable(enabled = winner == null) {
                                     if (selected >= 0 && index in moves) {
                                         val moving = board[selected]!!
-                                        val updated = board.toMutableList()
-                                        updated[index] = if (moving[1] == 'P' && (index / 8 == 0 || index / 8 == 7)) moving[0] + "Q" else moving
-                                        updated[selected] = null
-                                        board = updated
-                                        selected = -1
-                                        val nextSide = if (whiteTurn) "b" else "w"
-                                        if (!chessHasLegalMove(updated, nextSide)) {
-                                            winner = if (chessIsInCheck(updated, nextSide)) {
-                                                if (nextSide == "w") "Победили чёрные · мат" else "Победили белые · мат"
-                                            } else {
-                                                "Ничья · пат"
-                                            }
+                                        if (moving[1] == 'P' && (index / 8 == 0 || index / 8 == 7)) {
+                                            pendingPromotionTo = index
+                                        } else {
+                                            applyLocalChessMove(index)
                                         }
-                                        whiteTurn = !whiteTurn
                                     } else if (piece != null && piece[0] == if (whiteTurn) 'w' else 'b') {
                                         selected = index
                                     } else {
@@ -829,10 +860,24 @@ private fun LocalChessGame(onBack: () -> Unit) {
                 }
             }
         }
+        if (pendingPromotionTo >= 0) {
+            AlertDialog(
+                onDismissRequest = { },
+                title = { Text("Выберите фигуру") },
+                text = { Text("Во что превратить пешку?") },
+                confirmButton = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf("Q" to "Ферзь", "R" to "Ладья", "B" to "Слон", "N" to "Конь").forEach { (code, label) ->
+                            TextButton(onClick = { applyLocalChessMove(pendingPromotionTo, code) }) { Text(label) }
+                        }
+                    }
+                }
+            )
+        }
         Spacer(Modifier.height(8.dp))
-        Text("Локальная партия: легальные ходы, шах, мат и пат. Рокировка и взятие на проходе пока не поддерживаются.", color = NexoColors.TextSecondary, fontSize = 11.sp)
+        Text("Локальная партия: легальные ходы, шах, мат и пат. Выбор превращения доступен. Рокировка и взятие на проходе пока не поддерживаются.", color = NexoColors.TextSecondary, fontSize = 11.sp)
         Spacer(Modifier.height(8.dp))
-        Button(onClick = { board = initialChessBoard(); whiteTurn = true; selected = -1; winner = null }, colors = ButtonDefaults.buttonColors(containerColor = NexoColors.Turquoise)) {
+        Button(onClick = { board = initialChessBoard(); whiteTurn = true; selected = -1; pendingPromotionTo = -1; winner = null }, colors = ButtonDefaults.buttonColors(containerColor = NexoColors.Turquoise)) {
             Text("Новая партия", color = NexoColors.OnAccent)
         }
     }
