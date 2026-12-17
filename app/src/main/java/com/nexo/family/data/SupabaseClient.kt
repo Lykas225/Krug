@@ -1819,36 +1819,51 @@ class SupabaseClient {
         familyId: String
     ): ApiResult<List<RemoteCallSession>> = withContext(Dispatchers.IO) {
         try {
-            // The RPC scopes active calls by chat membership, so calls in chats
-            // with friends from other families are visible to both participants.
-            val req = Request.Builder()
-                .url("${config.url}/rest/v1/rpc/list_my_active_calls")
+            val headers = Request.Builder()
                 .addHeader("apikey", config.anonKey)
                 .addHeader("Authorization", "Bearer $accessToken")
                 .addHeader("Content-Type", "application/json")
+
+            val v2Request = headers.url("${config.url}/rest/v1/rpc/list_my_active_calls")
                 .post("{}".toRequestBody(jsonMediaType))
                 .build()
-            http.newCall(req).execute().use { resp ->
-                val raw = resp.body?.string().orEmpty()
-                if (!resp.isSuccessful) return@withContext ApiResult.Error(parseError(raw, "Ошибка проверки звонков"), resp.code)
-                val arr = JSONArray(raw)
-                val list = mutableListOf<RemoteCallSession>()
-                for (i in 0 until arr.length()) {
-                    val obj = arr.getJSONObject(i)
-                    list.add(
-                        RemoteCallSession(
-                            id = obj.optString("id", ""),
-                            chatId = obj.optString("chat_id", ""),
-                            starterName = obj.optString("starter_name", "Участник"),
-                            callType = obj.optString("call_type", "video"),
-                            roomCode = obj.optString("room_code", ""),
-                            startedBy = obj.optString("started_by", ""),
-                            createdAt = obj.optString("created_at", "")
-                        )
-                    )
+            val v2Response = http.newCall(v2Request).execute()
+            val raw = if (v2Response.isSuccessful) {
+                v2Response.use { it.body?.string().orEmpty() }
+            } else {
+                v2Response.close()
+                val legacyRequest = Request.Builder()
+                    .url("${config.url}/rest/v1/call_sessions?select=id,chat_id,starter_name,call_type,room_code,started_by,created_at&family_id=eq.$familyId&status=eq.active&order=created_at.desc&limit=5")
+                    .addHeader("apikey", config.anonKey)
+                    .addHeader("Authorization", "Bearer $accessToken")
+                    .get()
+                    .build()
+                http.newCall(legacyRequest).execute().use { response ->
+                    val body = response.body?.string().orEmpty()
+                    if (!response.isSuccessful) {
+                        return@withContext ApiResult.Error(parseError(body, "Ошибка проверки звонков"), response.code)
+                    }
+                    body
                 }
-                ApiResult.Success(list)
             }
+
+            val arr = JSONArray(raw)
+            val list = mutableListOf<RemoteCallSession>()
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                list.add(
+                    RemoteCallSession(
+                        id = obj.optString("id", ""),
+                        chatId = obj.optString("chat_id", ""),
+                        starterName = obj.optString("starter_name", "Участник"),
+                        callType = obj.optString("call_type", "video"),
+                        roomCode = obj.optString("room_code", ""),
+                        startedBy = obj.optString("started_by", ""),
+                        createdAt = obj.optString("created_at", "")
+                    )
+                )
+            }
+            ApiResult.Success(list)
         } catch (e: Exception) {
             ApiResult.Error("Ошибка сети")
         }
