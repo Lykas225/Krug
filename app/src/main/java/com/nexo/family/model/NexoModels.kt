@@ -263,6 +263,7 @@ data class NexoUiState(
     val onlineGameSession: OnlineGameSession? = null,
     val recentOnlineGames: List<OnlineGameSession> = emptyList(),
     val isRecentOnlineGamesLoading: Boolean = false,
+    val recentOnlineGamesError: String? = null,
     val onlineBattleshipFleet: List<Int> = emptyList(),
     val isOnlineGameLoading: Boolean = false,
     val onlineGameError: String? = null,
