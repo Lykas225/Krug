@@ -99,7 +99,13 @@ private fun gameInviteSlug(text: String): String? {
             else -> return null
         }
     }
-    return slug.takeIf { it in setOf("tic_tac_toe", "chess", "checkers", "battleship") }
+    return slug.substringBefore('/').takeIf { it in setOf("tic_tac_toe", "chess", "checkers", "battleship") }
+}
+
+private fun gameInviteSessionId(text: String): String? {
+    if (!text.startsWith(GAME_INVITE_PREFIX)) return null
+    val id = text.removePrefix(GAME_INVITE_PREFIX).substringAfter('/', "")
+    return id.takeIf { it.matches(Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}")) }
 }
 
 private fun gameInviteTitle(slug: String): String = when (slug) {
@@ -146,7 +152,9 @@ fun ChatDetailScreen(
     onRenameChat: (String, String) -> Unit = { _, _ -> },
     onSetChatAvatar: (String, Uri) -> Unit = { _, _ -> },
     onSaveChatBubbleColor: (String, String?) -> Unit = { _, _ -> },
-    onOpenGame: (String) -> Unit = {}
+    onOpenGame: (String) -> Unit = {},
+    onOpenOnlineGame: (String, String) -> Unit = { _, _ -> },
+    onCreateGameInvite: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     var draft by remember { mutableStateOf("") }
@@ -963,31 +971,23 @@ fun ChatDetailScreen(
     }
 
     if (showGameInviteDialog) {
-        val games = listOf(
-            "tic_tac_toe" to "Крестики-нолики",
-            "chess" to "Шахматы",
-            "checkers" to "Шашки",
-            "battleship" to "Морской бой"
-        )
         AlertDialog(
             onDismissRequest = { showGameInviteDialog = false },
             containerColor = NexoColors.GraphiteCard,
             title = { Text("Пригласить в игру", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Отправьте собеседнику приглашение открыть этот игровой режим. Совместная онлайн-партия и синхронизация ходов пока не подключены.", color = NexoColors.TextSecondary, fontSize = 12.sp)
-                    games.forEach { (slug, title) ->
-                        TextButton(
-                            onClick = {
-                                onSendMessage("Приглашение в игру: $title", null)
-                                showGameInviteDialog = false
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(Icons.Rounded.SportsEsports, null, tint = NexoColors.Turquoise)
-                            Spacer(Modifier.width(8.dp))
-                            Text(title, color = NexoColors.TextPrimary)
-                        }
+                    Text("Онлайн-партия с синхронизацией ходов пока доступна для крестиков-ноликов. Остальные игры можно запускать локально во вкладке «Игры».", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                    TextButton(
+                        onClick = {
+                            onCreateGameInvite("tic_tac_toe")
+                            showGameInviteDialog = false
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Rounded.SportsEsports, null, tint = NexoColors.Turquoise)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Крестики-нолики", color = NexoColors.TextPrimary)
                     }
                 }
             },
