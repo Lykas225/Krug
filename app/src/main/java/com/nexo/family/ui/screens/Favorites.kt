@@ -176,8 +176,7 @@ fun FavoritesDialog(onClose: () -> Unit) {
                             Spacer(Modifier.height(12.dp))
                             Text("Здесь будет важное", color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.height(4.dp))
-                            Text("Сохраняйте заметки и файлы,
-чтобы быстро найти их позже", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                            Text("Сохраняйте заметки и файлы,\nчтобы быстро найти их позже", color = NexoColors.TextSecondary, fontSize = 12.sp)
                         }
                     }
                 } else {
