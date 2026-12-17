@@ -486,7 +486,7 @@ private fun OnlineChessGame(
             )
         }
         Text(
-            "Полные специальные ходы: рокировка, взятие на проходе и выбор превращения. Шах, мат и пат проверяются сервером.",
+            "Рокировка, взятие на проходе, выбор превращения, шах, мат, пат и автоматические условия ничьей. Сервер проверяет каждый ход.",
             color = NexoColors.TextSecondary,
             fontSize = 11.sp,
             modifier = Modifier.padding(top = 8.dp)
@@ -1016,7 +1016,7 @@ private fun LocalChessGame(onBack: () -> Unit) {
             )
         }
         Spacer(Modifier.height(8.dp))
-        Text("Локальная партия: полные правила специальных ходов, шах, мат, пат и выбор превращения.", color = NexoColors.TextSecondary, fontSize = 11.sp)
+        Text("Локальная партия: специальные ходы, шах, мат, пат, 50 ходов, повторение позиции и недостаточный материал.", color = NexoColors.TextSecondary, fontSize = 11.sp)
         Spacer(Modifier.height(8.dp))
         Button(onClick = { board = initialChessBoard(); whiteTurn = true; castlingRights = "KQkq"; enPassantTarget = null; halfmoveClock = 0; positionHistory = listOf(chessPositionKey(initialChessBoard(), "white", "KQkq", null)); selected = -1; pendingPromotionTo = -1; winner = null }, colors = ButtonDefaults.buttonColors(containerColor = NexoColors.Turquoise)) {
             Text("Новая партия", color = NexoColors.OnAccent)
