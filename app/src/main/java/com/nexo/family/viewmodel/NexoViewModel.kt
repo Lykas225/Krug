@@ -74,6 +74,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
     }
     private var checkedReleaseOnce = false
     private var chatPollingJob: Job? = null
+    private var gameSessionLoadJob: Job? = null
     private var gamePollingJob: Job? = null
     private var listPollingJob: Job? = null
 
@@ -86,6 +87,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         super.onCleared()
+        gameSessionLoadJob?.cancel()
         gamePollingJob?.cancel()
         voiceHelper.releaseAll()
     }
@@ -663,8 +665,12 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         val config = storage.getServerConfig()
         val authSession = storage.getSession()
         if (!config.isConfigured || authSession == null || sessionId.isBlank()) return
+
+        // Cancel both the previous initial load and its polling loop. This prevents
+        // a slow response for an older game from replacing the game currently open.
+        gameSessionLoadJob?.cancel()
         gamePollingJob?.cancel()
-        viewModelScope.launch {
+        gameSessionLoadJob = viewModelScope.launch {
             _uiState.update { it.copy(isOnlineGameLoading = true, onlineGameError = null) }
             var shouldPoll = false
             when (val fetched = client.fetchGameSession(config, authSession.accessToken, sessionId)) {
@@ -683,16 +689,23 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                     _uiState.update { it.copy(isOnlineGameLoading = false, onlineGameError = fetched.message) }
                 }
             }
-            if (shouldPoll) {
+            if (shouldPoll && isActive) {
                 gamePollingJob = viewModelScope.launch {
                     while (isActive) {
                         delay(1200)
                         when (val refreshed = client.fetchGameSession(config, authSession.accessToken, sessionId)) {
                             is ApiResult.Success -> {
-                                _uiState.update { it.copy(onlineGameSession = refreshed.data, onlineGameError = null) }
+                                _uiState.update { state ->
+                                    if (state.onlineGameSession?.id == sessionId) {
+                                        state.copy(onlineGameSession = refreshed.data, onlineGameError = null)
+                                    } else state
+                                }
                                 if (refreshed.data.status !in setOf("waiting", "active")) break
                             }
-                            is ApiResult.Error -> _uiState.update { it.copy(onlineGameError = refreshed.message) }
+                            is ApiResult.Error -> _uiState.update { state ->
+                                if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameError = refreshed.message)
+                                else state
+                            }
                         }
                     }
                 }
@@ -718,7 +731,10 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                     JSONObject(moveJson), JSONObject(newStateJson),
                     nextTurnUserId, winnerId, isDraw
                 )) {
-                    is ApiResult.Success -> _uiState.update { it.copy(onlineGameSession = result.data, onlineGameError = null) }
+                    is ApiResult.Success -> _uiState.update { state ->
+                        if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameSession = result.data, onlineGameError = null)
+                        else state
+                    }
                     is ApiResult.Error -> _uiState.update { it.copy(onlineGameError = result.message) }
                 }
             } catch (e: Exception) {
@@ -728,6 +744,8 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun closeOnlineGameSession() {
+        gameSessionLoadJob?.cancel()
+        gameSessionLoadJob = null
         gamePollingJob?.cancel()
         gamePollingJob = null
         _uiState.update { it.copy(onlineGameSession = null, isOnlineGameLoading = false, onlineGameError = null) }
