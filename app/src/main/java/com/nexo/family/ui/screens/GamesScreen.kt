@@ -341,6 +341,7 @@ private fun OnlineChessGame(
     var pendingPromotionTo by remember(session.id) { mutableIntStateOf(-1) }
     LaunchedEffect(session.stateJson, error) {
         selected = -1
+        pendingPromotionTo = -1
         if (error != null || (submittedFromState != null && session.stateJson != submittedFromState)) {
             isSubmittingMove = false
             submittedFromState = null
