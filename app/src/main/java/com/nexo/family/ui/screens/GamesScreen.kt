@@ -1093,13 +1093,14 @@ private fun OnlineBattleshipGame(
     val targetCells = myShots.map { it.second }.toSet()
     val targetHits = myShots.filter { it.third }.map { it.second }.toSet()
     val ownShotCells = incomingShots.map { it.second }.toSet()
-    val canShoot = !isSubmittingShot && session.status == "active" &&
+    val canShoot = ownFleet.size == 20 && !isSubmittingShot && session.status == "active" &&
         session.currentTurnUserId == currentUserId
     val statusText = when {
         session.status == "waiting" -> "Приглашение отправлено. Ожидаем соперника."
         session.status == "cancelled" -> "Партия отменена"
         session.status == "finished" && session.winnerId == currentUserId -> "Вы победили!"
         session.status == "finished" -> "Победил соперник"
+        ownFleet.size != 20 -> "Загружаем ваш флот…"
         isSubmittingShot -> "Отправляем выстрел…"
         canShoot -> "Ваш ход · выберите клетку"
         else -> "Ход соперника"
