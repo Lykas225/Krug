@@ -209,7 +209,7 @@ fun FavoritesDialog(onClose: () -> Unit) {
                             Spacer(Modifier.height(12.dp))
                             Text(if (files.isEmpty()) "Здесь будет важное" else "Ничего не найдено", color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.height(4.dp))
-                            Text("Сохраняйте заметки и файлы,\nчтобы быстро найти их позже", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                            Text(if (files.isEmpty()) "Сохраняйте заметки и файлы,\nчтобы быстро найти их позже" else "Измените поисковый запрос", color = NexoColors.TextSecondary, fontSize = 12.sp)
                         }
                     }
                 } else {
