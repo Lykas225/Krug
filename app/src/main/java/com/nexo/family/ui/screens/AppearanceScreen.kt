@@ -102,7 +102,7 @@ fun AppearanceScreen(onBack: () -> Unit) {
         }
 
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -172,6 +172,16 @@ fun AppearanceScreen(onBack: () -> Unit) {
                             onClick = { ThemeManager.update(preset.config) }
                         )
                     }
+                }
+            }
+            item {
+                NexoCard {
+                    SwitchSettingRow(
+                        title = "Прозрачное стекло",
+                        subtitle = "Полупрозрачные панели и карточки в едином стиле",
+                        checked = cfg.glass,
+                        onChecked = { ThemeManager.update(ThemeManager.config.copy(glass = it)) }
+                    )
                 }
             }
 
