@@ -37,6 +37,7 @@ object NexoColors {
     var BubbleMine = Color(0xFF0E4AB8)
     var BubbleOther = Color(0xFF161F31)
     var IsLight = false
+    var GlassMode = true
     val SuccessGreen = Color(0xFF34D399)
     val WarningAmber = Color(0xFFFBBF24)
     val DangerRed = Color(0xFFF87171)
