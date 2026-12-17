@@ -522,7 +522,8 @@ com.nexo.family.ui.screens.MediaEditHost(onSave = { uri, photo -> vm.sendMediaFr
                                             onSubmitOnlineMove = { id, move, newState, nextTurn, winner, draw ->
                                                 vm.submitOnlineGameMove(id, move, newState, nextTurn, winner, draw)
                                             },
-                                            onCloseOnlineGame = { vm.closeOnlineGameSession() }
+                                            onCloseOnlineGame = { vm.closeOnlineGameSession() },
+                                            onCancelOnlineInvite = { vm.cancelOnlineGameInvite(it) }
                                         )
 
                                         NexoTab.SETTINGS -> ProfileScreen(
