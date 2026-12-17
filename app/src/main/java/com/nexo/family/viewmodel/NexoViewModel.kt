@@ -1939,7 +1939,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         val famId = _uiState.value.familyId ?: return
         val callType = if (isVideo) "video" else "audio"
         val starter = _uiState.value.currentUserDisplayName
-        val roomHash = CryptoHelper.sha256Hex("$famId:$chatId").take(14)
+        val roomHash = CryptoHelper.sha256Hex(chatId).take(14)
         val roomCode = "nexo-family-$roomHash"
 
         viewModelScope.launch {
