@@ -110,7 +110,10 @@ fun AppearanceScreen(onBack: () -> Unit) {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад", tint = NexoColors.TextPrimary)
                     }
-                    Text("Оформление", color = NexoColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Column {
+                        Text("Оформление", color = NexoColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text("Настрой внешний вид «Круга»", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                    }
                 }
                 HorizontalDivider(color = NexoColors.CardBorder.copy(alpha = 0.55f))
             }
@@ -121,70 +124,60 @@ fun AppearanceScreen(onBack: () -> Unit) {
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text("Разделы", color = NexoColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            if (selectedGroup != AppearanceGroup.THEME) {
+                item {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         items(AppearanceGroup.values().toList(), key = { it.name }) { group ->
-                            FilterChip(
-                                selected = selectedGroup == group,
-                                onClick = { selectedGroup = group },
-                                label = { Text(group.title, fontSize = 12.sp) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = NexoColors.TurquoiseDim,
-                                    selectedLabelColor = NexoColors.Turquoise,
-                                    labelColor = NexoColors.TextSecondary
-                                )
-                            )
+                            FilterChip(selected = selectedGroup == group, onClick = { selectedGroup = group }, label = { Text(group.title, fontSize = 12.sp) })
                         }
                     }
                 }
             }
             if (selectedGroup == AppearanceGroup.THEME) {
+            item { SectionLabel("Стиль оформления") }
             item {
-                MessagePreviewCard(
-                    config = cfg,
-                    glass = ThemeManager.style == ThemeStyle.GLASS,
-                    transparency = ThemeManager.glassTransparency
-                )
-            }
-
-            item {
-                val activeConfig = ThemeManager.config
-                val activePreset = ThemeManager.presets.firstOrNull { it.id == activeConfig.presetId }
                 NexoCard {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(activeConfig.accent),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                "К",
-                                color = if (activeConfig.accent.luminance() > 0.45f) Color(0xFF0A101F) else Color.White,
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Выберите стиль интерфейса", color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            ThemeStylePreviewCard(
+                                title = "Обычный",
+                                subtitle = "Чёткие поверхности",
+                                glass = false,
+                                selected = ThemeManager.style == ThemeStyle.STANDARD,
+                                modifier = Modifier.weight(1f),
+                                onClick = { ThemeManager.updateStyle(ThemeStyle.STANDARD) }
+                            )
+                            ThemeStylePreviewCard(
+                                title = "Матовый iOS",
+                                subtitle = "Плоский и аккуратный",
+                                glass = false,
+                                selected = ThemeManager.style != ThemeStyle.STANDARD,
+                                modifier = Modifier.weight(1f),
+                                onClick = { ThemeManager.updateStyle(ThemeStyle.IOS_MATTE) }
                             )
                         }
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("Сейчас включено", color = NexoColors.TextSecondary, fontSize = 11.sp)
-                            Text(
-                                (if (ThemeManager.activePalette == ThemePalette.DAY) "Дневная" else "Ночная") +
-                                    " · " + (if (ThemeManager.style == ThemeStyle.GLASS) "Стекло" else "Обычная"),
-                                color = NexoColors.TextPrimary,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(activePreset?.title ?: "Своя палитра", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                        
+                        HorizontalDivider(color = NexoColors.CardBorder.copy(alpha = 0.5f))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Скругление карточек", color = NexoColors.TextPrimary, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                            Text("${ThemeManager.cardCornerRadius} dp", color = NexoColors.Turquoise, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                         }
+                        Slider(
+                            value = ThemeManager.cardCornerRadius.toFloat(),
+                            onValueChange = { ThemeManager.updateCardCornerRadius(it.toInt()) },
+                            valueRange = 12f..28f,
+                            steps = 7,
+                            colors = SliderDefaults.colors(
+                                thumbColor = NexoColors.Turquoise,
+                                activeTrackColor = NexoColors.Turquoise
+                            )
+                        )
+                        Text("Изменяет форму карточек и стандартных поверхностей по всему приложению.", color = NexoColors.TextSecondary, fontSize = 11.sp)
                     }
                 }
             }
-
-            item { SectionLabel("Когда переключать день и ночь") }
+            item { SectionLabel("Режим освещения") }
             item {
                 NexoCard {
                     Column(Modifier.padding(vertical = 4.dp)) {
@@ -194,24 +187,24 @@ fun AppearanceScreen(onBack: () -> Unit) {
                         ) {
                             ThemeModeTile(
                                 symbol = "◷",
-                                title = "Авто",
-                                subtitle = "По времени",
+                                title = "Автоматически",
+                                subtitle = "По расписанию",
                                 selected = ThemeManager.mode == ThemeMode.SCHEDULED,
                                 modifier = Modifier.weight(1f),
                                 onClick = { ThemeManager.updateMode(ThemeMode.SCHEDULED) }
                             )
                             ThemeModeTile(
                                 symbol = "☀",
-                                title = "День",
-                                subtitle = "Всегда",
+                                title = "Всегда дневная",
+                                subtitle = "Светлая тема",
                                 selected = ThemeManager.mode == ThemeMode.DAY_ONLY,
                                 modifier = Modifier.weight(1f),
                                 onClick = { ThemeManager.updateMode(ThemeMode.DAY_ONLY) }
                             )
                             ThemeModeTile(
                                 symbol = "☾",
-                                title = "Ночь",
-                                subtitle = "Всегда",
+                                title = "Всегда ночная",
+                                subtitle = "Тёмная тема",
                                 selected = ThemeManager.mode == ThemeMode.NIGHT_ONLY,
                                 modifier = Modifier.weight(1f),
                                 onClick = { ThemeManager.updateMode(ThemeMode.NIGHT_ONLY) }
@@ -255,65 +248,32 @@ fun AppearanceScreen(onBack: () -> Unit) {
                 }
             }
 
-            item { SectionLabel("Внешний вид") }
+            item { SectionLabel("Цветовая палитра") }
             item {
-                NexoCard {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Стиль панелей", color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            ThemeStylePreviewCard(
-                                title = "Обычный",
-                                subtitle = "Чёткие поверхности",
-                                glass = false,
-                                selected = ThemeManager.style == ThemeStyle.STANDARD,
-                                modifier = Modifier.weight(1f),
-                                onClick = { ThemeManager.updateStyle(ThemeStyle.STANDARD) }
-                            )
-                            ThemeStylePreviewCard(
-                                title = "Стеклянный",
-                                subtitle = "Лёгкая прозрачность",
-                                glass = true,
-                                selected = ThemeManager.style == ThemeStyle.GLASS,
-                                modifier = Modifier.weight(1f),
-                                onClick = { ThemeManager.updateStyle(ThemeStyle.GLASS) }
-                            )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                    ThemeManager.presets.forEach { preset ->
+                        val swatch = preset.configFor(ThemeManager.activePalette).accent
+                        val selected = ThemeManager.config.presetId == preset.id
+                        Box(
+                            Modifier.size(if (selected) 42.dp else 36.dp)
+                                .clip(CircleShape)
+                                .background(swatch)
+                                .then(if (selected) Modifier.border(3.dp, Color.White, CircleShape) else Modifier)
+                                .clickable { ThemeManager.updatePalette(ThemeManager.activePalette, preset.configFor(ThemeManager.activePalette)) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (selected) Text("✓", color = Color.White, fontWeight = FontWeight.Bold)
                         }
-                        if (ThemeManager.style == ThemeStyle.GLASS) {
-                            HorizontalDivider(color = NexoColors.CardBorder.copy(alpha = 0.5f))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Прозрачность стекла", color = NexoColors.TextPrimary, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                                Text("${ThemeManager.glassTransparency}%", color = NexoColors.Turquoise, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                            }
-                            Slider(
-                                value = ThemeManager.glassTransparency.toFloat(),
-                                onValueChange = { ThemeManager.updateGlassTransparency(it.toInt()) },
-                                valueRange = 8f..40f,
-                                steps = 7,
-                                colors = SliderDefaults.colors(
-                                    thumbColor = NexoColors.Turquoise,
-                                    activeTrackColor = NexoColors.Turquoise
-                                )
-                            )
-                            Text("Больше процентов — сильнее прозрачность карточек и панелей.", color = NexoColors.TextSecondary, fontSize = 11.sp)
-                        }
-                        HorizontalDivider(color = NexoColors.CardBorder.copy(alpha = 0.5f))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Скругление карточек", color = NexoColors.TextPrimary, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                            Text("${ThemeManager.cardCornerRadius} dp", color = NexoColors.Turquoise, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                        }
-                        Slider(
-                            value = ThemeManager.cardCornerRadius.toFloat(),
-                            onValueChange = { ThemeManager.updateCardCornerRadius(it.toInt()) },
-                            valueRange = 12f..28f,
-                            steps = 7,
-                            colors = SliderDefaults.colors(
-                                thumbColor = NexoColors.Turquoise,
-                                activeTrackColor = NexoColors.Turquoise
-                            )
-                        )
-                        Text("Изменяет форму карточек и стандартных поверхностей по всему приложению.", color = NexoColors.TextSecondary, fontSize = 11.sp)
                     }
                 }
+            }
+            item {
+                Button(
+                    onClick = { selectedPalette = ThemeManager.activePalette; selectedGroup = AppearanceGroup.SKIN },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = NexoColors.Turquoise, contentColor = NexoColors.OnAccent)
+                ) { Text("Настроить свой скин", fontWeight = FontWeight.SemiBold) }
             }
 
             }

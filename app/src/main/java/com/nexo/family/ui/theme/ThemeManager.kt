@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.toArgb
 import java.time.LocalTime
 
 enum class ThemeMode { SCHEDULED, DAY_ONLY, NIGHT_ONLY }
-enum class ThemeStyle { STANDARD, GLASS }
+enum class ThemeStyle { STANDARD, IOS_MATTE, GLASS }
 enum class ThemePalette { DAY, NIGHT }
 
 /** Цветовая основа одного времени суток. Дневная и ночная палитры хранятся отдельно. */
@@ -57,6 +57,10 @@ object ThemeManager {
         title = when (id) {
             "nexo" -> "NEXO Blue"
             "ocean" -> "Океан"
+            "indigo" -> "Индиго"
+            "violet" -> "Фиолетовый"
+            "emerald" -> "Изумруд"
+            "coral" -> "Коралловый"
             else -> "Индиго"
         },
         dayConfig = NexoThemeConfig(
@@ -85,6 +89,21 @@ object ThemeManager {
             "indigo", 0xFF6554C0, 0xFF9B8BF2,
             0xFFF4F2FC, 0xFFFFFFFF, 0xFF292344,
             0xFF100D20, 0xFF29213F, 0xFFF7F4FF
+        ),
+        palette(
+            "violet", 0xFF8A4DE8, 0xFFB18AF4,
+            0xFFF7F2FF, 0xFFFFFFFF, 0xFF302044,
+            0xFF171020, 0xFF2A1D3A, 0xFFF8F2FF
+        ),
+        palette(
+            "emerald", 0xFF18A879, 0xFF55C9A0,
+            0xFFF0FAF5, 0xFFFFFFFF, 0xFF173B2F,
+            0xFF081B16, 0xFF142D25, 0xFFF0FFF8
+        ),
+        palette(
+            "coral", 0xFFEA6A75, 0xFFFFA18B,
+            0xFFFFF4F2, 0xFFFFFFFF, 0xFF47252B,
+            0xFF211216, 0xFF382027, 0xFFFFF4F5
         )
     )
 
@@ -100,7 +119,7 @@ object ThemeManager {
 
     var mode by mutableStateOf(ThemeMode.SCHEDULED)
         private set
-    var style by mutableStateOf(ThemeStyle.GLASS)
+    var style by mutableStateOf(ThemeStyle.IOS_MATTE)
         private set
     var glassTransparency by mutableStateOf(18)
         private set
@@ -125,8 +144,8 @@ object ThemeManager {
             ?.let { saved -> ThemeMode.values().firstOrNull { it.name == saved } }
             ?: ThemeMode.SCHEDULED
         style = p.getString("appearance_style", null)
-            ?.let { saved -> ThemeStyle.values().firstOrNull { it.name == saved } }
-            ?: if (p.getBoolean("glass", true)) ThemeStyle.GLASS else ThemeStyle.STANDARD
+            ?.let { saved -> if (saved == ThemeStyle.GLASS.name) ThemeStyle.IOS_MATTE else ThemeStyle.values().firstOrNull { it.name == saved } }
+            ?: ThemeStyle.IOS_MATTE
         glassTransparency = p.getInt("glass_transparency", 18).coerceIn(8, 40)
         cardCornerRadius = p.getInt("card_corner_radius", 20).coerceIn(12, 28)
         dayStartMinute = p.getInt("day_start_minute", 7 * 60).coerceIn(0, 1439)
@@ -163,7 +182,7 @@ object ThemeManager {
             text = color("text", fallback.text),
             bubbleMine = optionalColor("bubble_mine"),
             bubbleOther = optionalColor("bubble_other"),
-            glass = style == ThemeStyle.GLASS
+            glass = false
         )
     }
 
@@ -220,7 +239,7 @@ object ThemeManager {
             ?.putInt("card_corner_radius", cardCornerRadius)
             ?.putInt("day_start_minute", dayStartMinute)
             ?.putInt("night_start_minute", nightStartMinute)
-            ?.putBoolean("glass", style == ThemeStyle.GLASS)
+            ?.putBoolean("glass", false)
             ?.apply()
     }
 
@@ -293,7 +312,7 @@ object ThemeManager {
     fun reset() = resetPalette(activePalette)
 
     private fun applyConfig(value: NexoThemeConfig) {
-        val glass = style == ThemeStyle.GLASS
+        val glass = false
         val alpha = if (glass) 1f - glassTransparency / 100f else 1f
         val c = value.copy(glass = glass)
         config = c
