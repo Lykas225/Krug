@@ -10,6 +10,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import com.nexo.family.model.OnlineGameSession
+import com.nexo.family.model.FamilyWordGameRoom
 import java.util.concurrent.TimeUnit
 
 sealed class ApiResult<out T> {
@@ -1761,6 +1762,148 @@ class SupabaseClient {
             ApiResult.Error("Ошибка сети")
         }
     }
+
+
+    // --- Shared family word games ---
+
+    private fun parseFamilyWordGameRoom(obj: JSONObject): FamilyWordGameRoom = FamilyWordGameRoom(
+        id = obj.optString("id", ""),
+        familyId = obj.optString("family_id", ""),
+        createdBy = obj.optString("created_by", ""),
+        gameType = obj.optString("game_type", ""),
+        puzzleId = obj.optString("puzzle_id", ""),
+        puzzleJson = obj.optJSONObject("puzzle")?.toString() ?: "{}",
+        stateJson = obj.optJSONObject("state")?.toString() ?: "{}",
+        status = obj.optString("status", "waiting"),
+        currentTurnUserId = obj.optString("current_turn_user_id").takeIf { it.isNotBlank() && it != "null" },
+        createdAt = obj.optString("created_at", ""),
+        updatedAt = obj.optString("updated_at", "")
+    )
+
+    private fun parseFamilyWordGameRoomResponse(raw: String): JSONObject {
+        val trimmed = raw.trim()
+        return if (trimmed.startsWith("[")) JSONArray(trimmed).optJSONObject(0)
+            ?: throw IllegalStateException("Сервер не вернул семейную игру")
+        else JSONObject(trimmed)
+    }
+
+    suspend fun fetchFamilyWordGameRooms(
+        config: ServerConfig, accessToken: String, familyId: String
+    ): ApiResult<List<FamilyWordGameRoom>> = withContext(Dispatchers.IO) {
+        try {
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/family_word_game_rooms?select=id,family_id,created_by,game_type,puzzle_id,puzzle,state,status,current_turn_user_id,created_at,updated_at&family_id=eq.$familyId&status=in.(waiting,active)&order=updated_at.desc&limit=20")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .get().build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось загрузить семейные игры"), resp.code)
+                else {
+                    val array = JSONArray(raw)
+                    ApiResult.Success(List(array.length()) { index -> parseFamilyWordGameRoom(array.getJSONObject(index)) })
+                }
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
+        }
+    }
+
+    suspend fun fetchFamilyWordGameRoom(
+        config: ServerConfig, accessToken: String, roomId: String
+    ): ApiResult<FamilyWordGameRoom> = withContext(Dispatchers.IO) {
+        try {
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/family_word_game_rooms?select=id,family_id,created_by,game_type,puzzle_id,puzzle,state,status,current_turn_user_id,created_at,updated_at&id=eq.$roomId&limit=1")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .get().build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось открыть семейную игру"), resp.code)
+                else {
+                    val array = JSONArray(raw)
+                    if (array.length() == 0) ApiResult.Error("Игра не найдена или нет доступа")
+                    else ApiResult.Success(parseFamilyWordGameRoom(array.getJSONObject(0)))
+                }
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
+        }
+    }
+
+    suspend fun createFamilyWordGame(
+        config: ServerConfig, accessToken: String, familyId: String, puzzleId: String
+    ): ApiResult<String> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject().put("p_family_id", familyId).put("p_puzzle_id", puzzleId)
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/create_family_word_game")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType)).build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось создать семейную игру"), resp.code)
+                else raw.trim().trim('"').takeIf { it.isNotBlank() }?.let { ApiResult.Success(it) }
+                    ?: ApiResult.Error("Сервер не вернул ID семейной игры")
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
+        }
+    }
+
+    private suspend fun familyWordGameRoomRpc(
+        config: ServerConfig, accessToken: String, functionName: String, payload: JSONObject, fallback: String
+    ): ApiResult<FamilyWordGameRoom> = withContext(Dispatchers.IO) {
+        try {
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/$functionName")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType)).build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) ApiResult.Error(parseError(raw, fallback), resp.code)
+                else ApiResult.Success(parseFamilyWordGameRoom(parseFamilyWordGameRoomResponse(raw)))
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
+        }
+    }
+
+    suspend fun joinFamilyWordGame(
+        config: ServerConfig, accessToken: String, roomId: String
+    ): ApiResult<FamilyWordGameRoom> = familyWordGameRoomRpc(
+        config, accessToken, "join_family_word_game",
+        JSONObject().put("p_room_id", roomId), "Не удалось присоединиться к семейной игре"
+    )
+
+    suspend fun submitFamilyWordGameAnswer(
+        config: ServerConfig, accessToken: String, roomId: String, entryId: String, answer: String
+    ): ApiResult<FamilyWordGameRoom> = familyWordGameRoomRpc(
+        config, accessToken, "submit_family_word_game_answer",
+        JSONObject().put("p_room_id", roomId).put("p_entry_id", entryId).put("p_answer", answer),
+        "Не удалось отправить ответ"
+    )
+
+    suspend fun submitFamilyWordChainWord(
+        config: ServerConfig, accessToken: String, roomId: String, word: String
+    ): ApiResult<FamilyWordGameRoom> = familyWordGameRoomRpc(
+        config, accessToken, "submit_family_word_chain_word",
+        JSONObject().put("p_room_id", roomId).put("p_word", word),
+        "Не удалось отправить слово"
+    )
 
     // --- Online games ---
 
