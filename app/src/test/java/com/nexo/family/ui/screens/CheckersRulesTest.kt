@@ -109,8 +109,8 @@ class CheckersRulesTest {
     @Test
     fun sideWithoutAnyLegalMoveIsDetected() {
         val board = emptyBoard().apply {
-            this[0] = "r"
-            this[63] = "b"
+            this[1] = "r"
+            this[62] = "b"
         }
 
         assertFalse(hasCheckerMove(board, "r"))
