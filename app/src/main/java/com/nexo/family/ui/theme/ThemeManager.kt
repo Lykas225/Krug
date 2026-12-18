@@ -303,14 +303,13 @@ object ThemeManager {
         NexoColors.TextPrimary = text
         NexoColors.TextSecondary = lerp(text, bg, 0.42f)
         NexoColors.OnAccent = if (c.accent.luminance() > 0.45f) Color(0xFF0A101F) else Color.White
-        NexoColors.BubbleMine = c.bubbleMine ?: lerp(c.card, c.accent, if (NexoColors.IsLight) 0.16f else 0.34f)
+        val isLight = bg.luminance() > 0.5f
+        NexoColors.BubbleMine = c.bubbleMine ?: lerp(c.card, c.accent, if (isLight) 0.16f else 0.34f)
         NexoColors.BubbleOther = c.bubbleOther ?: c.card
-        NexoColors.IsLight = bg.luminance() > 0.5f
+        NexoColors.IsLight = isLight
         NexoColors.GlassMode = glass
     }
 }
-
-private fun ThemeManagerMarker() = Unit
 
 /** Настройки чатов: ссылки, предпросмотр, GIF. */
 object ChatPrefs {

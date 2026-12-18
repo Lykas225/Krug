@@ -613,7 +613,7 @@ private fun ThemeTimeDialog(
                     value = value,
                     onValueChange = { raw -> value = raw.filter { it.isDigit() || it == ':' }.take(5) },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                     label = { Text("Часы:минуты") },
                     placeholder = { Text("07:00") },
                     colors = OutlinedTextFieldDefaults.colors(
