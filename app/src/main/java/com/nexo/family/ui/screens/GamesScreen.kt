@@ -23,6 +23,8 @@ import kotlin.random.Random
 import org.json.JSONArray
 import org.json.JSONObject
 import com.nexo.family.model.OnlineGameSession
+import com.nexo.family.model.FamilyMember
+import com.nexo.family.model.FamilyWordGameRoom
 
 private data class GameInfo(
     val title: String,
@@ -51,13 +53,28 @@ fun GamesScreen(
     onCloseOnlineGame: () -> Unit = {},
     onCancelOnlineInvite: (String) -> Unit = {},
     onSubmitBattleshipShot: (String, Int) -> Unit = { _, _ -> },
-    onRematch: (String, String) -> Unit = { _, _ -> }
+    onRematch: (String, String) -> Unit = { _, _ -> },
+    familyId: String? = null,
+    familyMembers: List<FamilyMember> = emptyList(),
+    familyWordGameRooms: List<FamilyWordGameRoom> = emptyList(),
+    activeFamilyWordGameRoom: FamilyWordGameRoom? = null,
+    isFamilyWordGamesLoading: Boolean = false,
+    familyWordGamesError: String? = null,
+    onLoadFamilyWordGames: () -> Unit = {},
+    onCreateFamilyWordGame: (String) -> Unit = {},
+    onOpenFamilyWordGameRoom: (String) -> Unit = {},
+    onJoinFamilyWordGame: (String) -> Unit = {},
+    onRefreshFamilyWordGameRoom: (String) -> Unit = {},
+    onSubmitFamilyWordGameAnswer: (String, String, String) -> Unit = { _, _, _ -> },
+    onSubmitFamilyWordChainWord: (String, String) -> Unit = { _, _ -> },
+    onCloseFamilyWordGameRoom: () -> Unit = {}
 ) {
     val games = listOf(
         GameInfo("Крестики-нолики", "Быстрая партия на двоих", "2 игрока · онлайн и локально", Icons.Rounded.Grid3x3),
         GameInfo("Шахматы", "Классическая стратегия", "2 игрока · онлайн и локально", Icons.Rounded.Extension),
         GameInfo("Шашки", "Тактика и цепочки взятий", "2 игрока · онлайн и локально", Icons.Rounded.Dashboard),
-        GameInfo("Морской бой", "Потопи флот соперника", "2 игрока · онлайн; против ИИ локально", Icons.Rounded.Sailing)
+        GameInfo("Морской бой", "Потопи флот соперника", "2 игрока · онлайн; против ИИ локально", Icons.Rounded.Sailing),
+        GameInfo("Семейные игры", "Кроссворды, сканворды и слова", "2–20 участников · общая онлайн-комната", Icons.Rounded.Groups)
     )
     var selectedGame by remember { mutableStateOf<String?>(null) }
     var activeOnlineSessionId by remember { mutableStateOf<String?>(null) }
@@ -196,6 +213,27 @@ fun GamesScreen(
         }
         "Морской бой" -> {
             LocalBattleshipGame(onBack = { selectedGame = null })
+            return
+        }
+        "Семейные игры" -> {
+            FamilyWordGamesScreen(
+                familyId = familyId,
+                currentUserId = currentUserId,
+                familyMembers = familyMembers,
+                rooms = familyWordGameRooms,
+                activeRoom = activeFamilyWordGameRoom,
+                isLoading = isFamilyWordGamesLoading,
+                error = familyWordGamesError,
+                onLoadRooms = onLoadFamilyWordGames,
+                onCreateRoom = onCreateFamilyWordGame,
+                onOpenRoom = onOpenFamilyWordGameRoom,
+                onJoinRoom = onJoinFamilyWordGame,
+                onRefreshRoom = onRefreshFamilyWordGameRoom,
+                onSubmitAnswer = onSubmitFamilyWordGameAnswer,
+                onSubmitWord = onSubmitFamilyWordChainWord,
+                onCloseRoom = onCloseFamilyWordGameRoom,
+                onBackToGames = { selectedGame = null }
+            )
             return
         }
     }
