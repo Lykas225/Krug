@@ -65,7 +65,7 @@ fun ProfileScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .statusBarsPadding()
-                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(onClick = onBack) {
@@ -75,7 +75,7 @@ fun ProfileScreen(
                         "Профиль и настройки",
                         modifier = Modifier.semantics { heading() },
                         color = NexoColors.TextPrimary,
-                        fontSize = 18.sp,
+                        fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -85,12 +85,12 @@ fun ProfileScreen(
 
         LazyColumn(
             modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
                 NexoCard {
-                    Column(modifier = Modifier.padding(18.dp)) {
+                    Column(modifier = Modifier.padding(20.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
@@ -128,7 +128,7 @@ fun ProfileScreen(
                                 Text(
                                     displayName,
                                     color = NexoColors.TextPrimary,
-                                    fontSize = 19.sp,
+                                    fontSize = 21.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Spacer(Modifier.height(3.dp))
@@ -160,7 +160,7 @@ fun ProfileScreen(
 
             item {
                 NexoCard {
-                    Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                    Column(modifier = Modifier.padding(vertical = 6.dp)) {
                         SettingActionRow(
                             icon = Icons.Rounded.Palette,
                             title = "Оформление и чаты",
