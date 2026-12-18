@@ -95,7 +95,11 @@ fun ChatsScreen(
         FolderDialog(
             initial = null,
             chats = chats,
-            onSave = { ChatPrefs.saveFolder(it); creatingFolder = false },
+            onSave = { folder ->
+                val saved = ChatPrefs.saveFolder(folder)
+                if (saved) creatingFolder = false
+                saved
+            },
             onDelete = null,
             onDismiss = { creatingFolder = false }
         )
@@ -104,7 +108,11 @@ fun ChatsScreen(
         FolderDialog(
             initial = f,
             chats = chats,
-            onSave = { ChatPrefs.saveFolder(it); editingFolder = null },
+            onSave = { folder ->
+                val saved = ChatPrefs.saveFolder(folder)
+                if (saved) editingFolder = null
+                saved
+            },
             onDelete = {
                 ChatPrefs.deleteFolder(f.id)
                 if (filter >= 5) filter = 0
