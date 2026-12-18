@@ -1,5 +1,6 @@
 package com.nexo.family.data
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -8,6 +9,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import com.nexo.family.model.OnlineGameSession
 import java.util.concurrent.TimeUnit
 
 sealed class ApiResult<out T> {
@@ -1757,6 +1759,234 @@ class SupabaseClient {
             }
         } catch (e: Exception) {
             ApiResult.Error("Ошибка сети")
+        }
+    }
+
+    // --- Online games ---
+
+    private fun parseGameSessionResponse(raw: String): JSONObject {
+        val trimmed = raw.trim()
+        return if (trimmed.startsWith("[")) JSONArray(trimmed).optJSONObject(0)
+            ?: throw IllegalStateException("Сервер не вернул игровую партию")
+        else JSONObject(trimmed)
+    }
+
+    private fun parseGameSession(obj: JSONObject): OnlineGameSession = OnlineGameSession(
+        id = obj.optString("id", ""),
+        chatId = obj.optString("chat_id", ""),
+        gameType = obj.optString("game_type", "tic_tac_toe"),
+        createdBy = obj.optString("created_by", ""),
+        opponentId = obj.optString("opponent_id", ""),
+        status = obj.optString("status", "waiting"),
+        currentTurnUserId = obj.optString("current_turn_user_id").takeIf { it.isNotBlank() && it != "null" },
+        stateJson = obj.optJSONObject("state")?.toString() ?: "{}",
+        winnerId = obj.optString("winner_id").takeIf { it.isNotBlank() && it != "null" },
+        isDraw = obj.optBoolean("is_draw"),
+        updatedAt = obj.optString("updated_at", "")
+    )
+
+    suspend fun createGameSession(
+        config: ServerConfig, accessToken: String, chatId: String,
+        gameType: String, initialState: JSONObject
+    ): ApiResult<String> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject()
+                .put("p_chat_id", chatId)
+                .put("p_game_type", gameType)
+                .put("p_initial_state", initialState)
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/create_game_session")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось создать игровое приглашение"), resp.code)
+                else raw.trim().trim('"').takeIf { it.isNotBlank() }?.let { ApiResult.Success(it) }
+                    ?: ApiResult.Error("Сервер не вернул ID партии")
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
+        }
+    }
+
+    suspend fun fetchGameSession(
+        config: ServerConfig, accessToken: String, sessionId: String
+    ): ApiResult<OnlineGameSession> = withContext(Dispatchers.IO) {
+        try {
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/game_sessions?select=id,chat_id,game_type,created_by,opponent_id,status,current_turn_user_id,state,winner_id,is_draw,updated_at&id=eq.$sessionId&limit=1")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .get().build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) return@withContext ApiResult.Error(parseError(raw, "Не удалось загрузить партию"), resp.code)
+                val arr = JSONArray(raw)
+                if (arr.length() == 0) ApiResult.Error("Партия не найдена или у вас нет доступа")
+                else ApiResult.Success(parseGameSession(arr.getJSONObject(0)))
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
+        }
+    }
+
+    suspend fun fetchRecentGameSessions(
+        config: ServerConfig, accessToken: String
+    ): ApiResult<List<OnlineGameSession>> = withContext(Dispatchers.IO) {
+        try {
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/game_sessions?select=id,chat_id,game_type,created_by,opponent_id,status,current_turn_user_id,state,winner_id,is_draw,updated_at&order=updated_at.desc&limit=12")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .get().build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) {
+                    ApiResult.Error(parseError(raw, "Не удалось загрузить историю игр"), resp.code)
+                } else {
+                    val array = JSONArray(raw)
+                    ApiResult.Success(List(array.length()) { index -> parseGameSession(array.getJSONObject(index)) })
+                }
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
+        }
+    }
+
+    suspend fun acceptGameSession(
+        config: ServerConfig, accessToken: String, sessionId: String
+    ): ApiResult<OnlineGameSession> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject().put("p_session_id", sessionId)
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/accept_game_session")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType)).build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось принять приглашение"), resp.code)
+                else ApiResult.Success(parseGameSession(parseGameSessionResponse(raw)))
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
+        }
+    }
+
+    suspend fun submitGameMove(
+        config: ServerConfig, accessToken: String, sessionId: String,
+        move: JSONObject, newState: JSONObject, nextTurnUserId: String?,
+        winnerId: String?, isDraw: Boolean, gameType: String = "tic_tac_toe"
+    ): ApiResult<OnlineGameSession> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject()
+                .put("p_session_id", sessionId)
+                .put("p_move", move)
+                .put("p_new_state", newState)
+                .put("p_next_turn_user_id", nextTurnUserId ?: JSONObject.NULL)
+                .put("p_winner_id", winnerId ?: JSONObject.NULL)
+                .put("p_is_draw", isDraw)
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/${if (gameType == "checkers") "submit_checkers_move" else "submit_game_move"}")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType)).build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось сохранить ход"), resp.code)
+                else ApiResult.Success(parseGameSession(parseGameSessionResponse(raw)))
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
+        }
+    }
+
+    suspend fun fetchMyBattleshipFleet(
+        config: ServerConfig, accessToken: String, sessionId: String
+    ): ApiResult<List<Int>> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject().put("p_session_id", sessionId)
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/get_my_battleship_fleet")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось загрузить ваш флот"), resp.code)
+                else {
+                    val array = JSONArray(raw)
+                    ApiResult.Success(List(array.length()) { index -> array.getInt(index) })
+                }
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
+        }
+    }
+
+    suspend fun submitBattleshipShot(
+        config: ServerConfig, accessToken: String, sessionId: String, cell: Int
+    ): ApiResult<OnlineGameSession> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject().put("p_session_id", sessionId).put("p_cell", cell)
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/submit_battleship_shot")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось отправить выстрел"), resp.code)
+                else ApiResult.Success(parseGameSession(parseGameSessionResponse(raw)))
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
+        }
+    }
+
+    suspend fun cancelGameSession(
+        config: ServerConfig, accessToken: String, sessionId: String
+    ): ApiResult<Boolean> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject().put("p_session_id", sessionId)
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/rpc/cancel_game_session")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType)).build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось отменить партию"), resp.code)
+                else ApiResult.Success(raw.trim().equals("true", ignoreCase = true))
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
         }
     }
 

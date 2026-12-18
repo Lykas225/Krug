@@ -20,6 +20,9 @@ import androidx.compose.ui.unit.sp
 import com.nexo.family.ui.components.NexoCard
 import com.nexo.family.ui.theme.NexoColors
 import kotlin.random.Random
+import org.json.JSONArray
+import org.json.JSONObject
+import com.nexo.family.model.OnlineGameSession
 
 private data class GameInfo(
     val title: String,
@@ -29,19 +32,153 @@ private data class GameInfo(
 )
 
 @Composable
-fun GamesScreen(initialGame: String? = null, onInitialGameConsumed: () -> Unit = {}) {
+fun GamesScreen(
+    initialGame: String? = null,
+    onInitialGameConsumed: () -> Unit = {},
+    initialGameSessionId: String? = null,
+    onlineGameSession: OnlineGameSession? = null,
+    onlineBattleshipFleet: List<Int> = emptyList(),
+    isOnlineGameLoading: Boolean = false,
+    onlineGameError: String? = null,
+    recentOnlineGames: List<OnlineGameSession> = emptyList(),
+    isRecentOnlineGamesLoading: Boolean = false,
+    recentOnlineGamesError: String? = null,
+    currentUserId: String = "",
+    onLoadRecentGames: () -> Unit = {},
+    onInitialGameSessionConsumed: () -> Unit = {},
+    onOpenOnlineSession: (String) -> Unit = {},
+    onSubmitOnlineMove: (String, String, String, String?, String?, Boolean) -> Unit = { _, _, _, _, _, _ -> },
+    onCloseOnlineGame: () -> Unit = {},
+    onCancelOnlineInvite: (String) -> Unit = {},
+    onSubmitBattleshipShot: (String, Int) -> Unit = { _, _ -> },
+    onRematch: (String, String) -> Unit = { _, _ -> }
+) {
     val games = listOf(
-        GameInfo("Крестики-нолики", "Быстрая партия на двоих", "2 игрока · локально", Icons.Rounded.Grid3x3),
-        GameInfo("Шахматы", "Классическая стратегия", "2 игрока · локально", Icons.Rounded.Extension),
-        GameInfo("Шашки", "Тактика и цепочки взятий", "2 игрока · локально", Icons.Rounded.Dashboard),
-        GameInfo("Морской бой", "Найди корабли соперника", "Игрок против компьютера", Icons.Rounded.Sailing)
+        GameInfo("Крестики-нолики", "Быстрая партия на двоих", "2 игрока · онлайн и локально", Icons.Rounded.Grid3x3),
+        GameInfo("Шахматы", "Классическая стратегия", "2 игрока · онлайн и локально", Icons.Rounded.Extension),
+        GameInfo("Шашки", "Тактика и цепочки взятий", "2 игрока · онлайн и локально", Icons.Rounded.Dashboard),
+        GameInfo("Морской бой", "Потопи флот соперника", "2 игрока · онлайн; против ИИ локально", Icons.Rounded.Sailing)
     )
     var selectedGame by remember { mutableStateOf<String?>(null) }
+    var activeOnlineSessionId by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) { onLoadRecentGames() }
+
     LaunchedEffect(initialGame) {
         if (initialGame != null && games.any { it.title == initialGame }) {
             selectedGame = initialGame
             onInitialGameConsumed()
         }
+    }
+    LaunchedEffect(initialGameSessionId) {
+        if (!initialGameSessionId.isNullOrBlank()) {
+            activeOnlineSessionId = initialGameSessionId
+            selectedGame = "Крестики-нолики"
+            onOpenOnlineSession(initialGameSessionId)
+            onInitialGameSessionConsumed()
+        }
+    }
+
+    if (activeOnlineSessionId != null) {
+        val session = onlineGameSession?.takeIf { it.id == activeOnlineSessionId }
+        if (session != null) {
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                if (session.gameType == "chess") {
+                    OnlineChessGame(
+                        session = session,
+                        currentUserId = currentUserId,
+                        error = onlineGameError,
+                        onMove = onSubmitOnlineMove,
+                        onCancelInvite = onCancelOnlineInvite,
+                        onBack = {
+                            activeOnlineSessionId = null
+                            selectedGame = null
+                            onCloseOnlineGame()
+                        }
+                    )
+                } else if (session.gameType == "checkers") {
+                    OnlineCheckersGame(
+                        session = session,
+                        currentUserId = currentUserId,
+                        error = onlineGameError,
+                        onMove = onSubmitOnlineMove,
+                        onCancelInvite = onCancelOnlineInvite,
+                        onBack = {
+                            activeOnlineSessionId = null
+                            selectedGame = null
+                            onCloseOnlineGame()
+                        }
+                    )
+                } else if (session.gameType == "battleship") {
+                    OnlineBattleshipGame(
+                        session = session,
+                        currentUserId = currentUserId,
+                        ownFleet = onlineBattleshipFleet,
+                        error = onlineGameError,
+                        onShot = onSubmitBattleshipShot,
+                        onCancelInvite = onCancelOnlineInvite,
+                        onBack = {
+                            activeOnlineSessionId = null
+                            selectedGame = null
+                            onCloseOnlineGame()
+                        }
+                    )
+                } else {
+                    OnlineTicTacToeGame(
+                        session = session,
+                        currentUserId = currentUserId,
+                        error = onlineGameError,
+                        onMove = onSubmitOnlineMove,
+                        onCancelInvite = onCancelOnlineInvite,
+                        onBack = {
+                            activeOnlineSessionId = null
+                            selectedGame = null
+                            onCloseOnlineGame()
+                        }
+                    )
+                }
+                }
+                if (session.status == "finished") {
+                    Button(
+                        onClick = {
+                            activeOnlineSessionId = null
+                            selectedGame = null
+                            onCloseOnlineGame()
+                            onRematch(session.chatId, session.gameType)
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = NexoColors.Turquoise)
+                    ) {
+                        Text("Предложить реванш в чате", color = Color.White)
+                    }
+                }
+            }
+        } else {
+            Column(
+                Modifier.fillMaxSize().padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                if (isOnlineGameLoading) CircularProgressIndicator(color = NexoColors.Turquoise)
+                Text(
+                    onlineGameError ?: "Подключаем игровую партию…",
+                    color = if (onlineGameError != null) MaterialTheme.colorScheme.error else NexoColors.TextSecondary,
+                    modifier = Modifier.padding(top = 12.dp)
+                )
+                if (!isOnlineGameLoading && !onlineGameError.isNullOrBlank()) {
+                    TextButton(onClick = {
+                        activeOnlineSessionId?.let(onOpenOnlineSession)
+                    }) { Text("Повторить подключение", color = NexoColors.Turquoise) }
+                }
+                TextButton(onClick = {
+                    activeOnlineSessionId = null
+                    selectedGame = null
+                    onCloseOnlineGame()
+                }) { Text("Назад", color = NexoColors.Turquoise) }
+            }
+        }
+        return
     }
 
     when (selectedGame) {
@@ -63,13 +200,325 @@ fun GamesScreen(initialGame: String? = null, onInitialGameConsumed: () -> Unit =
         }
     }
 
-    LazyGamesList(games = games, onSelect = { selectedGame = it })
+    LazyGamesList(
+        games = games,
+        recentGames = recentOnlineGames,
+        isRecentGamesLoading = isRecentOnlineGamesLoading,
+        recentGamesError = recentOnlineGamesError,
+        currentUserId = currentUserId,
+        onSelect = { selectedGame = it },
+        onOpenOnlineSession = { sessionId ->
+            activeOnlineSessionId = sessionId
+            onOpenOnlineSession(sessionId)
+        },
+        onRefreshRecentGames = onLoadRecentGames
+    )
+}
+
+@Composable
+private fun OnlineTicTacToeGame(
+    session: OnlineGameSession,
+    currentUserId: String,
+    error: String?,
+    onMove: (String, String, String, String?, String?, Boolean) -> Unit,
+    onCancelInvite: (String) -> Unit,
+    onBack: () -> Unit
+) {
+    var isSubmittingMove by remember(session.id) { mutableStateOf(false) }
+    var submittedFromState by remember(session.id) { mutableStateOf<String?>(null) }
+    LaunchedEffect(session.stateJson, error) {
+        if (error != null || (submittedFromState != null && session.stateJson != submittedFromState)) {
+            isSubmittingMove = false
+            submittedFromState = null
+        }
+    }
+    val board = remember(session.stateJson) {
+        runCatching {
+            val state = JSONObject(session.stateJson)
+            val array = state.optJSONArray("board") ?: JSONArray()
+            List(9) { index -> array.optString(index, "") }
+        }.getOrDefault(List(9) { "" })
+    }
+    val lines = listOf(
+        listOf(0, 1, 2), listOf(3, 4, 5), listOf(6, 7, 8),
+        listOf(0, 3, 6), listOf(1, 4, 7), listOf(2, 5, 8),
+        listOf(0, 4, 8), listOf(2, 4, 6)
+    )
+    val localWinner = lines.firstNotNullOfOrNull { line ->
+        val mark = board[line[0]]
+        if (mark.isNotEmpty() && line.all { board[it] == mark }) mark else null
+    }
+    val myMark = if (currentUserId == session.createdBy) "X" else "O"
+    val canMove = !isSubmittingMove && session.status == "active" &&
+        session.currentTurnUserId == currentUserId &&
+        session.winnerId == null && !session.isDraw && localWinner == null
+    val statusText = when {
+        session.status == "waiting" -> "Приглашение отправлено. Ожидаем соперника."
+        session.status == "cancelled" -> "Партия отменена"
+        session.status == "finished" && session.isDraw -> "Ничья"
+        session.status == "finished" && session.winnerId == currentUserId -> "Вы победили"
+        session.status == "finished" -> "Победил соперник"
+        isSubmittingMove -> "Отправляем ход…"
+        canMove -> "Ваш ход ($myMark)"
+        else -> "Ход соперника"
+    }
+
+    Column(
+        Modifier.fillMaxSize().padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        GameHeader("Крестики-нолики · онлайн", onBack)
+        Spacer(Modifier.height(18.dp))
+        Text(statusText, color = NexoColors.Turquoise, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            if (myMark == "X") "Вы — X · соперник — O" else "Вы — O · соперник — X",
+            color = NexoColors.TextSecondary,
+            fontSize = 12.sp
+        )
+        Spacer(Modifier.height(18.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            for (row in 0..2) {
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    for (col in 0..2) {
+                        val index = row * 3 + col
+                        Box(
+                            Modifier.size(92.dp).clip(RoundedCornerShape(16.dp))
+                                .background(NexoColors.GraphiteCard)
+                                .clickable(enabled = canMove && board[index].isEmpty()) {
+                                    isSubmittingMove = true
+                                    submittedFromState = session.stateJson
+                                    val nextBoard = board.toMutableList().also { it[index] = myMark }
+                                    val winner = lines.any { line -> line.all { nextBoard[it] == myMark } }
+                                    val draw = !winner && nextBoard.all { it.isNotEmpty() }
+                                    val nextUser = if (currentUserId == session.createdBy) session.opponentId else session.createdBy
+                                    val newState = JSONObject()
+                                        .put("board", JSONArray().apply { nextBoard.forEach { put(it) } })
+                                        .put("turn", if (myMark == "X") "O" else "X")
+                                    val move = JSONObject().put("cell", index).put("mark", myMark)
+                                    onMove(
+                                        session.id,
+                                        move.toString(),
+                                        newState.toString(),
+                                        if (winner || draw) null else nextUser,
+                                        if (winner) currentUserId else null,
+                                        draw
+                                    )
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                board[index],
+                                color = if (board[index] == "X") NexoColors.Turquoise else NexoColors.Purple,
+                                fontSize = 34.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        if (!error.isNullOrBlank()) {
+            Text(error, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp))
+        }
+        Spacer(Modifier.height(18.dp))
+        if (session.status == "waiting" && session.createdBy == currentUserId) {
+            TextButton(onClick = { onCancelInvite(session.id) }) {
+                Text("Отменить приглашение", color = MaterialTheme.colorScheme.error)
+            }
+        }
+        TextButton(onClick = onBack) { Text("Выйти из партии", color = NexoColors.Turquoise) }
+    }
+}
+
+@Composable
+private fun OnlineChessGame(
+    session: OnlineGameSession,
+    currentUserId: String,
+    error: String?,
+    onMove: (String, String, String, String?, String?, Boolean) -> Unit,
+    onCancelInvite: (String) -> Unit,
+    onBack: () -> Unit
+) {
+    var isSubmittingMove by remember(session.id) { mutableStateOf(false) }
+    var submittedFromState by remember(session.id) { mutableStateOf<String?>(null) }
+    var selected by remember(session.id) { mutableIntStateOf(-1) }
+    var pendingPromotionTo by remember(session.id) { mutableIntStateOf(-1) }
+    LaunchedEffect(session.stateJson, error) {
+        selected = -1
+        pendingPromotionTo = -1
+        if (error != null || (submittedFromState != null && session.stateJson != submittedFromState)) {
+            isSubmittingMove = false
+            submittedFromState = null
+        }
+    }
+    val chessState = remember(session.stateJson) { runCatching { JSONObject(session.stateJson) }.getOrDefault(JSONObject()) }
+    val board = remember(session.stateJson) {
+        runCatching {
+            val array = chessState.optJSONArray("board") ?: JSONArray()
+            List(64) { index -> if (array.isNull(index)) null else array.optString(index) }
+        }.getOrDefault(initialChessBoard())
+    }
+    val castlingRights = chessState.optString("castling", "")
+    val enPassantTarget = if (chessState.isNull("enPassantTarget")) null else chessState.optInt("enPassantTarget").takeIf { it in 0..63 }
+    val halfmoveClock = chessState.optInt("halfmoveClock", 0)
+    val positionHistory = remember(session.stateJson) {
+        val history = chessState.optJSONArray("positionHistory") ?: JSONArray()
+        List(history.length()) { index -> history.optString(index) }
+    }
+    val side = if (currentUserId == session.createdBy) "w" else "b"
+    val turnName = chessState.optString("turn", "white")
+    val moves = if (selected >= 0) chessMoves(board, selected, castlingRights, enPassantTarget) else emptyList()
+    val canMove = !isSubmittingMove && session.status == "active" &&
+        session.currentTurnUserId == currentUserId && session.winnerId == null
+    val sideToMove = if (turnName == "white") "w" else "b"
+    val kingInCheck = chessIsInCheck(board, sideToMove)
+    val checkedKingSquare = if (kingInCheck) board.indexOf(sideToMove + "K") else -1
+    fun submitChessMove(to: Int, promotion: String = "Q") {
+        val from = selected
+        val moving = board.getOrNull(from) ?: return
+        val isPromotion = moving[1] == 'P' && (to / 8 == 0 || to / 8 == 7)
+        val updated = applyChessBoardMove(board, from, to, if (isPromotion) promotion else null, enPassantTarget)
+        val nextSide = if (side == "w") "b" else "w"
+        val nextCastlingRights = chessNextCastlingRights(castlingRights, moving, from, to, board[to])
+        val nextEnPassantTarget = if (moving[1] == 'P' && kotlin.math.abs(to - from) == 16) (from + to) / 2 else null
+        val isEnPassant = moving[1] == 'P' && to == enPassantTarget && board[to] == null && from % 8 != to % 8
+        val nextHalfmoveClock = if (moving[1] == 'P' || board[to] != null || isEnPassant) 0 else halfmoveClock + 1
+        val nextTurn = if (side == "w") "black" else "white"
+        val nextPositionKey = chessPositionKey(updated, nextTurn, nextCastlingRights, nextEnPassantTarget)
+        val newState = JSONObject()
+            .put("board", JSONArray().apply { updated.forEach { put(it ?: JSONObject.NULL) } })
+            .put("turn", nextTurn)
+            .put("castling", nextCastlingRights)
+            .put("enPassantTarget", nextEnPassantTarget ?: JSONObject.NULL)
+            .put("halfmoveClock", nextHalfmoveClock)
+            .put("positionHistory", JSONArray().apply {
+                positionHistory.forEach { put(it) }
+                put(nextPositionKey)
+            })
+        val move = JSONObject().put("from", from).put("to", to).put("piece", moving)
+        if (isPromotion) move.put("promotion", promotion)
+        isSubmittingMove = true
+        submittedFromState = session.stateJson
+        selected = -1
+        pendingPromotionTo = -1
+        onMove(
+            session.id, move.toString(), newState.toString(),
+            if (nextSide == "w") session.createdBy else session.opponentId,
+            null, false
+        )
+    }
+    val statusText = when {
+        session.status == "waiting" -> "Приглашение отправлено. Ожидаем соперника."
+        session.status == "cancelled" -> "Партия отменена"
+        session.status == "finished" && session.isDraw -> "Ничья"
+        session.status == "finished" && session.winnerId == currentUserId -> "Вы победили · мат"
+        session.status == "finished" -> "Победил соперник · мат"
+        isSubmittingMove -> "Отправляем ход…"
+        kingInCheck && canMove -> "Шах! Ваш ход · " + if (side == "w") "белые" else "чёрные"
+        kingInCheck -> "Шах сопернику · ожидаем ход"
+        canMove -> "Ваш ход · " + if (side == "w") "белые" else "чёрные"
+        else -> "Ход соперника · " + if (turnName == "white") "белые" else "чёрные"
+    }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        GameHeader("Шахматы · онлайн", onBack)
+        Text(statusText, color = NexoColors.Turquoise, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Spacer(Modifier.height(10.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            for (displayRow in 0..7) {
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    for (displayCol in 0..7) {
+                        val index = if (side == "b") (7 - displayRow) * 8 + (7 - displayCol)
+                            else displayRow * 8 + displayCol
+                        val piece = board[index]
+                        val light = ((index / 8) + (index % 8)) % 2 == 0
+                        val square = when {
+                            index == selected -> NexoColors.Turquoise.copy(alpha = 0.55f)
+                            index == checkedKingSquare -> MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
+                            index in moves -> NexoColors.Turquoise.copy(alpha = 0.22f)
+                            light -> Color(0xFFE7E0D4)
+                            else -> Color(0xFF59718A)
+                        }
+                        Box(
+                            Modifier.size(39.dp).clip(RoundedCornerShape(3.dp)).background(square)
+                                .clickable(enabled = canMove) {
+                                    if (selected >= 0 && index in moves) {
+                                        val moving = board[selected] ?: return@clickable
+                                        if (moving[1] == 'P' && (index / 8 == 0 || index / 8 == 7)) {
+                                            pendingPromotionTo = index
+                                        } else {
+                                            submitChessMove(index)
+                                        }
+                                    } else if (piece != null && piece.startsWith(side)) {
+                                        selected = index
+                                    } else {
+                                        selected = -1
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (piece != null) {
+                                Text(
+                                    chessSymbol(piece),
+                                    color = if (piece[0] == 'w') Color(0xFFFFFEF7) else Color(0xFF17212B),
+                                    fontSize = 28.sp
+                                )
+                            }
+                            if (index in moves && piece == null) {
+                                Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(NexoColors.Turquoise))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (pendingPromotionTo >= 0) {
+            AlertDialog(
+                onDismissRequest = { },
+                title = { Text("Выберите фигуру") },
+                text = { Text("Во что превратить пешку?") },
+                confirmButton = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf("Q" to "Ферзь", "R" to "Ладья", "B" to "Слон", "N" to "Конь").forEach { (code, label) ->
+                            TextButton(onClick = { submitChessMove(pendingPromotionTo, code) }) { Text(label) }
+                        }
+                    }
+                }
+            )
+        }
+        Text(
+            "Рокировка, взятие на проходе, выбор превращения, шах, мат, пат и автоматические условия ничьей. Сервер проверяет каждый ход.",
+            color = NexoColors.TextSecondary,
+            fontSize = 11.sp,
+            modifier = Modifier.padding(top = 8.dp)
+        )
+        if (!error.isNullOrBlank()) {
+            Text(error, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+        }
+        Spacer(Modifier.height(8.dp))
+        if (session.status == "waiting" && session.createdBy == currentUserId) {
+            TextButton(onClick = { onCancelInvite(session.id) }) {
+                Text("Отменить приглашение", color = MaterialTheme.colorScheme.error)
+            }
+        }
+        TextButton(onClick = onBack) { Text("Выйти из партии", color = NexoColors.Turquoise) }
+    }
 }
 
 @Composable
 private fun LazyGamesList(
     games: List<GameInfo>,
-    onSelect: (String) -> Unit
+    recentGames: List<OnlineGameSession>,
+    isRecentGamesLoading: Boolean,
+    recentGamesError: String?,
+    currentUserId: String,
+    onSelect: (String) -> Unit,
+    onOpenOnlineSession: (String) -> Unit,
+    onRefreshRecentGames: () -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
@@ -83,7 +532,46 @@ private fun LazyGamesList(
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Играй вместе", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    Text("Сейчас доступны локальные партии на одном устройстве. Онлайн-приглашения и синхронизация будут добавлены отдельно.", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                    Text("Все четыре игры доступны онлайн в личных чатах; морской бой также можно играть локально против компьютера.", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Последние партии", color = NexoColors.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            TextButton(onClick = onRefreshRecentGames, enabled = !isRecentGamesLoading) {
+                Text(if (isRecentGamesLoading) "Загрузка…" else "Обновить", color = NexoColors.Turquoise)
+            }
+        }
+        if (!recentGamesError.isNullOrBlank()) {
+            Text(recentGamesError, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+        }
+        recentGames.forEach { session ->
+            val gameTitle = when (session.gameType) {
+                "chess" -> "Шахматы"
+                "checkers" -> "Шашки"
+                "battleship" -> "Морской бой"
+                else -> "Крестики-нолики"
+            }
+            val statusLabel = when (session.status) {
+                "waiting" -> "Ожидает соперника"
+                "active" -> if (session.currentTurnUserId == currentUserId) "Ваш ход" else "Ход соперника"
+                "finished" -> when {
+                    session.isDraw -> "Ничья"
+                    session.winnerId == currentUserId -> "Вы победили"
+                    else -> "Победил соперник"
+                }
+                "cancelled" -> "Отменена"
+                else -> "Партия"
+            }
+            NexoCard(onClick = { onOpenOnlineSession(session.id) }) {
+                Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.History, null, tint = NexoColors.Turquoise, modifier = Modifier.size(24.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(gameTitle, color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        Text(statusLabel, color = NexoColors.TextSecondary, fontSize = 12.sp)
+                    }
+                    Icon(Icons.Rounded.ChevronRight, null, tint = NexoColors.TextSecondary)
                 }
             }
         }
@@ -177,7 +665,32 @@ private fun initialChessBoard(): List<String?> {
     }
 }
 
-private fun chessMoves(board: List<String?>, from: Int): List<Int> {
+private fun chessMoves(
+    board: List<String?>,
+    from: Int,
+    castlingRights: String = "",
+    enPassantTarget: Int? = null
+): List<Int> {
+    val piece = board.getOrNull(from) ?: return emptyList()
+    val side = piece[0]
+    return chessPseudoMoves(board, from, castlingRights, enPassantTarget).filter { to ->
+        val target = board[to]
+        if (target == (if (side == 'w') "bK" else "wK")) return@filter false
+        val updated = applyChessBoardMove(
+            board, from, to,
+            if (piece[1] == 'P' && (to / 8 == 0 || to / 8 == 7)) "Q" else null,
+            enPassantTarget
+        )
+        !chessIsInCheck(updated, if (side == 'w') "w" else "b")
+    }
+}
+
+private fun chessPseudoMoves(
+    board: List<String?>,
+    from: Int,
+    castlingRights: String = "",
+    enPassantTarget: Int? = null
+): List<Int> {
     val piece = board.getOrNull(from) ?: return emptyList()
     val side = piece[0]
     val kind = piece[1]
@@ -192,7 +705,7 @@ private fun chessMoves(board: List<String?>, from: Int): List<Int> {
             moves += target
             return true
         }
-        if (occupant[0] != side) moves += target
+        if (occupant[0] != side && occupant != (if (side == 'w') "bK" else "wK")) moves += target
         return false
     }
     when (kind) {
@@ -210,13 +723,42 @@ private fun chessMoves(board: List<String?>, from: Int): List<Int> {
                 val c = col + dc
                 if (r in 0..7 && c in 0..7) {
                     val target = board[r * 8 + c]
-                    if (target != null && target[0] != side) moves += r * 8 + c
+                    if (target != null && target[0] != side && target != (if (side == 'w') "bK" else "wK")) {
+                        moves += r * 8 + c
+                    } else if (target == null && r * 8 + c == enPassantTarget) {
+                        val capturedSquare = r * 8 + c + if (side == 'w') 8 else -8
+                        if (board.getOrNull(capturedSquare) == (if (side == 'w') "bP" else "wP")) {
+                            moves += r * 8 + c
+                        }
+                    }
                 }
             }
         }
         'N' -> listOf(-2 to -1, -2 to 1, -1 to -2, -1 to 2, 1 to -2, 1 to 2, 2 to -1, 2 to 1)
             .forEach { (dr, dc) -> add(row + dr, col + dc) }
-        'K' -> for (dr in -1..1) for (dc in -1..1) if (dr != 0 || dc != 0) add(row + dr, col + dc)
+        'K' -> {
+            for (dr in -1..1) for (dc in -1..1) if (dr != 0 || dc != 0) add(row + dr, col + dc)
+            val home = if (side == 'w') 60 else 4
+            if (from == home && !chessIsInCheck(board, side.toString())) {
+                val kingRight = if (side == 'w') 'K' else 'k'
+                val queenRight = if (side == 'w') 'Q' else 'q'
+                val rookKing = if (side == 'w') 63 else 7
+                val rookQueen = if (side == 'w') 56 else 0
+                val enemy = if (side == 'w') "b" else "w"
+                if (kingRight in castlingRights && board[rookKing] == side + "R" &&
+                    board[home + 1] == null && board[home + 2] == null &&
+                    !chessIsSquareAttacked(board, home + 1, enemy) &&
+                    !chessIsSquareAttacked(board, home + 2, enemy)) {
+                    moves += home + 2
+                }
+                if (queenRight in castlingRights && board[rookQueen] == side + "R" &&
+                    board[home - 1] == null && board[home - 2] == null && board[home - 3] == null &&
+                    !chessIsSquareAttacked(board, home - 1, enemy) &&
+                    !chessIsSquareAttacked(board, home - 2, enemy)) {
+                    moves += home - 2
+                }
+            }
+        }
         else -> {
             val directions = when (kind) {
                 'R' -> listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)
@@ -233,6 +775,162 @@ private fun chessMoves(board: List<String?>, from: Int): List<Int> {
     return moves
 }
 
+internal fun chessEffectiveEnPassantTarget(
+    board: List<String?>,
+    turn: String,
+    castlingRights: String,
+    enPassantTarget: Int?
+): Int? {
+    val target = enPassantTarget ?: return null
+    if (target !in board.indices || board[target] != null) return null
+    val side = when (turn) {
+        "white" -> "w"
+        "black" -> "b"
+        else -> return null
+    }
+    val enemyPawn = if (side == "w") "bP" else "wP"
+    val captureSquare = target + if (side == "w") 8 else -8
+    if (captureSquare !in board.indices || board[captureSquare] != enemyPawn) return null
+    val sourceRow = target / 8 + if (side == "w") 1 else -1
+    val hasLegalEnPassant = board.indices.any { from ->
+        board[from] == side + "P" &&
+            from / 8 == sourceRow &&
+            kotlin.math.abs(from % 8 - target % 8) == 1 &&
+            target in chessMoves(board, from, castlingRights, target)
+    }
+    return target.takeIf { hasLegalEnPassant }
+}
+
+internal fun chessPositionKey(
+    board: List<String?>,
+    turn: String,
+    castlingRights: String,
+    enPassantTarget: Int?
+): String {
+    val effectiveEnPassantTarget = chessEffectiveEnPassantTarget(
+        board, turn, castlingRights, enPassantTarget
+    )
+    val canonical = board.joinToString(",") { it ?: "-" } +
+        "|" + turn + "|" + castlingRights + "|" + (effectiveEnPassantTarget?.toString() ?: "-")
+    val digest = java.security.MessageDigest.getInstance("MD5")
+        .digest(canonical.toByteArray(Charsets.UTF_8))
+    return digest.joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
+}
+
+private fun chessInsufficientMaterial(board: List<String?>): Boolean {
+    val material = board.mapIndexedNotNull { index, piece ->
+        piece?.takeIf { it[1] != 'K' }?.let { index to it }
+    }
+    if (material.isEmpty()) return true
+    if (material.size == 1) return material[0].second[1] == 'B' || material[0].second[1] == 'N'
+    if (material.any { it.second[1] != 'B' }) return false
+    return material.map { (index, _) -> (index / 8 + index % 8) % 2 }.distinct().size == 1
+}
+
+private fun applyChessBoardMove(
+    board: List<String?>,
+    from: Int,
+    to: Int,
+    promotion: String?,
+    enPassantTarget: Int?
+): List<String?> {
+    val moving = board.getOrNull(from) ?: return board
+    val updated = board.toMutableList()
+    val isEnPassant = moving[1] == 'P' && to == enPassantTarget && board[to] == null && from % 8 != to % 8
+    if (isEnPassant) updated[to + if (moving[0] == 'w') 8 else -8] = null
+    updated[to] = if (promotion != null) moving[0] + promotion else moving
+    updated[from] = null
+    if (moving[1] == 'K' && kotlin.math.abs(to - from) == 2) {
+        val rookFrom = if (to > from) from + 3 else from - 4
+        val rookTo = if (to > from) from + 1 else from - 1
+        updated[rookTo] = updated[rookFrom]
+        updated[rookFrom] = null
+    }
+    return updated
+}
+
+private fun chessNextCastlingRights(
+    rights: String,
+    moving: String,
+    from: Int,
+    to: Int,
+    captured: String?
+): String {
+    var next = rights
+    if (moving == "wK") next = next.filterNot { it == 'K' || it == 'Q' }
+    if (moving == "bK") next = next.filterNot { it == 'k' || it == 'q' }
+    if (from == 63 || (to == 63 && captured == "wR")) next = next.filterNot { it == 'K' }
+    if (from == 56 || (to == 56 && captured == "wR")) next = next.filterNot { it == 'Q' }
+    if (from == 7 || (to == 7 && captured == "bR")) next = next.filterNot { it == 'k' }
+    if (from == 0 || (to == 0 && captured == "bR")) next = next.filterNot { it == 'q' }
+    return next
+}
+
+private fun chessIsSquareAttacked(board: List<String?>, square: Int, bySide: String): Boolean {
+    val targetRow = square / 8
+    val targetCol = square % 8
+    for (from in board.indices) {
+        val piece = board[from] ?: continue
+        if (piece[0].toString() != bySide) continue
+        val row = from / 8
+        val col = from % 8
+        val dr = targetRow - row
+        val dc = targetCol - col
+        when (piece[1]) {
+            'P' -> {
+                val direction = if (bySide == "w") -1 else 1
+                if (dr == direction && kotlin.math.abs(dc) == 1) return true
+            }
+            'N' -> if ((kotlin.math.abs(dr) == 2 && kotlin.math.abs(dc) == 1) ||
+                (kotlin.math.abs(dr) == 1 && kotlin.math.abs(dc) == 2)) return true
+            'K' -> if (kotlin.math.max(kotlin.math.abs(dr), kotlin.math.abs(dc)) == 1) return true
+            'R', 'B', 'Q' -> {
+                val straight = (dr == 0 && dc != 0) || (dc == 0 && dr != 0)
+                val diagonal = kotlin.math.abs(dr) == kotlin.math.abs(dc) && dr != 0
+                val geometry = when (piece[1]) {
+                    'R' -> straight
+                    'B' -> diagonal
+                    else -> straight || diagonal
+                }
+                if (!geometry) continue
+                val stepRow = dr.compareTo(0)
+                val stepCol = dc.compareTo(0)
+                var r = row + stepRow
+                var c = col + stepCol
+                var clear = true
+                while (r != targetRow || c != targetCol) {
+                    if (board[r * 8 + c] != null) {
+                        clear = false
+                        break
+                    }
+                    r += stepRow
+                    c += stepCol
+                }
+                if (clear) return true
+            }
+        }
+    }
+    return false
+}
+
+private fun chessIsInCheck(board: List<String?>, side: String): Boolean {
+    val king = board.indexOf(side + "K")
+    if (king < 0) return true
+    val enemy = if (side == "w") "b" else "w"
+    return chessIsSquareAttacked(board, king, enemy)
+}
+
+private fun chessHasLegalMove(
+    board: List<String?>,
+    side: String,
+    castlingRights: String = "",
+    enPassantTarget: Int? = null
+): Boolean =
+    board.indices.any { index ->
+        board[index]?.startsWith(side) == true &&
+            chessMoves(board, index, castlingRights, enPassantTarget).isNotEmpty()
+    }
+
 private fun chessSymbol(piece: String): String = when (piece) {
     "wK" -> "♔"; "wQ" -> "♕"; "wR" -> "♖"; "wB" -> "♗"; "wN" -> "♘"; "wP" -> "♙"
     "bK" -> "♚"; "bQ" -> "♛"; "bR" -> "♜"; "bB" -> "♝"; "bN" -> "♞"; "bP" -> "♟"
@@ -243,12 +941,60 @@ private fun chessSymbol(piece: String): String = when (piece) {
 private fun LocalChessGame(onBack: () -> Unit) {
     var board by remember { mutableStateOf(initialChessBoard()) }
     var whiteTurn by remember { mutableStateOf(true) }
+    var castlingRights by remember { mutableStateOf("KQkq") }
+    var enPassantTarget by remember { mutableStateOf<Int?>(null) }
+    var halfmoveClock by remember { mutableIntStateOf(0) }
+    var positionHistory by remember {
+        mutableStateOf(listOf(chessPositionKey(initialChessBoard(), "white", "KQkq", null)))
+    }
     var selected by remember { mutableIntStateOf(-1) }
     var winner by remember { mutableStateOf<String?>(null) }
-    val moves = if (selected >= 0) chessMoves(board, selected) else emptyList()
+    var pendingPromotionTo by remember { mutableIntStateOf(-1) }
+    val moves = if (selected >= 0) chessMoves(board, selected, castlingRights, enPassantTarget) else emptyList()
+    val currentSide = if (whiteTurn) "w" else "b"
+    val checkedKingSquare = if (winner == null && chessIsInCheck(board, currentSide)) board.indexOf(currentSide + "K") else -1
+    fun applyLocalChessMove(to: Int, promotion: String = "Q") {
+        val from = selected
+        val moving = board.getOrNull(from) ?: return
+        val isPromotion = moving[1] == 'P' && (to / 8 == 0 || to / 8 == 7)
+        val captured = board[to]
+        val isEnPassant = moving[1] == 'P' && to == enPassantTarget && captured == null && from % 8 != to % 8
+        val updated = applyChessBoardMove(board, from, to, if (isPromotion) promotion else null, enPassantTarget)
+        val nextRights = chessNextCastlingRights(castlingRights, moving, from, to, captured)
+        val nextEp = if (moving[1] == 'P' && kotlin.math.abs(to - from) == 16) (from + to) / 2 else null
+        val nextHalfmove = if (moving[1] == 'P' || captured != null || isEnPassant) 0 else halfmoveClock + 1
+        val nextTurnName = if (whiteTurn) "black" else "white"
+        val nextHistory = positionHistory + chessPositionKey(updated, nextTurnName, nextRights, nextEp)
+        castlingRights = nextRights
+        enPassantTarget = nextEp
+        halfmoveClock = nextHalfmove
+        positionHistory = nextHistory
+        board = updated
+        selected = -1
+        pendingPromotionTo = -1
+        val nextSide = if (whiteTurn) "b" else "w"
+        val hasLegalMove = chessHasLegalMove(updated, nextSide, castlingRights, enPassantTarget)
+        if (!hasLegalMove) {
+            winner = if (chessIsInCheck(updated, nextSide)) {
+                if (nextSide == "w") "Победили чёрные · мат" else "Победили белые · мат"
+            } else {
+                "Ничья · пат"
+            }
+        } else if (nextHalfmove >= 100 || nextHistory.count { it == nextHistory.last() } >= 3 ||
+            chessInsufficientMaterial(updated)) {
+            winner = "Ничья · правило 50 ходов / повторение / недостаточно материала"
+        }
+        whiteTurn = !whiteTurn
+    }
+    val localStatus = winner ?: when {
+        checkedKingSquare >= 0 && whiteTurn -> "Шах белым · ход белых"
+        checkedKingSquare >= 0 -> "Шах чёрным · ход чёрных"
+        whiteTurn -> "Ход белых"
+        else -> "Ход чёрных"
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         GameHeader("Шахматы", onBack)
-        Text(winner ?: if (whiteTurn) "Ход белых" else "Ход чёрных", color = NexoColors.Turquoise, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(localStatus, color = NexoColors.Turquoise, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         Spacer(Modifier.height(10.dp))
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             for (row in 0..7) {
@@ -259,6 +1005,7 @@ private fun LocalChessGame(onBack: () -> Unit) {
                         val light = (row + col) % 2 == 0
                         val square = when {
                             index == selected -> NexoColors.Turquoise.copy(alpha = 0.55f)
+                            index == checkedKingSquare -> MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
                             index in moves -> NexoColors.Turquoise.copy(alpha = 0.22f)
                             light -> Color(0xFFE7E0D4)
                             else -> Color(0xFF59718A)
@@ -268,15 +1015,11 @@ private fun LocalChessGame(onBack: () -> Unit) {
                                 .clickable(enabled = winner == null) {
                                     if (selected >= 0 && index in moves) {
                                         val moving = board[selected]!!
-                                        val captured = board[index]
-                                        val updated = board.toMutableList()
-                                        updated[index] = if (moving[1] == 'P' && (index / 8 == 0 || index / 8 == 7)) moving[0] + "Q" else moving
-                                        updated[selected] = null
-                                        board = updated
-                                        if (captured == "bK") winner = "Победили белые"
-                                        if (captured == "wK") winner = "Победили чёрные"
-                                        selected = -1
-                                        whiteTurn = !whiteTurn
+                                        if (moving[1] == 'P' && (index / 8 == 0 || index / 8 == 7)) {
+                                            pendingPromotionTo = index
+                                        } else {
+                                            applyLocalChessMove(index)
+                                        }
                                     } else if (piece != null && piece[0] == if (whiteTurn) 'w' else 'b') {
                                         selected = index
                                     } else {
@@ -292,71 +1035,187 @@ private fun LocalChessGame(onBack: () -> Unit) {
                 }
             }
         }
+        if (pendingPromotionTo >= 0) {
+            AlertDialog(
+                onDismissRequest = { },
+                title = { Text("Выберите фигуру") },
+                text = { Text("Во что превратить пешку?") },
+                confirmButton = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf("Q" to "Ферзь", "R" to "Ладья", "B" to "Слон", "N" to "Конь").forEach { (code, label) ->
+                            TextButton(onClick = { applyLocalChessMove(pendingPromotionTo, code) }) { Text(label) }
+                        }
+                    }
+                }
+            )
+        }
         Spacer(Modifier.height(8.dp))
-        Text("Упрощённые локальные шахматы: базовые ходы, взятия и превращение пешки. Рокировка, взятие на проходе и проверка шаха пока не реализованы.", color = NexoColors.TextSecondary, fontSize = 11.sp)
+        Text("Локальная партия: специальные ходы, шах, мат, пат, 50 ходов, повторение позиции и недостаточный материал.", color = NexoColors.TextSecondary, fontSize = 11.sp)
         Spacer(Modifier.height(8.dp))
-        Button(onClick = { board = initialChessBoard(); whiteTurn = true; selected = -1; winner = null }, colors = ButtonDefaults.buttonColors(containerColor = NexoColors.Turquoise)) {
+        Button(onClick = { board = initialChessBoard(); whiteTurn = true; castlingRights = "KQkq"; enPassantTarget = null; halfmoveClock = 0; positionHistory = listOf(chessPositionKey(initialChessBoard(), "white", "KQkq", null)); selected = -1; pendingPromotionTo = -1; winner = null }, colors = ButtonDefaults.buttonColors(containerColor = NexoColors.Turquoise)) {
             Text("Новая партия", color = NexoColors.OnAccent)
         }
     }
 }
 
-private fun initialCheckersBoard(): List<String?> = List(64) { index ->
-    val row = index / 8
-    val col = index % 8
-    when {
-        (row + col) % 2 == 0 -> null
-        row in 0..2 -> "b"
-        row in 5..7 -> "r"
-        else -> null
+@Composable
+private fun OnlineCheckersGame(
+    session: OnlineGameSession,
+    currentUserId: String,
+    error: String?,
+    onMove: (String, String, String, String?, String?, Boolean) -> Unit,
+    onCancelInvite: (String) -> Unit,
+    onBack: () -> Unit
+) {
+    var isSubmittingMove by remember(session.id) { mutableStateOf(false) }
+    var submittedFromState by remember(session.id) { mutableStateOf<String?>(null) }
+    var selected by remember(session.id) { mutableIntStateOf(-1) }
+    val state = remember(session.stateJson) { runCatching { JSONObject(session.stateJson) }.getOrDefault(JSONObject()) }
+    val chainFrom = if (state.isNull("chain_from")) -1 else state.optInt("chain_from", -1)
+    val board = remember(session.stateJson) {
+        runCatching {
+            val array = JSONObject(session.stateJson).optJSONArray("board") ?: JSONArray()
+            List(64) { index -> if (array.isNull(index)) null else array.optString(index) }
+        }.getOrDefault(initialCheckersBoard())
     }
-}
-
-private fun checkerCaptureMoves(board: List<String?>, from: Int): List<Int> {
-    val piece = board[from] ?: return emptyList()
-    val side = piece.lowercase()
-    val king = piece != side
-    val row = from / 8
-    val col = from % 8
-    val directions = if (king) listOf(-1 to -1, -1 to 1, 1 to -1, 1 to 1)
-        else if (side == "r") listOf(-1 to -1, -1 to 1) else listOf(1 to -1, 1 to 1)
-    return directions.mapNotNull { (dr, dc) ->
-        val middleRow = row + dr
-        val middleCol = col + dc
-        val landingRow = row + dr * 2
-        val landingCol = col + dc * 2
-        if (landingRow !in 0..7 || landingCol !in 0..7 || middleRow !in 0..7 || middleCol !in 0..7) null
-        else {
-            val middle = board[middleRow * 8 + middleCol]
-            val landing = landingRow * 8 + landingCol
-            if (middle != null && middle.lowercase() != side && board[landing] == null) landing else null
+    LaunchedEffect(session.stateJson, error) {
+        if (error != null || (submittedFromState != null && session.stateJson != submittedFromState)) {
+            isSubmittingMove = false
+            submittedFromState = null
         }
     }
-}
-
-private fun checkerMoves(board: List<String?>, from: Int): List<Int> {
-    val piece = board.getOrNull(from) ?: return emptyList()
-    val side = piece.lowercase()
-    val king = piece != side
-    val row = from / 8
-    val col = from % 8
-    val hasCapture = board.indices.any { i ->
-        val p = board[i]
-        p != null && p.lowercase() == side && checkerCaptureMoves(board, i).isNotEmpty()
+    LaunchedEffect(chainFrom) {
+        selected = chainFrom
     }
-    val captures = checkerCaptureMoves(board, from)
-    if (hasCapture) return captures
-    val directions = if (king) listOf(-1 to -1, -1 to 1, 1 to -1, 1 to 1)
-        else if (side == "r") listOf(-1 to -1, -1 to 1) else listOf(1 to -1, 1 to 1)
-    return directions.mapNotNull { (dr, dc) ->
-        val r = row + dr
-        val c = col + dc
-        if (r in 0..7 && c in 0..7 && board[r * 8 + c] == null) r * 8 + c else null
+    val side = if (currentUserId == session.createdBy) "r" else "b"
+    val moves = if (selected >= 0) checkerMoves(board, selected) else emptyList()
+    val canMove = !isSubmittingMove && session.status == "active" &&
+        session.currentTurnUserId == currentUserId
+    val statusText = when {
+        session.status == "waiting" -> "Приглашение отправлено. Ожидаем соперника."
+        session.status == "cancelled" -> "Партия отменена"
+        session.status == "finished" && session.winnerId == currentUserId -> "Вы победили"
+        session.status == "finished" -> "Победил соперник"
+        isSubmittingMove -> "Отправляем ход…"
+        canMove && chainFrom >= 0 -> "Продолжите взятие этой шашкой"
+        canMove -> if (side == "r") "Ваш ход · красные" else "Ваш ход · синие"
+        else -> "Ход соперника"
+    }
+    val opponentId = if (currentUserId == session.createdBy) session.opponentId else session.createdBy
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        GameHeader("Шашки · онлайн", onBack)
+        Text(statusText, color = NexoColors.Turquoise, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Spacer(Modifier.height(10.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            for (displayRow in 0..7) {
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    for (displayCol in 0..7) {
+                        val index = if (side == "b") (7 - displayRow) * 8 + (7 - displayCol)
+                            else displayRow * 8 + displayCol
+                        val piece = board[index]
+                        val playable = (index / 8 + index % 8) % 2 == 1
+                        val square = when {
+                            index == selected -> NexoColors.Turquoise.copy(alpha = 0.55f)
+                            index in moves -> NexoColors.Turquoise.copy(alpha = 0.22f)
+                            playable -> Color(0xFF53677D)
+                            else -> Color(0xFFE7E0D4)
+                        }
+                        Box(
+                            Modifier.size(39.dp).clip(RoundedCornerShape(3.dp)).background(square)
+                                .clickable(
+                                    enabled = canMove && playable &&
+                                        (chainFrom < 0 || index == chainFrom || index in moves)
+                                ) {
+                                    if (selected >= 0 && index in moves) {
+                                        val moving = board[selected] ?: return@clickable
+                                        val capturedIndex = if (kotlin.math.abs(index / 8 - selected / 8) == 2) {
+                                            (((selected / 8 + index / 8) / 2) * 8) +
+                                                ((selected % 8 + index % 8) / 2)
+                                        } else -1
+                                        val updated = board.toMutableList()
+                                        updated[index] = when {
+                                            moving == "r" && index / 8 == 0 -> "R"
+                                            moving == "b" && index / 8 == 7 -> "B"
+                                            else -> moving
+                                        }
+                                        updated[selected] = null
+                                        if (capturedIndex >= 0) updated[capturedIndex] = null
+
+                                        val continues = capturedIndex >= 0 &&
+                                            checkerCaptureMoves(updated, index).isNotEmpty()
+                                        val nextSide = if (continues) side else if (side == "r") "b" else "r"
+                                        val opponentHasPieces = updated.any { it?.lowercase() == nextSide }
+                                        val opponentCanMove = opponentHasPieces && hasCheckerMove(updated, nextSide)
+                                        val winner = !continues && !opponentCanMove
+                                        val newState = JSONObject()
+                                            .put("board", JSONArray().apply { updated.forEach { put(it ?: JSONObject.NULL) } })
+                                            .put("turn", nextSide)
+                                            .put("chain_from", if (continues) index else JSONObject.NULL)
+                                        val move = JSONObject()
+                                            .put("from", selected)
+                                            .put("to", index)
+                                            .put("piece", moving)
+                                        isSubmittingMove = true
+                                        submittedFromState = session.stateJson
+                                        selected = if (continues) index else -1
+                                        onMove(
+                                            session.id,
+                                            move.toString(),
+                                            newState.toString(),
+                                            if (winner) null else if (continues) currentUserId else opponentId,
+                                            if (winner) currentUserId else null,
+                                            false
+                                        )
+                                    } else if (piece != null && piece.lowercase() == side &&
+                                        (chainFrom < 0 || index == chainFrom)) {
+                                        selected = index
+                                    } else {
+                                        selected = if (chainFrom >= 0) chainFrom else -1
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (piece != null) {
+                                Box(
+                                    Modifier.size(26.dp).clip(RoundedCornerShape(50))
+                                        .background(if (piece.lowercase() == "r") Color(0xFFCE5D65) else Color(0xFF263B55)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (piece != piece.lowercase()) {
+                                        Text("★", color = Color.White, fontSize = 11.sp)
+                                    }
+                                }
+                            }
+                            if (index in moves && piece == null) {
+                                Box(Modifier.size(7.dp).clip(RoundedCornerShape(50)).background(NexoColors.Turquoise))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Text(
+            "Обязательное взятие, цепные ходы одной шашкой и превращение в дамку. Дамка ходит на одну клетку по диагонали.",
+            color = NexoColors.TextSecondary,
+            fontSize = 11.sp,
+            modifier = Modifier.padding(top = 8.dp)
+        )
+        if (!error.isNullOrBlank()) {
+            Text(error, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+        }
+        Spacer(Modifier.height(8.dp))
+        if (session.status == "waiting" && session.createdBy == currentUserId) {
+            TextButton(onClick = { onCancelInvite(session.id) }) {
+                Text("Отменить приглашение", color = MaterialTheme.colorScheme.error)
+            }
+        }
+        TextButton(onClick = onBack) { Text("Выйти из партии", color = NexoColors.Turquoise) }
     }
 }
-
-private fun hasCheckerMove(board: List<String?>, side: String): Boolean =
-    board.indices.any { i -> board[i]?.lowercase() == side && checkerMoves(board, i).isNotEmpty() }
 
 @Composable
 private fun LocalCheckersGame(onBack: () -> Unit) {
@@ -410,22 +1269,16 @@ private fun LocalCheckersGame(onBack: () -> Unit) {
                                         val movingSide = moving.lowercase()
                                         val captured = capturedIndex >= 0 && kotlin.math.abs(index / 8 - selected / 8) == 2
                                         val canContinueWithPiece = captured && checkerCaptureMoves(board, index).isNotEmpty()
-                                        val anotherCaptureAvailable = board.indices.any { candidate ->
-                                            board[candidate]?.lowercase() == movingSide &&
-                                                checkerCaptureMoves(board, candidate).isNotEmpty()
-                                        }
                                         if (canContinueWithPiece) {
                                             selected = index
                                             mustContinueCapture = true
                                         } else {
                                             selected = -1
                                             mustContinueCapture = false
-                                            if (!anotherCaptureAvailable) {
-                                                redTurn = !redTurn
-                                                val nextSide = if (redTurn) "r" else "b"
-                                                if (board.none { it?.lowercase() == nextSide } || !hasCheckerMove(board, nextSide)) {
-                                                    winner = if (movingSide == "r") "Победили красные" else "Победили синие"
-                                                }
+                                            redTurn = !redTurn
+                                            val nextSide = if (redTurn) "r" else "b"
+                                            if (board.none { it?.lowercase() == nextSide } || !hasCheckerMove(board, nextSide)) {
+                                                winner = if (movingSide == "r") "Победили красные" else "Победили синие"
                                             }
                                         }
                                     } else if (piece != null && piece.lowercase() == if (redTurn) "r" else "b") {
@@ -548,6 +1401,104 @@ private fun FleetBoard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun OnlineBattleshipGame(
+    session: OnlineGameSession,
+    currentUserId: String,
+    ownFleet: List<Int>,
+    error: String?,
+    onShot: (String, Int) -> Unit,
+    onCancelInvite: (String) -> Unit,
+    onBack: () -> Unit
+) {
+    var isSubmittingShot by remember(session.id) { mutableStateOf(false) }
+    var submittedFromState by remember(session.id) { mutableStateOf<String?>(null) }
+    val shots = remember(session.stateJson) {
+        runCatching {
+            val array = JSONObject(session.stateJson).optJSONArray("shots") ?: JSONArray()
+            List(array.length()) { index ->
+                val item = array.getJSONObject(index)
+                Triple(item.optString("by"), item.optInt("cell", -1), item.optBoolean("hit"))
+            }.filter { it.first.isNotBlank() && it.second in 0..99 }
+        }.getOrDefault(emptyList())
+    }
+    LaunchedEffect(session.stateJson, error) {
+        if (error != null || (submittedFromState != null && session.stateJson != submittedFromState)) {
+            isSubmittingShot = false
+            submittedFromState = null
+        }
+    }
+    val myShots = shots.filter { it.first == currentUserId }
+    val incomingShots = shots.filter { it.first != currentUserId }
+    val targetCells = myShots.map { it.second }.toSet()
+    val targetHits = myShots.filter { it.third }.map { it.second }.toSet()
+    val ownShotCells = incomingShots.map { it.second }.toSet()
+    val canShoot = ownFleet.size == 20 && !isSubmittingShot && session.status == "active" &&
+        session.currentTurnUserId == currentUserId
+    val statusText = when {
+        session.status == "waiting" -> "Приглашение отправлено. Ожидаем соперника."
+        session.status == "cancelled" -> "Партия отменена"
+        session.status == "finished" && session.winnerId == currentUserId -> "Вы победили!"
+        session.status == "finished" -> "Победил соперник"
+        ownFleet.size != 20 -> "Загружаем ваш флот…"
+        isSubmittingShot -> "Отправляем выстрел…"
+        canShoot -> "Ваш ход · выберите клетку"
+        else -> "Ход соперника"
+    }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        GameHeader("Морской бой · онлайн", onBack)
+        Text(statusText, color = NexoColors.Turquoise, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Spacer(Modifier.height(8.dp))
+        FleetBoard(
+            title = "Поле соперника · выстрелы",
+            ships = targetHits,
+            shots = targetCells,
+            showShips = false,
+            onShot = if (canShoot) { cell ->
+                if (cell !in targetCells) {
+                    isSubmittingShot = true
+                    submittedFromState = session.stateJson
+                    onShot(session.id, cell)
+                }
+            } else null
+        )
+        Spacer(Modifier.height(12.dp))
+        FleetBoard(
+            title = "Ваш флот · выстрелы соперника",
+            ships = ownFleet.toSet(),
+            shots = ownShotCells,
+            showShips = true
+        )
+        if (ownFleet.size != 20) {
+            Text(
+                error ?: "Загружаем ваш флот…",
+                color = if (error.isNullOrBlank()) NexoColors.TextSecondary else MaterialTheme.colorScheme.error,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
+        Text(
+            "Попадание сохраняет ход. После промаха ход переходит сопернику.",
+            color = NexoColors.TextSecondary,
+            fontSize = 11.sp,
+            modifier = Modifier.padding(top = 8.dp)
+        )
+        if (!error.isNullOrBlank() && ownFleet.size == 20) {
+            Text(error, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+        }
+        Spacer(Modifier.height(8.dp))
+        if (session.status == "waiting" && session.createdBy == currentUserId) {
+            TextButton(onClick = { onCancelInvite(session.id) }) {
+                Text("Отменить приглашение", color = MaterialTheme.colorScheme.error)
+            }
+        }
+        TextButton(onClick = onBack) { Text("Выйти из партии", color = NexoColors.Turquoise) }
     }
 }
 

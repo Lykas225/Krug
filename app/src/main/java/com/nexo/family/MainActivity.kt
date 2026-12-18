@@ -179,6 +179,7 @@ fun NexoFamilyApp(activity: MainActivity, vm: NexoViewModel = viewModel()) {
     var otaError by remember { mutableStateOf<String?>(null) }
     val otaScope = rememberCoroutineScope()
     var pendingGame by remember { mutableStateOf<String?>(null) }
+    var pendingGameSessionId by remember { mutableStateOf<String?>(null) }
     var showFriendsHub by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.currentTab) {
@@ -420,8 +421,18 @@ com.nexo.family.ui.screens.MediaEditHost(onSave = { uri, photo -> vm.sendMediaFr
                             onSaveChatBubbleColor = { chatId, color -> vm.saveChatBubbleColor(chatId, color) },
                             onOpenGame = { title ->
                                 pendingGame = title
+                                pendingGameSessionId = null
                                 vm.selectTab(NexoTab.GAMES)
-                            }
+                            },
+                            onOpenOnlineGame = { title, sessionId ->
+                                pendingGame = title
+                                pendingGameSessionId = sessionId
+                                vm.selectTab(NexoTab.GAMES)
+                            },
+                            onCreateGameInvite = { gameType ->
+                                vm.createOnlineGameInvite(activeChat.id, gameType)
+                            },
+                            onlineGameError = state.onlineGameError
                         )
 }
 }
@@ -500,7 +511,26 @@ com.nexo.family.ui.screens.MediaEditHost(onSave = { uri, photo -> vm.sendMediaFr
 
                                         NexoTab.GAMES -> GamesScreen(
                                             initialGame = pendingGame,
-                                            onInitialGameConsumed = { pendingGame = null }
+                                            initialGameSessionId = pendingGameSessionId,
+                                            onlineGameSession = state.onlineGameSession,
+                                            onlineBattleshipFleet = state.onlineBattleshipFleet,
+                                            isOnlineGameLoading = state.isOnlineGameLoading,
+                                            onlineGameError = state.onlineGameError,
+                                            recentOnlineGames = state.recentOnlineGames,
+                                            isRecentOnlineGamesLoading = state.isRecentOnlineGamesLoading,
+                                            recentOnlineGamesError = state.recentOnlineGamesError,
+                                            currentUserId = state.currentUserId,
+                                            onLoadRecentGames = { vm.loadRecentOnlineGames() },
+                                            onInitialGameConsumed = { pendingGame = null },
+                                            onInitialGameSessionConsumed = { pendingGameSessionId = null },
+                                            onOpenOnlineSession = { vm.openOnlineGameSession(it) },
+                                            onSubmitOnlineMove = { id, move, newState, nextTurn, winner, draw ->
+                                                vm.submitOnlineGameMove(id, move, newState, nextTurn, winner, draw)
+                                            },
+                                            onCloseOnlineGame = { vm.closeOnlineGameSession() },
+                                            onCancelOnlineInvite = { vm.cancelOnlineGameInvite(it) },
+                                            onSubmitBattleshipShot = { id, cell -> vm.submitOnlineBattleshipShot(id, cell) },
+                                            onRematch = { chatId, gameType -> vm.createOnlineGameInvite(chatId, gameType) }
                                         )
 
                                         NexoTab.SETTINGS -> ProfileScreen(

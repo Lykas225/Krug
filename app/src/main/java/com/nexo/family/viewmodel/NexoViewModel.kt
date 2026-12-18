@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -74,6 +75,14 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
     }
     private var checkedReleaseOnce = false
     private var chatPollingJob: Job? = null
+    private var gameSessionLoadJob: Job? = null
+    private var gamePollingJob: Job? = null
+    private var recentGamesLoadJob: Job? = null
+    private var recentGamesRequestId: Long = 0L
+    private val submittingOnlineGameSessions = ConcurrentHashMap.newKeySet<String>()
+    private val creatingOnlineGameInvites = ConcurrentHashMap.newKeySet<String>()
+    private val onlineGameInviteJobs = ConcurrentHashMap.newKeySet<Job>()
+    private var activeOnlineGameSessionId: String? = null
     private var listPollingJob: Job? = null
 
     private val _uiState = MutableStateFlow(createBaseState())
@@ -84,8 +93,19 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     override fun onCleared() {
-        super.onCleared()
+        activeOnlineGameSessionId = null
+        chatPollingJob?.cancel()
+        listPollingJob?.cancel()
+        gameSessionLoadJob?.cancel()
+        gamePollingJob?.cancel()
+        recentGamesLoadJob?.cancel()
+        recentGamesRequestId++
+        onlineGameInviteJobs.toList().forEach { it.cancel() }
+        onlineGameInviteJobs.clear()
+        submittingOnlineGameSessions.clear()
+        creatingOnlineGameInvites.clear()
         voiceHelper.releaseAll()
+        super.onCleared()
     }
 
     private fun restoreSessionOnStart() {
@@ -378,6 +398,19 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
     fun signOut() {
         chatPollingJob?.cancel()
         listPollingJob?.cancel()
+        // Stop game/history requests before clearing the authenticated session.
+        activeOnlineGameSessionId = null
+        gameSessionLoadJob?.cancel()
+        gameSessionLoadJob = null
+        gamePollingJob?.cancel()
+        gamePollingJob = null
+        recentGamesLoadJob?.cancel()
+        recentGamesLoadJob = null
+        recentGamesRequestId++
+        onlineGameInviteJobs.toList().forEach { it.cancel() }
+        onlineGameInviteJobs.clear()
+        // Keep invite keys until cancelled jobs run their finally blocks; this
+        // prevents an old job from unlocking a newly started invite.
         val config = storage.getServerConfig()
         val session = storage.getSession()
         viewModelScope.launch {
@@ -444,7 +477,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                         is ApiResult.Success -> pRes.data
                         is ApiResult.Error -> bundle.chats
                     }
-                    val uiChats = mapRemoteChats(previewChats, palette)
+                    val uiChats = mapRemoteChats(previewChats, palette, familyId = bundle.familyId)
                     val myRoleEnum = when (bundle.myRole) {
                         "owner" -> MemberRole.OWNER
                         "admin" -> MemberRole.ADMIN
@@ -627,6 +660,378 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
     private fun encryptionKeyForChat(chatId: String): String? =
         _uiState.value.chats.firstOrNull { it.id == chatId }?.encryptionKeyId
             ?: _uiState.value.familyId
+
+    private fun isOnlineGameSnapshotAtLeastAsRecent(
+        incoming: OnlineGameSession,
+        current: OnlineGameSession?
+    ): Boolean = isOnlineGameSnapshotAtLeastAsRecent(incoming.updatedAt, current?.updatedAt)
+
+    fun createOnlineGameInvite(chatId: String, gameType: String) {
+        val config = storage.getServerConfig()
+        val session = storage.getSession()
+        if (!config.isConfigured || session == null) {
+            _uiState.update { it.copy(onlineGameError = "Войдите в аккаунт, чтобы пригласить в игру.") }
+            return
+        }
+        if (gameType !in setOf("tic_tac_toe", "chess", "checkers", "battleship")) {
+            _uiState.update { it.copy(onlineGameError = "Эта игра пока недоступна онлайн.") }
+            return
+        }
+        if (_uiState.value.chats.none { it.id == chatId && !it.isFamilyChat }) {
+            _uiState.update { it.copy(onlineGameError = "Онлайн-игра доступна в личной переписке.") }
+            return
+        }
+        val inviteKey = "$chatId:$gameType"
+        if (!creatingOnlineGameInvites.add(inviteKey)) return
+        lateinit var inviteJob: Job
+        inviteJob = viewModelScope.launch(start = CoroutineStart.LAZY) {
+            try {
+                val initialState = if (gameType == "tic_tac_toe") {
+                JSONObject()
+                    .put("board", JSONArray().apply { repeat(9) { put("") } })
+                    .put("turn", "X")
+            } else if (gameType == "chess") {
+                val back = listOf("bR", "bN", "bB", "bQ", "bK", "bB", "bN", "bR")
+                val board = JSONArray()
+                repeat(64) { index ->
+                    val row = index / 8
+                    val col = index % 8
+                    val piece = when (row) {
+                        0 -> back[col]
+                        1 -> "bP"
+                        6 -> "wP"
+                        7 -> back[col].replaceFirst("b", "w")
+                        else -> null
+                    }
+                    board.put(piece ?: JSONObject.NULL)
+                }
+                JSONObject().put("board", board).put("turn", "white")
+            } else if (gameType == "checkers") {
+                val board = JSONArray()
+                repeat(64) { index ->
+                    val row = index / 8
+                    val col = index % 8
+                    val piece = when {
+                        row in 0..2 && (row + col) % 2 == 1 -> "b"
+                        row in 5..7 && (row + col) % 2 == 1 -> "r"
+                        else -> null
+                    }
+                    board.put(piece ?: JSONObject.NULL)
+                }
+                JSONObject().put("board", board).put("turn", "r").put("chain_from", JSONObject.NULL)
+            } else {
+                JSONObject().put("shots", JSONArray())
+            }
+                when (val result = client.createGameSession(config, session.accessToken, chatId, gameType, initialState)) {
+                    is ApiResult.Success -> {
+                        _uiState.update { it.copy(onlineGameError = null) }
+                        sendMessage(chatId, "krug://game-invite/$gameType/" + result.data)
+                        loadRecentOnlineGames(force = true)
+                    }
+                    is ApiResult.Error -> _uiState.update { it.copy(onlineGameError = result.message) }
+                }
+            } finally {
+                creatingOnlineGameInvites.remove(inviteKey)
+                onlineGameInviteJobs.remove(inviteJob)
+            }
+        }
+        onlineGameInviteJobs.add(inviteJob)
+        inviteJob.start()
+    }
+
+    fun loadRecentOnlineGames(force: Boolean = false) {
+        val config = storage.getServerConfig()
+        val authSession = storage.getSession() ?: return
+        if (!config.isConfigured || (_uiState.value.isRecentOnlineGamesLoading && !force)) return
+
+        // Keep only the newest request. A slower response must never replace a
+        // newer history snapshot after invite creation, a finished game or refresh.
+        recentGamesLoadJob?.cancel()
+        val requestId = ++recentGamesRequestId
+        recentGamesLoadJob = viewModelScope.launch {
+            _uiState.update { it.copy(isRecentOnlineGamesLoading = true, recentOnlineGamesError = null) }
+            try {
+                when (val result = client.fetchRecentGameSessions(config, authSession.accessToken)) {
+                    is ApiResult.Success -> {
+                        if (requestId == recentGamesRequestId) {
+                            _uiState.update {
+                                it.copy(
+                                    recentOnlineGames = result.data,
+                                    isRecentOnlineGamesLoading = false,
+                                    recentOnlineGamesError = null
+                                )
+                            }
+                        }
+                    }
+                    is ApiResult.Error -> {
+                        if (requestId == recentGamesRequestId) {
+                            _uiState.update {
+                                it.copy(isRecentOnlineGamesLoading = false, recentOnlineGamesError = result.message)
+                            }
+                        }
+                    }
+                }
+            } finally {
+                if (requestId == recentGamesRequestId) {
+                    _uiState.update { it.copy(isRecentOnlineGamesLoading = false) }
+                }
+            }
+        }
+    }
+
+    fun openOnlineGameSession(sessionId: String) {
+        val config = storage.getServerConfig()
+        val authSession = storage.getSession()
+        if (!config.isConfigured || authSession == null || sessionId.isBlank()) return
+
+        activeOnlineGameSessionId = sessionId
+        gameSessionLoadJob?.cancel()
+        gamePollingJob?.cancel()
+        gameSessionLoadJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    onlineGameSession = null,
+                    onlineBattleshipFleet = emptyList(),
+                    isOnlineGameLoading = true,
+                    onlineGameError = null
+                )
+            }
+            var shouldPoll = false
+            when (val fetched = client.fetchGameSession(config, authSession.accessToken, sessionId)) {
+                is ApiResult.Success -> {
+                    if (activeOnlineGameSessionId != sessionId) return@launch
+                    var loadedSession = fetched.data
+                    var loadError: String? = null
+                    if (loadedSession.status == "waiting" && loadedSession.opponentId == authSession.userId) {
+                        when (val accepted = client.acceptGameSession(config, authSession.accessToken, sessionId)) {
+                            is ApiResult.Success -> loadedSession = accepted.data
+                            is ApiResult.Error -> loadError = accepted.message
+                        }
+                    }
+                    if (activeOnlineGameSessionId != sessionId) return@launch
+                    var ownFleet = emptyList<Int>()
+                    if (loadedSession.gameType == "battleship") {
+                        when (val fleet = client.fetchMyBattleshipFleet(config, authSession.accessToken, sessionId)) {
+                            is ApiResult.Success -> ownFleet = fleet.data
+                            is ApiResult.Error -> loadError = fleet.message
+                        }
+                    }
+                    if (activeOnlineGameSessionId != sessionId) return@launch
+                    shouldPoll = loadedSession.status in setOf("waiting", "active")
+                    _uiState.update { state ->
+                        if (state.onlineGameSession?.id == null || state.onlineGameSession?.id == sessionId) {
+                            state.copy(
+                                onlineGameSession = loadedSession,
+                                onlineBattleshipFleet = ownFleet,
+                                isOnlineGameLoading = false,
+                                onlineGameError = loadError
+                            )
+                        } else state.copy(isOnlineGameLoading = false)
+                    }
+                }
+                is ApiResult.Error -> {
+                    if (activeOnlineGameSessionId != sessionId) return@launch
+                    _uiState.update { it.copy(isOnlineGameLoading = false, onlineGameError = fetched.message) }
+                }
+            }
+            if (activeOnlineGameSessionId != sessionId) return@launch
+            if (shouldPoll && isActive) {
+                gamePollingJob = viewModelScope.launch {
+                    var pollingDelayMs = 1200L
+                    while (isActive && activeOnlineGameSessionId == sessionId) {
+                        delay(pollingDelayMs)
+                        when (val refreshed = client.fetchGameSession(config, authSession.accessToken, sessionId)) {
+                            is ApiResult.Success -> {
+                                if (activeOnlineGameSessionId != sessionId) break
+                                pollingDelayMs = 1200L
+                                _uiState.update { state ->
+                                    val current = state.onlineGameSession?.takeIf { it.id == sessionId }
+                                    if (current != null && isOnlineGameSnapshotAtLeastAsRecent(refreshed.data, current)) {
+                                        state.copy(onlineGameSession = refreshed.data, onlineGameError = null)
+                                    } else state
+                                }
+                                if (refreshed.data.gameType == "battleship" &&
+                                    _uiState.value.onlineGameSession?.id == sessionId &&
+                                    _uiState.value.onlineBattleshipFleet.isEmpty()
+                                ) {
+                                    when (val fleet = client.fetchMyBattleshipFleet(config, authSession.accessToken, sessionId)) {
+                                        is ApiResult.Success -> _uiState.update { state ->
+                                            if (state.onlineGameSession?.id == sessionId) {
+                                                state.copy(onlineBattleshipFleet = fleet.data, onlineGameError = null)
+                                            } else state
+                                        }
+                                        is ApiResult.Error -> _uiState.update { state ->
+                                            if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameError = fleet.message)
+                                            else state
+                                        }
+                                    }
+                                }
+                                val latestSession = _uiState.value.onlineGameSession?.takeIf { it.id == sessionId }
+                                if (latestSession?.status !in setOf("waiting", "active")) {
+                                    loadRecentOnlineGames(force = true)
+                                    break
+                                }
+                            }
+                            is ApiResult.Error -> {
+                                _uiState.update { state ->
+                                    if (activeOnlineGameSessionId == sessionId && state.onlineGameSession?.id == sessionId) state.copy(onlineGameError = refreshed.message)
+                                    else state
+                                }
+                                pollingDelayMs = (pollingDelayMs * 2).coerceAtMost(8_000L)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fun submitOnlineGameMove(
+        sessionId: String,
+        moveJson: String,
+        newStateJson: String,
+        nextTurnUserId: String?,
+        winnerId: String?,
+        isDraw: Boolean
+    ) {
+        val config = storage.getServerConfig()
+        val authSession = storage.getSession()
+        if (!config.isConfigured || authSession == null ||
+            activeOnlineGameSessionId != sessionId ||
+            _uiState.value.onlineGameSession?.id != sessionId
+        ) return
+        val gameType = _uiState.value.onlineGameSession?.takeIf { it.id == sessionId }?.gameType ?: return
+        if (!submittingOnlineGameSessions.add(sessionId)) return
+        _uiState.update { state ->
+            if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameError = null) else state
+        }
+        viewModelScope.launch {
+            try {
+                if (activeOnlineGameSessionId != sessionId) return@launch
+                when (val result = client.submitGameMove(
+                    config, authSession.accessToken, sessionId,
+                    JSONObject(moveJson), JSONObject(newStateJson),
+                    nextTurnUserId, winnerId, isDraw, gameType
+                )) {
+                    is ApiResult.Success -> {
+                        _uiState.update { state ->
+                            val current = state.onlineGameSession?.takeIf { it.id == sessionId }
+                            if (current != null && isOnlineGameSnapshotAtLeastAsRecent(result.data, current)) {
+                                state.copy(onlineGameSession = result.data, onlineGameError = null)
+                            } else state
+                        }
+                        if (result.data.status == "finished") loadRecentOnlineGames(force = true)
+                    }
+                    is ApiResult.Error -> _uiState.update { state ->
+                        if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameError = result.message) else state
+                    }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { state ->
+                    if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameError = "Не удалось подготовить ход.") else state
+                }
+            } finally {
+                submittingOnlineGameSessions.remove(sessionId)
+            }
+        }
+    }
+
+    fun submitOnlineBattleshipShot(sessionId: String, cell: Int) {
+        val config = storage.getServerConfig()
+        val authSession = storage.getSession()
+        if (!config.isConfigured || authSession == null || activeOnlineGameSessionId != sessionId || cell !in 0..99) return
+        if (_uiState.value.onlineGameSession?.let { it.id == sessionId && it.gameType == "battleship" } != true) return
+        if (!submittingOnlineGameSessions.add(sessionId)) return
+        _uiState.update { state ->
+            if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameError = null) else state
+        }
+        viewModelScope.launch {
+            try {
+                if (activeOnlineGameSessionId != sessionId) return@launch
+                when (val result = client.submitBattleshipShot(config, authSession.accessToken, sessionId, cell)) {
+                    is ApiResult.Success -> {
+                        _uiState.update { state ->
+                            val current = state.onlineGameSession?.takeIf { it.id == sessionId }
+                            if (current != null && isOnlineGameSnapshotAtLeastAsRecent(result.data, current)) {
+                                state.copy(onlineGameSession = result.data, onlineGameError = null)
+                            } else state
+                        }
+                        if (result.data.status == "finished") loadRecentOnlineGames(force = true)
+                    }
+                    is ApiResult.Error -> _uiState.update { state ->
+                        if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameError = result.message)
+                        else state
+                    }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { state ->
+                    if (state.onlineGameSession?.id == sessionId) {
+                        state.copy(onlineGameError = "Не удалось отправить выстрел. Проверьте подключение и повторите попытку.")
+                    } else state
+                }
+            } finally {
+                submittingOnlineGameSessions.remove(sessionId)
+            }
+        }
+    }
+
+    fun cancelOnlineGameInvite(sessionId: String) {
+        val config = storage.getServerConfig()
+        val authSession = storage.getSession()
+        if (!config.isConfigured || authSession == null || activeOnlineGameSessionId != sessionId || sessionId.isBlank()) return
+        viewModelScope.launch {
+            if (activeOnlineGameSessionId != sessionId) return@launch
+            when (val cancelled = client.cancelGameSession(config, authSession.accessToken, sessionId)) {
+                is ApiResult.Success -> {
+                    when (val refreshed = client.fetchGameSession(config, authSession.accessToken, sessionId)) {
+                        is ApiResult.Success -> {
+                            if (activeOnlineGameSessionId == sessionId) {
+                                _uiState.update { state ->
+                                    val current = state.onlineGameSession?.takeIf { it.id == sessionId }
+                                    if (current != null && isOnlineGameSnapshotAtLeastAsRecent(refreshed.data, current)) {
+                                        state.copy(onlineGameSession = refreshed.data, onlineGameError = null)
+                                    } else state
+                                }
+                            }
+                            loadRecentOnlineGames(force = true)
+                        }
+                        is ApiResult.Error -> _uiState.update { state ->
+                            if (activeOnlineGameSessionId == sessionId && state.onlineGameSession?.id == sessionId) {
+                                state.copy(onlineGameError = refreshed.message)
+                            } else state
+                        }
+                    }
+                }
+                is ApiResult.Error -> _uiState.update { state ->
+                    if (activeOnlineGameSessionId == sessionId && state.onlineGameSession?.id == sessionId) {
+                        state.copy(onlineGameError = cancelled.message)
+                    } else state
+                }
+            }
+        }
+    }
+
+    fun closeOnlineGameSession() {
+        activeOnlineGameSessionId = null
+        gameSessionLoadJob?.cancel()
+        gameSessionLoadJob = null
+        gamePollingJob?.cancel()
+        gamePollingJob = null
+        _uiState.update {
+            it.copy(
+                onlineGameSession = null,
+                onlineBattleshipFleet = emptyList(),
+                isOnlineGameLoading = false,
+                onlineGameError = null
+            )
+        }
+        // The user may have accepted or completed a game while away from the list.
+        loadRecentOnlineGames(force = true)
+    }
 
     fun sendMessage(chatId: String, rawText: String, reply: com.nexo.family.data.MessagePayload.Reply? = null) {
         val text = rawText.trim()
@@ -825,15 +1230,26 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                 _uiState.update { state ->
                     val updatedMap = state.messagesByChat.toMutableMap()
                     val existing = state.messagesByChat[chatId].orEmpty()
-                    val combined = if (before == null) mergedMsgs else mergedMsgs + existing.filterNot { it.id.startsWith("temp_") }
-                    val uniqueMessages = combined.distinctBy { it.id }.sortedWith(
-                        compareBy<ChatMessage> { it.createdAtIso.orEmpty() }.thenBy { it.id }
+                    val hasMoreOlder = res.data.size == 100
+                    val mergedWindow = com.nexo.family.data.mergeChatMessageWindow(
+                        loadedPage = mergedMsgs,
+                        existing = existing,
+                        isOlderPage = before != null,
+                        hasMoreOlder = hasMoreOlder
                     )
-                    val pendingLocal = existing.filter { it.id.startsWith("temp_") && it.deliveryStatus != com.nexo.family.model.MessageDeliveryStatus.SENT }
-                    updatedMap[chatId] = (uniqueMessages + pendingLocal).distinctBy { it.id }
+                    updatedMap[chatId] = com.nexo.family.data.refreshChatMessageMetadata(
+                        messages = mergedWindow,
+                        readStatuses = readStatuses,
+                        reactions = reactionList,
+                        pinnedMessageIds = pinnedIds,
+                        currentUserId = session.userId,
+                        updateReadStatuses = readStatusResult is ApiResult.Success,
+                        updateReactions = reactionResult is ApiResult.Success,
+                        updatePins = pinsResult is ApiResult.Success
+                    )
                     state.copy(
                         messagesByChat = updatedMap,
-                        hasOlderMessagesByChat = state.hasOlderMessagesByChat.toMutableMap().apply { put(chatId, res.data.size == 100) },
+                        hasOlderMessagesByChat = state.hasOlderMessagesByChat.toMutableMap().apply { put(chatId, hasMoreOlder) },
                         loadingOlderChatIds = state.loadingOlderChatIds - chatId
                     )
                 }
@@ -1513,11 +1929,16 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun mapRemoteChats(chats: List<RemoteChat>, palette: List<Color>, unreadCounts: Map<String, Int> = emptyMap()): List<ChatPreview> {
-        val famId = _uiState.value.familyId
+    private fun mapRemoteChats(
+        chats: List<RemoteChat>,
+        palette: List<Color>,
+        unreadCounts: Map<String, Int> = emptyMap(),
+        familyId: String? = _uiState.value.familyId
+    ): List<ChatPreview> {
+        val famId = familyId
         return chats.mapIndexed { idx, c ->
             val isFam = c.kind == "family"
-            val encryptionKey = if (c.encryptionScope == "chat") c.id else famId
+            val encryptionKey = resolveChatEncryptionKey(c.encryptionScope, c.id, famId)
             val decryptedPreview = com.nexo.family.data.MessagePayload.parse(
                 CryptoHelper.decryptText(encryptionKey, c.lastMessage)
             ).text
@@ -2103,6 +2524,14 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             when (val res = client.editChatMessage(config, session.accessToken, messageId, enc)) {
                 is ApiResult.Success -> {
+                    _uiState.update { state ->
+                        val updated = state.messagesByChat[chatId].orEmpty().map { message ->
+                            if (message.id == messageId) message.copy(text = clean, isEdited = true) else message
+                        }
+                        state.copy(messagesByChat = state.messagesByChat.toMutableMap().apply {
+                            put(chatId, updated)
+                        })
+                    }
                     loadMessagesOnce(config, session, chatId)
                     refreshChatsOnlySuspend(config, session)
                 }
@@ -2117,6 +2546,12 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             when (val res = client.deleteChatMessage(config, session.accessToken, messageId)) {
                 is ApiResult.Success -> {
+                    _uiState.update { state ->
+                        val remaining = state.messagesByChat[chatId].orEmpty().filterNot { it.id == messageId }
+                        state.copy(messagesByChat = state.messagesByChat.toMutableMap().apply {
+                            put(chatId, remaining)
+                        })
+                    }
                     loadMessagesOnce(config, session, chatId)
                     refreshChatsOnlySuspend(config, session)
                 }

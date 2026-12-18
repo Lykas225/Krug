@@ -216,7 +216,7 @@ object ChatPrefs {
             val o = org.json.JSONObject(p.getString("bubbleColors", "{}") ?: "{}")
             o.keys().asSequence().associateWith { o.optString(it) }
         } catch (_: Exception) { emptyMap() }
-        folders = loadFolders(p.getString("folders", "") ?: "")
+        saveFolders(loadFolders(p.getString("folders", "") ?: ""))
         mutedChats = p.getStringSet("mutedChats", emptySet())?.toSet() ?: emptySet()
         recentEmojis = try {
             val recent = org.json.JSONArray(p.getString("recentEmojis", "[]") ?: "[]")
@@ -242,27 +242,30 @@ object ChatPrefs {
         if (raw.isBlank()) return emptyList()
         return try {
             val arr = org.json.JSONArray(raw)
-            (0 until arr.length()).map { i ->
+            normalizeChatFolders((0 until arr.length()).map { i ->
                 val o = arr.getJSONObject(i)
                 val ids = o.optJSONArray("chats")
                 ChatFolder(o.optString("id"), o.optString("name"),
                     (0 until (ids?.length() ?: 0)).map { ids!!.getString(it) }.toSet())
-            }
+            })
         } catch (_: Exception) { emptyList() }
     }
 
     private fun saveFolders(list: List<ChatFolder>) {
-        folders = list
+        val normalized = normalizeChatFolders(list)
+        folders = normalized
         val arr = org.json.JSONArray()
-        list.forEach { f ->
+        normalized.forEach { f ->
             arr.put(org.json.JSONObject().put("id", f.id).put("name", f.name).put("chats", org.json.JSONArray(f.chatIds.toList())))
         }
         prefs?.edit()?.putString("folders", arr.toString())?.apply()
     }
 
-    fun saveFolder(folder: ChatFolder) {
+    fun saveFolder(folder: ChatFolder): Boolean {
+        if (!isChatFolderNameAvailable(folder.name, folders, folder.id)) return false
         val exists = folders.any { it.id == folder.id }
         saveFolders(if (exists) folders.map { if (it.id == folder.id) folder else it } else folders + folder)
+        return folders.any { it.id == folder.id }
     }
     fun deleteFolder(id: String) = saveFolders(folders.filter { it.id != id })
     fun updateChatPinned(chatId: String, pinned: Boolean) {

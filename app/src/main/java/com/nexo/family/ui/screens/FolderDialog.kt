@@ -22,12 +22,13 @@ import com.nexo.family.ui.theme.NexoColors
 fun FolderDialog(
     initial: ChatFolder?,
     chats: List<ChatPreview>,
-    onSave: (ChatFolder) -> Unit,
+    onSave: (ChatFolder) -> Boolean,
     onDelete: (() -> Unit)?,
     onDismiss: () -> Unit
 ) {
     var name by remember { mutableStateOf(initial?.name.orEmpty()) }
     var picked by remember { mutableStateOf(initial?.chatIds ?: emptySet()) }
+    var nameError by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = NexoColors.GraphiteCard,
@@ -42,9 +43,23 @@ fun FolderDialog(
             Column {
                 OutlinedTextField(
                     value = name,
-                    onValueChange = { if (it.length <= 20) name = it },
+                    onValueChange = {
+                        if (it.length <= 20) {
+                            name = it
+                            nameError = false
+                        }
+                    },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
+                    isError = nameError,
+                    supportingText = {
+                        if (nameError) {
+                            Text(
+                                "Такое название уже есть или занято стандартной вкладкой.",
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    },
                     label = { Text("Название") },
                     shape = RoundedCornerShape(14.dp),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -114,7 +129,10 @@ fun FolderDialog(
             TextButton(
                 enabled = name.isNotBlank(),
                 onClick = {
-                    onSave(ChatFolder(initial?.id ?: System.currentTimeMillis().toString(), name.trim(), picked))
+                    val saved = onSave(
+                        ChatFolder(initial?.id ?: System.currentTimeMillis().toString(), name.trim(), picked)
+                    )
+                    nameError = !saved
                 }
             ) { Text("Сохранить", color = if (name.isNotBlank()) NexoColors.Turquoise else NexoColors.TextSecondary, fontWeight = FontWeight.Bold) }
         },
