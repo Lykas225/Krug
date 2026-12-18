@@ -65,6 +65,53 @@ internal fun checkerMoves(board: List<String?>, from: Int): List<Int> {
     }
 }
 
+/**
+ * Plays one complete computer turn for the blue side, including forced multi-captures.
+ * The returned board is ready for the human red player's next turn.
+ */
+internal fun chooseCheckersComputerTurn(startBoard: List<String?>): List<String?> {
+    var board = startBoard.toMutableList()
+    var selectedFrom: Int? = null
+
+    repeat(16) {
+        val candidates = if (selectedFrom != null) {
+            checkerCaptureMoves(board, selectedFrom!!).map { selectedFrom!! to it }
+        } else {
+            board.indices
+                .filter { board[it]?.lowercase() == "b" }
+                .flatMap { from -> checkerMoves(board, from).map { from to it } }
+        }
+        if (candidates.isEmpty()) return board
+
+        val move = candidates.maxByOrNull { (from, to) ->
+            val piece = board[from]
+            val capture = kotlin.math.abs(to / 8 - from / 8) == 2
+            val promotion = piece == "b" && to / 8 == 7
+            (if (capture) 100 else 0) +
+                (if (promotion) 25 else 0) +
+                (to / 8) +
+                (if (to % 8 in 2..5) 1 else 0)
+        } ?: return board
+
+        val (from, to) = move
+        val moving = board[from] ?: return board
+        val isCapture = kotlin.math.abs(to / 8 - from / 8) == 2
+        if (isCapture) {
+            val captured = (((from / 8 + to / 8) / 2) * 8) + ((from % 8 + to % 8) / 2)
+            board[captured] = null
+        }
+        board[to] = if (moving == "b" && to / 8 == 7) "B" else moving
+        board[from] = null
+
+        if (isCapture && checkerCaptureMoves(board, to).isNotEmpty()) {
+            selectedFrom = to
+        } else {
+            return board
+        }
+    }
+    return board
+}
+
 internal fun hasCheckerMove(board: List<String?>, side: String): Boolean =
     board.indices.any { index ->
         board[index]?.lowercase() == side && checkerMoves(board, index).isNotEmpty()
