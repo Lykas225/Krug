@@ -2,6 +2,7 @@ package com.nexo.family.ui.screens
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ChessPositionKeyTest {
@@ -19,10 +20,7 @@ class ChessPositionKeyTest {
             chessPositionKey(board, "white", "", null),
             chessPositionKey(board, "white", "", 20)
         )
-        assertEquals(
-            null,
-            chessEffectiveEnPassantTarget(board, "white", "", 20)
-        )
+        assertNull(chessEffectiveEnPassantTarget(board, "white", "", 20))
     }
 
     @Test
@@ -51,10 +49,7 @@ class ChessPositionKeyTest {
             this[31] = "bR"
         }
 
-        assertEquals(
-            null,
-            chessEffectiveEnPassantTarget(board, "white", "", 22)
-        )
+        assertNull(chessEffectiveEnPassantTarget(board, "white", "", 22))
         assertEquals(
             chessPositionKey(board, "white", "", null),
             chessPositionKey(board, "white", "", 22)
