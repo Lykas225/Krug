@@ -124,69 +124,16 @@ fun AppearanceScreen(onBack: () -> Unit) {
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text("Разделы", color = NexoColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            if (selectedGroup != AppearanceGroup.THEME) {
+                item {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         items(AppearanceGroup.values().toList(), key = { it.name }) { group ->
-                            FilterChip(
-                                selected = selectedGroup == group,
-                                onClick = { selectedGroup = group },
-                                label = { Text(group.title, fontSize = 12.sp) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = NexoColors.TurquoiseDim,
-                                    selectedLabelColor = NexoColors.Turquoise,
-                                    labelColor = NexoColors.TextSecondary
-                                )
-                            )
+                            FilterChip(selected = selectedGroup == group, onClick = { selectedGroup = group }, label = { Text(group.title, fontSize = 12.sp) })
                         }
                     }
                 }
             }
             if (selectedGroup == AppearanceGroup.THEME) {
-            item {
-                MessagePreviewCard(
-                    config = cfg,
-                    glass = ThemeManager.style == ThemeStyle.GLASS,
-                    transparency = ThemeManager.glassTransparency
-                )
-            }
-
-            item {
-                val activeConfig = ThemeManager.config
-                val activePreset = ThemeManager.presets.firstOrNull { it.id == activeConfig.presetId }
-                NexoCard {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(activeConfig.accent),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                "К",
-                                color = if (activeConfig.accent.luminance() > 0.45f) Color(0xFF0A101F) else Color.White,
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("Сейчас включено", color = NexoColors.TextSecondary, fontSize = 11.sp)
-                            Text(
-                                (if (ThemeManager.activePalette == ThemePalette.DAY) "Дневная" else "Ночная") +
-                                    " · " + (if (ThemeManager.style == ThemeStyle.GLASS) "Стекло" else "Обычная"),
-                                color = NexoColors.TextPrimary,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(activePreset?.title ?: "Своя палитра", color = NexoColors.TextSecondary, fontSize = 12.sp)
-                        }
-                    }
-                }
-            }
-
             item { SectionLabel("Режим освещения") }
             item {
                 NexoCard {
@@ -300,6 +247,33 @@ fun AppearanceScreen(onBack: () -> Unit) {
                         Text("Изменяет форму карточек и стандартных поверхностей по всему приложению.", color = NexoColors.TextSecondary, fontSize = 11.sp)
                     }
                 }
+            }
+            item { SectionLabel("Цветовая палитра") }
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                    ThemeManager.presets.forEach { preset ->
+                        val swatch = preset.configFor(ThemeManager.activePalette).accent
+                        val selected = ThemeManager.config.presetId == preset.id
+                        Box(
+                            Modifier.size(if (selected) 42.dp else 36.dp)
+                                .clip(CircleShape)
+                                .background(swatch)
+                                .then(if (selected) Modifier.border(3.dp, Color.White, CircleShape) else Modifier)
+                                .clickable { ThemeManager.updatePalette(ThemeManager.activePalette, preset.configFor(ThemeManager.activePalette)) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (selected) Text("✓", color = Color.White, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+            item {
+                Button(
+                    onClick = { selectedPalette = ThemeManager.activePalette; selectedGroup = AppearanceGroup.SKIN },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = NexoColors.Turquoise, contentColor = NexoColors.OnAccent)
+                ) { Text("Настроить свой скин", fontWeight = FontWeight.SemiBold) }
             }
 
             }
