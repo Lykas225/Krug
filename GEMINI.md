@@ -25,7 +25,7 @@ Do not modify any of these without explicit, specific maintainer approval in the
 - Supabase SQL migrations, database schema, RLS policies, auth settings, or production data.
 - Supabase project URL/keys, Firebase credentials, signing configuration, keystore, GitHub secrets, or release signing.
 - GitHub workflow permissions, release workflow, branch protection, or repository security settings.
-- Package name/applicationId, OTA update protocol, APK asset name `NEXO-Family.apk`, or versioning strategy.
+- Package name/applicationId, OTA update protocol, primary APK asset name `Krug.apk`, or versioning strategy. Keep the temporary `NEXO-Family.apk` compatibility alias while older installed clients may still depend on it.
 - Encryption, session storage, authentication, or call signaling/permissions.
 
 Never request, print, copy, or commit secrets. Never use a Supabase service-role key. Never disable RLS.
