@@ -113,15 +113,16 @@ jobs:
       - name: Установить SQL parser
         run: python -m pip install --disable-pip-version-check pglast
 
-      - name: Проверить синтаксис черновика миграции
+      - name: Проверить синтаксис всех миграций и черновиков SQL
         run: |
           python - <<'PY'
           from pathlib import Path
           from pglast import parse_sql
 
-          paths = sorted(Path("backend/supabase/pending").glob("*.sql"))
+          paths = sorted(Path("backend/supabase/migrations").glob("*.sql"))
+          paths += sorted(Path("backend/supabase/pending").glob("*.sql"))
           if not paths:
-              raise SystemExit("No pending SQL files found")
+              raise SystemExit("No SQL migration files found")
           for path in paths:
               parse_sql(path.read_text(encoding="utf-8"))
               print(f"SQL syntax OK: {path}")
