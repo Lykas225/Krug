@@ -134,6 +134,49 @@ fun AppearanceScreen(onBack: () -> Unit) {
                 }
             }
             if (selectedGroup == AppearanceGroup.THEME) {
+            item { SectionLabel("Стиль оформления") }
+            item {
+                NexoCard {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Выберите стиль интерфейса", color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            ThemeStylePreviewCard(
+                                title = "Обычный",
+                                subtitle = "Чёткие поверхности",
+                                glass = false,
+                                selected = ThemeManager.style == ThemeStyle.STANDARD,
+                                modifier = Modifier.weight(1f),
+                                onClick = { ThemeManager.updateStyle(ThemeStyle.STANDARD) }
+                            )
+                            ThemeStylePreviewCard(
+                                title = "Матовый iOS",
+                                subtitle = "Плоский и аккуратный",
+                                glass = false,
+                                selected = ThemeManager.style != ThemeStyle.STANDARD,
+                                modifier = Modifier.weight(1f),
+                                onClick = { ThemeManager.updateStyle(ThemeStyle.IOS_MATTE) }
+                            )
+                        }
+                        
+                        HorizontalDivider(color = NexoColors.CardBorder.copy(alpha = 0.5f))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Скругление карточек", color = NexoColors.TextPrimary, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                            Text("${ThemeManager.cardCornerRadius} dp", color = NexoColors.Turquoise, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        }
+                        Slider(
+                            value = ThemeManager.cardCornerRadius.toFloat(),
+                            onValueChange = { ThemeManager.updateCardCornerRadius(it.toInt()) },
+                            valueRange = 12f..28f,
+                            steps = 7,
+                            colors = SliderDefaults.colors(
+                                thumbColor = NexoColors.Turquoise,
+                                activeTrackColor = NexoColors.Turquoise
+                            )
+                        )
+                        Text("Изменяет форму карточек и стандартных поверхностей по всему приложению.", color = NexoColors.TextSecondary, fontSize = 11.sp)
+                    }
+                }
+            }
             item { SectionLabel("Режим освещения") }
             item {
                 NexoCard {
@@ -205,49 +248,6 @@ fun AppearanceScreen(onBack: () -> Unit) {
                 }
             }
 
-            item { SectionLabel("Стиль оформления") }
-            item {
-                NexoCard {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Выберите стиль интерфейса", color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            ThemeStylePreviewCard(
-                                title = "Обычный",
-                                subtitle = "Чёткие поверхности",
-                                glass = false,
-                                selected = ThemeManager.style == ThemeStyle.STANDARD,
-                                modifier = Modifier.weight(1f),
-                                onClick = { ThemeManager.updateStyle(ThemeStyle.STANDARD) }
-                            )
-                            ThemeStylePreviewCard(
-                                title = "Матовый iOS",
-                                subtitle = "Плоский и аккуратный",
-                                glass = false,
-                                selected = ThemeManager.style != ThemeStyle.STANDARD,
-                                modifier = Modifier.weight(1f),
-                                onClick = { ThemeManager.updateStyle(ThemeStyle.IOS_MATTE) }
-                            )
-                        }
-                        
-                        HorizontalDivider(color = NexoColors.CardBorder.copy(alpha = 0.5f))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Скругление карточек", color = NexoColors.TextPrimary, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                            Text("${ThemeManager.cardCornerRadius} dp", color = NexoColors.Turquoise, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                        }
-                        Slider(
-                            value = ThemeManager.cardCornerRadius.toFloat(),
-                            onValueChange = { ThemeManager.updateCardCornerRadius(it.toInt()) },
-                            valueRange = 12f..28f,
-                            steps = 7,
-                            colors = SliderDefaults.colors(
-                                thumbColor = NexoColors.Turquoise,
-                                activeTrackColor = NexoColors.Turquoise
-                            )
-                        )
-                        Text("Изменяет форму карточек и стандартных поверхностей по всему приложению.", color = NexoColors.TextSecondary, fontSize = 11.sp)
-                    }
-                }
-            }
             item { SectionLabel("Цветовая палитра") }
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
