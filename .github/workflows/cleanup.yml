@@ -1,0 +1,15 @@
+name: Уборка
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git rm -f --ignore-unmatch NEXO-Family-github.zip NEXO-Family-src.zip FIXES-1.0.14-RU.txt FIXES-1.0.15-RU.txt app/src/main/java/com/nexo/family/ui/screens/AiScreen.kt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git diff --cached --quiet || git commit -m "Удалены старые файлы"
+          git push
