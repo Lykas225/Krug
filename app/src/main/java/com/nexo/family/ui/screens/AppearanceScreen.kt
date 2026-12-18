@@ -102,7 +102,7 @@ fun AppearanceScreen(onBack: () -> Unit) {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад", tint = NexoColors.TextPrimary)
                     }
-                    Text("Оформление и чаты", color = NexoColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text("Оформление", color = NexoColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 }
                 HorizontalDivider(color = NexoColors.CardBorder.copy(alpha = 0.55f))
             }
@@ -154,27 +154,35 @@ fun AppearanceScreen(onBack: () -> Unit) {
             item {
                 NexoCard {
                     Column(Modifier.padding(vertical = 4.dp)) {
-                        ThemeModeRow(
-                            mode = ThemeMode.SCHEDULED,
-                            title = "Автоматически по времени",
-                            subtitle = "Приложение само меняет день и ночь",
-                            selected = ThemeManager.mode == ThemeMode.SCHEDULED,
-                            onClick = { ThemeManager.updateMode(ThemeMode.SCHEDULED) }
-                        )
-                        ThemeModeRow(
-                            mode = ThemeMode.DAY_ONLY,
-                            title = "Всегда дневная",
-                            subtitle = "Светлое оформление в любое время",
-                            selected = ThemeManager.mode == ThemeMode.DAY_ONLY,
-                            onClick = { ThemeManager.updateMode(ThemeMode.DAY_ONLY) }
-                        )
-                        ThemeModeRow(
-                            mode = ThemeMode.NIGHT_ONLY,
-                            title = "Всегда ночная",
-                            subtitle = "Тёмное оформление в любое время",
-                            selected = ThemeManager.mode == ThemeMode.NIGHT_ONLY,
-                            onClick = { ThemeManager.updateMode(ThemeMode.NIGHT_ONLY) }
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            ThemeModeTile(
+                                symbol = "◷",
+                                title = "Авто",
+                                subtitle = "По времени",
+                                selected = ThemeManager.mode == ThemeMode.SCHEDULED,
+                                modifier = Modifier.weight(1f),
+                                onClick = { ThemeManager.updateMode(ThemeMode.SCHEDULED) }
+                            )
+                            ThemeModeTile(
+                                symbol = "☀",
+                                title = "День",
+                                subtitle = "Всегда",
+                                selected = ThemeManager.mode == ThemeMode.DAY_ONLY,
+                                modifier = Modifier.weight(1f),
+                                onClick = { ThemeManager.updateMode(ThemeMode.DAY_ONLY) }
+                            )
+                            ThemeModeTile(
+                                symbol = "☾",
+                                title = "Ночь",
+                                subtitle = "Всегда",
+                                selected = ThemeManager.mode == ThemeMode.NIGHT_ONLY,
+                                modifier = Modifier.weight(1f),
+                                onClick = { ThemeManager.updateMode(ThemeMode.NIGHT_ONLY) }
+                            )
+                        }
                         if (ThemeManager.mode == ThemeMode.SCHEDULED) {
                             HorizontalDivider(color = NexoColors.CardBorder.copy(alpha = 0.5f), modifier = Modifier.padding(horizontal = 16.dp))
                             Row(
@@ -219,16 +227,18 @@ fun AppearanceScreen(onBack: () -> Unit) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("Стиль панелей", color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            ThemeStyleButton(
+                            ThemeStylePreviewCard(
                                 title = "Обычный",
-                                subtitle = "Плотные поверхности",
+                                subtitle = "Чёткие поверхности",
+                                glass = false,
                                 selected = ThemeManager.style == ThemeStyle.STANDARD,
                                 modifier = Modifier.weight(1f),
                                 onClick = { ThemeManager.updateStyle(ThemeStyle.STANDARD) }
                             )
-                            ThemeStyleButton(
+                            ThemeStylePreviewCard(
                                 title = "Стеклянный",
-                                subtitle = "Прозрачные панели",
+                                subtitle = "Лёгкая прозрачность",
+                                glass = true,
                                 selected = ThemeManager.style == ThemeStyle.GLASS,
                                 modifier = Modifier.weight(1f),
                                 onClick = { ThemeManager.updateStyle(ThemeStyle.GLASS) }
@@ -272,7 +282,7 @@ fun AppearanceScreen(onBack: () -> Unit) {
                 }
             }
 
-            item { SectionLabel("Настройка палитры") }
+            item { SectionLabel("Мой скин") }
             item {
                 NexoCard {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -358,7 +368,7 @@ fun AppearanceScreen(onBack: () -> Unit) {
                 }
             }
 
-            item { SectionLabel("Свои цвета") }
+            item { SectionLabel("Тонкая настройка цветов") }
             item {
                 NexoCard {
                     Column(Modifier.padding(vertical = 4.dp)) {
@@ -539,6 +549,87 @@ private fun parseThemeTime(value: String): Int? {
     if (!value.matches(Regex("^(?:[01]\\d|2[0-3]):[0-5]\\d$"))) return null
     val parts = value.split(":")
     return parts[0].toInt() * 60 + parts[1].toInt()
+}
+
+@Composable
+private fun ThemeModeTile(
+    symbol: String,
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (selected) NexoColors.TurquoiseDim else NexoColors.GraphiteElevated)
+            .border(1.dp, if (selected) NexoColors.Turquoise else NexoColors.CardBorder, RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(symbol, color = if (selected) NexoColors.Turquoise else NexoColors.TextSecondary, fontSize = 22.sp)
+        Spacer(Modifier.height(5.dp))
+        Text(title, color = if (selected) NexoColors.Turquoise else NexoColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(subtitle, color = NexoColors.TextSecondary, fontSize = 10.sp, maxLines = 1)
+    }
+}
+
+@Composable
+private fun ThemeStylePreviewCard(
+    title: String,
+    subtitle: String,
+    glass: Boolean,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .background(if (selected) NexoColors.TurquoiseDim else NexoColors.GraphiteElevated)
+            .border(1.dp, if (selected) NexoColors.Turquoise else NexoColors.CardBorder, shape)
+            .clickable(onClick = onClick)
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(68.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(
+                    if (glass) Brush.linearGradient(
+                        listOf(NexoColors.GraphiteCard, NexoColors.TurquoiseDim, NexoColors.GraphiteElevated)
+                    ) else Brush.linearGradient(
+                        listOf(NexoColors.GraphiteCard, NexoColors.GraphiteCard)
+                    )
+                )
+                .padding(8.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(
+                    Modifier.fillMaxWidth(0.58f).height(15.dp)
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(NexoColors.Turquoise.copy(alpha = if (glass) 0.28f else 0.95f))
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Box(
+                        Modifier.fillMaxWidth(0.68f).height(19.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(NexoColors.Purple.copy(alpha = if (glass) 0.30f else 0.90f))
+                    )
+                }
+            }
+        }
+        Text(title, color = if (selected) NexoColors.Turquoise else NexoColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text(subtitle, color = NexoColors.TextSecondary, fontSize = 10.sp, maxLines = 1)
+        if (selected) {
+            Text("✓ Выбрано", color = NexoColors.Turquoise, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
 }
 
 @Composable
