@@ -107,6 +107,30 @@ class CheckersRulesTest {
     }
 
     @Test
+    fun computerCompletesMandatoryMultiCaptureBeforeReturningTurn() {
+        val board = emptyBoard().apply {
+            this[17] = "b"
+            this[26] = "r"
+            this[44] = "r"
+        }
+
+        val result = chooseCheckersComputerTurn(board)
+
+        assertEquals("B", result[53])
+        assertEquals(0, result.count { it == "r" })
+        assertEquals(1, result.count { it?.lowercase() == "b" })
+    }
+
+    @Test
+    fun computerPromotesBluePieceWhenItReachesLastRow() {
+        val board = emptyBoard().apply { this[49] = "b" }
+
+        val result = chooseCheckersComputerTurn(board)
+
+        assertTrue(result.any { it == "B" })
+    }
+
+    @Test
     fun sideWithoutAnyLegalMoveIsDetected() {
         val board = emptyBoard().apply {
             this[1] = "r"
