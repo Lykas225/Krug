@@ -641,12 +641,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
     private fun isOnlineGameSnapshotAtLeastAsRecent(
         incoming: OnlineGameSession,
         current: OnlineGameSession?
-    ): Boolean {
-        if (current == null || current.updatedAt.isBlank()) return true
-        if (incoming.updatedAt.isBlank()) return false
-        // Supabase returns normalized ISO-8601 timestamps, so lexical ordering is chronological.
-        return incoming.updatedAt >= current.updatedAt
-    }
+    ): Boolean = isOnlineGameSnapshotAtLeastAsRecent(incoming.updatedAt, current?.updatedAt)
 
     fun createOnlineGameInvite(chatId: String, gameType: String) {
         val config = storage.getServerConfig()
