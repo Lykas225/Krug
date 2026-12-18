@@ -1065,8 +1065,8 @@ private fun chooseChessComputerMove(
     castlingRights: String,
     enPassantTarget: Int?
 ): Pair<Int, Int>? {
-    fun materialScore(position: List<String?>): Int = position.sumOf { piece ->
-        when (piece) {
+    fun materialScore(position: List<String?>): Int = position.fold(0) { total, piece ->
+        total + when (piece) {
             "bP" -> 100
             "bN", "bB" -> 320
             "bR" -> 500
