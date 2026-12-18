@@ -638,30 +638,40 @@ private fun LazyGamesList(
             }
         }
 
-        if (!solo) {
-            NexoCard(
-                onClick = { onSelect("Семейные игры") },
-                containerColor = NexoColors.Purple.copy(alpha = 0.12f),
-                borderColor = NexoColors.Turquoise.copy(alpha = 0.50f)
-            ) {
-                Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier.size(48.dp).clip(RoundedCornerShape(15.dp))
-                            .background(NexoColors.Turquoise.copy(alpha = 0.16f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Rounded.Groups, null, tint = NexoColors.Turquoise, modifier = Modifier.size(28.dp))
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("2–20 ИГРОКОВ · ОНЛАЙН", color = NexoColors.Turquoise, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        Text("Семейные игры", color = NexoColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        Text("Кроссворды, сканворды и «Слова» в общей комнате", color = NexoColors.TextSecondary, fontSize = 12.sp)
-                    }
-                    Icon(Icons.Rounded.ChevronRight, null, tint = NexoColors.Turquoise)
+        NexoCard(
+            onClick = { onSelect("Семейные игры") },
+            containerColor = NexoColors.Purple.copy(alpha = 0.12f),
+            borderColor = NexoColors.Turquoise.copy(alpha = 0.50f)
+        ) {
+            Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(48.dp).clip(RoundedCornerShape(15.dp))
+                        .background(NexoColors.Turquoise.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Rounded.Groups, null, tint = NexoColors.Turquoise, modifier = Modifier.size(28.dp))
                 }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        if (solo) "МОЖНО НАЧАТЬ ОДНОМУ" else "1–20 ИГРОКОВ · ОНЛАЙН",
+                        color = NexoColors.Turquoise,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text("Семейные игры", color = NexoColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (solo) "Начните кроссворд, сканворд или «Слова» сами. Родные смогут присоединиться позже."
+                        else "Одна общая комната для 1–20 участников. Можно подключиться после начала.",
+                        color = NexoColors.TextSecondary,
+                        fontSize = 12.sp
+                    )
+                }
+                Icon(Icons.Rounded.ChevronRight, null, tint = NexoColors.Turquoise)
             }
+        }
 
+        if (!solo) {
             NexoCard {
                 Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Онлайн-партия с другого телефона", color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold)

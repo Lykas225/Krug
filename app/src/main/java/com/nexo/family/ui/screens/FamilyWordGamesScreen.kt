@@ -74,16 +74,16 @@ fun FamilyWordGamesScreen(
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text("Одна комната — вся семья", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold)
-                        Text("От 2 до 20 участников. Кроссворды решаются вместе, в «Словах» ходят по очереди.", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                        Text("От 1 до 20 участников. Начните партию сами, а родные смогут присоединиться позже. В «Словах» игроки ходят по очереди.", color = NexoColors.TextSecondary, fontSize = 12.sp)
                     }
                 }
             }
             Text("Новая игра", color = NexoColors.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            FamilyWordLaunchCard("Кроссворд · выпуск 1", "Общая сетка и совместное заполнение.", "Создать", { onCreateRoom("family_crossword_01") })
-            FamilyWordLaunchCard("Кроссворд · выпуск 2", "Новая сетка и другие подсказки.", "Создать", { onCreateRoom("family_crossword_02") })
-            FamilyWordLaunchCard("Сканворд · выпуск 1", "Короткие подсказки и общие ответы.", "Создать", { onCreateRoom("family_scanword_01") })
-            FamilyWordLaunchCard("Сканворд · выпуск 2", "Ещё одна семейная головоломка.", "Создать", { onCreateRoom("family_scanword_02") })
-            FamilyWordLaunchCard("Слова", "Словесная цепочка: каждый участник продолжает слово предыдущего.", "Играть", { onCreateRoom("family_words_chain_01") })
+            FamilyWordLaunchCard("Кроссворд · выпуск 1", "Начните решать сами — семья сможет подключиться к вашей сетке позже.", "Начать игру", { onCreateRoom("family_crossword_01") })
+            FamilyWordLaunchCard("Кроссворд · выпуск 2", "Ещё одна сетка. Можно играть одному или вместе.", "Начать игру", { onCreateRoom("family_crossword_02") })
+            FamilyWordLaunchCard("Сканворд · выпуск 1", "Разгадывайте самостоятельно и приглашайте близких.", "Начать игру", { onCreateRoom("family_scanword_01") })
+            FamilyWordLaunchCard("Сканворд · выпуск 2", "Можно продолжить одному или подключить семью.", "Начать игру", { onCreateRoom("family_scanword_02") })
+            FamilyWordLaunchCard("Слова", "Начните цепочку сами. Когда подключатся близкие, ход будет переходить по очереди.", "Начать игру", { onCreateRoom("family_words_chain_01") })
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Семейные комнаты", color = NexoColors.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -102,7 +102,7 @@ fun FamilyWordGamesScreen(
                 NexoCard {
                     Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         Text(label + " · " + title, color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold)
-                        Text(memberIds.size.toString() + " участн. · " + if (room.status == "waiting") "ожидает второго участника" else if (room.status == "finished") "завершена" else "идёт игра", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                        Text(memberIds.size.toString() + " участн. · " + if (room.status == "waiting") "ожидает старта" else if (room.status == "finished") "завершена" else if (memberIds.size == 1) "идёт один · можно присоединиться" else "идёт игра", color = NexoColors.TextSecondary, fontSize = 12.sp)
                         Button(onClick = { if (mine) onOpenRoom(room.id) else onJoinRoom(room.id) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = NexoColors.Turquoise)) {
                             Text(if (mine) "Открыть" else "Присоединиться")
                         }
@@ -179,7 +179,8 @@ private fun FamilyWordRoomScreen(
         NexoCard {
             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(when (room.status) {
-                    "waiting" -> "Ожидаем второго участника семьи"
+                    "waiting" -> "Можно начать после подключения участника"
+                    "active" -> if (memberIds.size == 1) "Вы играете один · семья может присоединиться позже" else "Общая игра семьи"
                     "finished" -> "Игра завершена"
                     else -> if (isWords) "Ход: " + (room.currentTurnUserId?.let { names[it] } ?: "участник") else "Общая головоломка команды"
                 }, color = NexoColors.Turquoise, fontWeight = FontWeight.Bold)
