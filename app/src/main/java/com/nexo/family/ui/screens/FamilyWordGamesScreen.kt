@@ -49,7 +49,7 @@ fun FamilyWordGamesScreen(
     LaunchedEffect(familyId) { if (!familyId.isNullOrBlank()) onLoadRooms() }
     LaunchedEffect(activeRoom?.id, activeRoom?.status) {
         val id = activeRoom?.id ?: return@LaunchedEffect
-        if (activeRoom.status == "finished" || activeRoom.status == "cancelled") return@LaunchedEffect
+        if (activeRoom?.status == "finished" || activeRoom?.status == "cancelled") return@LaunchedEffect
         while (true) { delay(1800); onRefreshRoom(id) }
     }
     if (activeRoom != null) {
