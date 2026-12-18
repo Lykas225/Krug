@@ -69,8 +69,8 @@ class CheckersRulesTest {
             this[36] = "b"
         }
 
-        assertEquals(listOf(9, 11, 25, 29), checkerCaptureMoves(board, 27).sorted())
-        assertEquals(listOf(9, 11, 25, 29), checkerMoves(board, 27).sorted())
+        assertEquals(listOf(9, 13, 41, 45), checkerCaptureMoves(board, 27).sorted())
+        assertEquals(listOf(9, 13, 41, 45), checkerMoves(board, 27).sorted())
     }
 
     @Test
