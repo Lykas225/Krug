@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nexo.family.model.NexoTab
 import com.nexo.family.ui.theme.NexoColors
+import com.nexo.family.ui.theme.ThemeManager
 
 @Composable
 fun NexoTopBar(
@@ -229,18 +230,48 @@ fun NexoCard(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val shape = RoundedCornerShape(20.dp)
-    val cardModifier = if (onClick != null) {
-        modifier.clip(shape).clickable { onClick() }
+    val shape = RoundedCornerShape(ThemeManager.cardCornerRadius.dp)
+    val glass = NexoColors.GlassMode
+    val surfaceModifier = if (glass) {
+        modifier
+            .clip(shape)
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.075f),
+                        containerColor,
+                        Color.White.copy(alpha = 0.025f)
+                    )
+                )
+            )
     } else {
         modifier
+    }
+    val cardModifier = if (onClick != null) {
+        surfaceModifier.clip(shape).clickable { onClick() }
+    } else {
+        surfaceModifier
+    }
+    val cardBorder = if (glass) {
+        BorderStroke(
+            1.dp,
+            Brush.linearGradient(
+                listOf(
+                    Color.White.copy(alpha = 0.38f),
+                    borderColor.copy(alpha = 0.50f),
+                    Color.White.copy(alpha = 0.10f)
+                )
+            )
+        )
+    } else {
+        BorderStroke(1.dp, borderColor)
     }
     Card(
         modifier = cardModifier,
         shape = shape,
-        colors = CardDefaults.cardColors(containerColor = containerColor),
-        border = BorderStroke(1.dp, if (NexoColors.GlassMode) borderColor.copy(alpha = 0.48f) else borderColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (NexoColors.GlassMode) 2.dp else 0.dp),
+        colors = CardDefaults.cardColors(containerColor = if (glass) Color.Transparent else containerColor),
+        border = cardBorder,
+        elevation = CardDefaults.cardElevation(defaultElevation = if (glass) 3.dp else 0.dp),
         content = content
     )
 }
