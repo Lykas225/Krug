@@ -31,8 +31,8 @@ android {
         applicationId = "com.nexo.family"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1003035
-        versionName = "1.3.35"
+        versionCode = 1003036
+        versionName = "1.3.36"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
@@ -58,6 +58,13 @@ android {
     }
 
     buildTypes {
+        getByName("debug") {
+            // CI debug APKs must use the same persistent signing identity as Release
+            // so they can be installed as updates over an existing production build.
+            if (!System.getenv("KEYSTORE_PATH").isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
         getByName("release") {
             signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
