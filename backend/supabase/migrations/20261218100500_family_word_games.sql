@@ -19,9 +19,11 @@ values
   jsonb_build_object('title','Кроссворд: дома и рядом','rows',5,'cols',5,'entries',jsonb_build_array(
     jsonb_build_object('id','h1','number',1,'direction','across','row',1,'col',0,'length',3,'clue','Домашний питомец, который мурлычет'),
     jsonb_build_object('id','v1','number',2,'direction','down','row',1,'col',2,'length',3,'clue','Наречие: именно таким образом'),
-    jsonb_build_object('id','h2','number',3,'direction','across','row',3,'col',0,'length',3,'clue','Овощ, который часто кладут в суп')
+    jsonb_build_object('id','h2','number',3,'direction','across','row',3,'col',0,'length',3,'clue','Овощ, который часто кладут в суп'),
+    jsonb_build_object('id','v2','number',4,'direction','down','row',1,'col',0,'length',4,'clue','Газированный напиток с пузырьками'),
+    jsonb_build_object('id','h3','number',5,'direction','across','row',4,'col',0,'length',3,'clue','Яркий попугай')
   )),
-  jsonb_build_object('answers',jsonb_build_object('h1','КОТ','v1','ТАК','h2','ЛУК')),
+  jsonb_build_object('answers',jsonb_build_object('h1','КОТ','v1','ТАК','h2','ЛУК','v2','КОЛА','h3','АРА')),
   array[]::text[]
 ),
 (
@@ -29,9 +31,11 @@ values
   jsonb_build_object('title','Кроссворд: слова вокруг нас','rows',5,'cols',5,'entries',jsonb_build_array(
     jsonb_build_object('id','h1','number',1,'direction','across','row',1,'col',0,'length',3,'clue','Овощ с острым вкусом'),
     jsonb_build_object('id','v1','number',2,'direction','down','row',1,'col',2,'length',3,'clue','Крупное морское животное с плавниками'),
-    jsonb_build_object('id','h2','number',3,'direction','across','row',3,'col',0,'length',3,'clue','Повседневная жизнь и уклад')
+    jsonb_build_object('id','h2','number',3,'direction','across','row',3,'col',0,'length',3,'clue','Повседневная жизнь и уклад'),
+    jsonb_build_object('v2','number',4,'direction','down','row',1,'col',0,'length',3,'clue','Передняя часть головы'),
+    jsonb_build_object('id','h3','number',5,'direction','across','row',2,'col',0,'length',5,'clue','Чувство, когда человека обидели')
   )),
-  jsonb_build_object('answers',jsonb_build_object('h1','ЛУК','v1','КИТ','h2','БЫТ')),
+  jsonb_build_object('answers',jsonb_build_object('h1','ЛУК','v1','КИТ','h2','БЫТ','v2','ЛОБ','h3','ОБИДА')),
   array[]::text[]
 ),
 (
@@ -39,9 +43,10 @@ values
   jsonb_build_object('title','Сканворд: простые слова','rows',5,'cols',5,'entries',jsonb_build_array(
     jsonb_build_object('id','h1','number',1,'direction','across','row',1,'col',0,'length',3,'clue','Место, где живёт семья'),
     jsonb_build_object('id','v1','number',2,'direction','down','row',1,'col',2,'length',3,'clue','Планета Земля или отсутствие войны'),
-    jsonb_build_object('id','h2','number',3,'direction','across','row',3,'col',0,'length',3,'clue','Молочный продукт с дырочками')
+    jsonb_build_object('id','h2','number',3,'direction','across','row',3,'col',0,'length',3,'clue','Молочный продукт с дырочками'),
+    jsonb_build_object('id','v2','number',4,'direction','down','row',1,'col',1,'length',3,'clue','Полосатые насекомые, которые жалят')
   )),
-  jsonb_build_object('answers',jsonb_build_object('h1','ДОМ','v1','МИР','h2','СЫР')),
+  jsonb_build_object('answers',jsonb_build_object('h1','ДОМ','v1','МИР','h2','СЫР','v2','ОСЫ')),
   array[]::text[]
 ),
 (
@@ -49,9 +54,10 @@ values
   jsonb_build_object('title','Сканворд: знакомые вещи','rows',5,'cols',5,'entries',jsonb_build_array(
     jsonb_build_object('id','h1','number',1,'direction','across','row',1,'col',0,'length',3,'clue','Часть лица, которой говорят'),
     jsonb_build_object('id','v1','number',2,'direction','down','row',1,'col',2,'length',3,'clue','Слово, означающее «именно таким образом»'),
-    jsonb_build_object('id','h2','number',3,'direction','across','row',3,'col',0,'length',3,'clue','Овощ, который добавляют в суп')
+    jsonb_build_object('id','h2','number',3,'direction','across','row',3,'col',0,'length',3,'clue','Овощ, который добавляют в суп'),
+    jsonb_build_object('id','v2','number',4,'direction','down','row',1,'col',0,'length',4,'clue','Значение, роль в спектакле или жизни')
   )),
-  jsonb_build_object('answers',jsonb_build_object('h1','РОТ','v1','ТАК','h2','ЛУК')),
+  jsonb_build_object('answers',jsonb_build_object('h1','РОТ','v1','ТАК','h2','ЛУК','v2','РОЛЬ')),
   array[]::text[]
 ),
 (
