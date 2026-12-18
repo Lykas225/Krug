@@ -638,6 +638,16 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.value.chats.firstOrNull { it.id == chatId }?.encryptionKeyId
             ?: _uiState.value.familyId
 
+    private fun isOnlineGameSnapshotAtLeastAsRecent(
+        incoming: OnlineGameSession,
+        current: OnlineGameSession?
+    ): Boolean {
+        if (current == null || current.updatedAt.isBlank()) return true
+        if (incoming.updatedAt.isBlank()) return false
+        // Supabase returns normalized ISO-8601 timestamps, so lexical ordering is chronological.
+        return incoming.updatedAt >= current.updatedAt
+    }
+
     fun createOnlineGameInvite(chatId: String, gameType: String) {
         val config = storage.getServerConfig()
         val session = storage.getSession()
@@ -813,7 +823,8 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                                 if (activeOnlineGameSessionId != sessionId) break
                                 pollingDelayMs = 1200L
                                 _uiState.update { state ->
-                                    if (state.onlineGameSession?.id == sessionId) {
+                                    val current = state.onlineGameSession?.takeIf { it.id == sessionId }
+                                    if (current != null && isOnlineGameSnapshotAtLeastAsRecent(refreshed.data, current)) {
                                         state.copy(onlineGameSession = refreshed.data, onlineGameError = null)
                                     } else state
                                 }
@@ -881,8 +892,10 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                 )) {
                     is ApiResult.Success -> {
                         _uiState.update { state ->
-                            if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameSession = result.data, onlineGameError = null)
-                            else state
+                            val current = state.onlineGameSession?.takeIf { it.id == sessionId }
+                            if (current != null && isOnlineGameSnapshotAtLeastAsRecent(result.data, current)) {
+                                state.copy(onlineGameSession = result.data, onlineGameError = null)
+                            } else state
                         }
                         if (result.data.status == "finished") loadRecentOnlineGames(force = true)
                     }
@@ -949,7 +962,8 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                         is ApiResult.Success -> {
                             if (activeOnlineGameSessionId == sessionId) {
                                 _uiState.update { state ->
-                                    if (state.onlineGameSession?.id == sessionId) {
+                                    val current = state.onlineGameSession?.takeIf { it.id == sessionId }
+                                    if (current != null && isOnlineGameSnapshotAtLeastAsRecent(refreshed.data, current)) {
                                         state.copy(onlineGameSession = refreshed.data, onlineGameError = null)
                                     } else state
                                 }
