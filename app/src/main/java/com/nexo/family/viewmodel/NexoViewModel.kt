@@ -844,7 +844,8 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                                         }
                                     }
                                 }
-                                if (refreshed.data.status !in setOf("waiting", "active")) {
+                                val latestSession = _uiState.value.onlineGameSession?.takeIf { it.id == sessionId }
+                                if (latestSession?.status !in setOf("waiting", "active")) {
                                     loadRecentOnlineGames(force = true)
                                     break
                                 }
