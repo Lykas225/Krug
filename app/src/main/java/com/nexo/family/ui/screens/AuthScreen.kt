@@ -13,7 +13,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -60,18 +59,11 @@ fun AuthScreen(
         Spacer(Modifier.height(8.dp))
 
         // Brand Header
-        NexoCard(borderColor = NexoColors.Turquoise.copy(alpha = 0.28f)) {
+        NexoCard(borderColor = NexoColors.CardBorder) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        Brush.linearGradient(
-                            listOf(
-                                NexoColors.Turquoise.copy(alpha = 0.10f),
-                                NexoColors.Purple.copy(alpha = 0.08f)
-                            )
-                        )
-                    )
+                    .background(NexoColors.GraphiteCard)
                     .padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
@@ -80,10 +72,10 @@ fun AuthScreen(
                         modifier = Modifier
                             .size(56.dp)
                             .clip(RoundedCornerShape(18.dp))
-                            .background(Brush.linearGradient(listOf(NexoColors.Turquoise, NexoColors.Purple))),
+                            .background(NexoColors.TurquoiseDim),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Rounded.Groups, contentDescription = "Круг", tint = NexoColors.OnAccent, modifier = Modifier.size(30.dp))
+                        Icon(Icons.Rounded.Groups, contentDescription = "Круг", tint = NexoColors.Turquoise, modifier = Modifier.size(30.dp))
                     }
                     Spacer(Modifier.width(14.dp))
                     Column {
@@ -110,7 +102,7 @@ fun AuthScreen(
                 )
             }
         } else {
-            NexoCard(borderColor = NexoColors.SuccessGreen.copy(alpha = 0.35f)) {
+            NexoCard(borderColor = NexoColors.CardBorder) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -199,7 +191,7 @@ fun AuthScreen(
 
                 if (!errorMessage.isNullOrBlank()) {
                     Surface(
-                        color = NexoColors.DangerRed.copy(alpha = 0.14f),
+                        color = NexoColors.GraphiteElevated,
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Text(
@@ -213,7 +205,7 @@ fun AuthScreen(
 
                 if (!noticeMessage.isNullOrBlank()) {
                     Surface(
-                        color = NexoColors.SuccessGreen.copy(alpha = 0.14f),
+                        color = NexoColors.GraphiteElevated,
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Text(
