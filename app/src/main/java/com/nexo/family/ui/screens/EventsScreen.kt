@@ -104,15 +104,15 @@ fun EventsScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
         item {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = "Семейные события",
                     color = NexoColors.TextPrimary,
-                    fontSize = 25.sp,
+                    fontSize = 28.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(4.dp))
@@ -126,7 +126,7 @@ fun EventsScreen(
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 EventsStatCard(
                     value = events.size.toString(),
@@ -203,7 +203,7 @@ fun EventsScreen(
                     Button(
                         onClick = { showAddEventDialog = true },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = NexoColors.Turquoise,
                             contentColor = NexoColors.OnAccent
@@ -227,7 +227,7 @@ fun EventsScreen(
                             }
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(16.dp)
                     )
                 }
                 item { SectionLabel("Ближайшие события", "${visibleEvents.size} из ${events.size}") }
