@@ -121,8 +121,8 @@ fun GalleryScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
         item {
             Row(
@@ -131,7 +131,7 @@ fun GalleryScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Семейная галерея", color = NexoColors.TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                    Text("Семейная галерея", color = NexoColors.TextPrimary, fontSize = 28.sp, fontWeight = FontWeight.Bold)
                     Text("Общие фотоальбомы и семейные воспоминания", color = NexoColors.TextSecondary, fontSize = 13.sp)
                 }
                 IconButton(onClick = refreshGallery, enabled = !isRefreshing) {
@@ -148,7 +148,7 @@ fun GalleryScreen(
                 Button(
                     onClick = { photoPicker.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
                     enabled = !isUploading,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = NexoColors.Turquoise,
                         contentColor = NexoColors.OnAccent
@@ -239,7 +239,7 @@ fun GalleryScreen(
                         Icon(Icons.Rounded.Close, contentDescription = "Очистить поиск")
                     }
                 },
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = NexoColors.TextPrimary,
                     unfocusedTextColor = NexoColors.TextPrimary,
@@ -330,7 +330,7 @@ fun GalleryScreen(
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(14.dp))
                                 .background(NexoColors.GraphiteCard)
                                 .clickable(onClickLabel = "Открыть фото") { selectedPhoto = photo }
                                 .semantics {
@@ -369,7 +369,7 @@ fun GalleryScreen(
                                 fontSize = 10.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp)
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp)
                             )
                         }
                     }
