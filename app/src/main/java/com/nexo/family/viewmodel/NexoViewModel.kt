@@ -78,6 +78,8 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
     private var gameSessionLoadJob: Job? = null
     private var gamePollingJob: Job? = null
     private var recentGamesLoadJob: Job? = null
+    private var familyWordGamesLoadJob: Job? = null
+    private val refreshingFamilyWordGameRooms = ConcurrentHashMap.newKeySet<String>()
     private var recentGamesRequestId: Long = 0L
     private val submittingOnlineGameSessions = ConcurrentHashMap.newKeySet<String>()
     private val creatingOnlineGameInvites = ConcurrentHashMap.newKeySet<String>()
@@ -665,6 +667,150 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         incoming: OnlineGameSession,
         current: OnlineGameSession?
     ): Boolean = isOnlineGameSnapshotAtLeastAsRecent(incoming.updatedAt, current?.updatedAt)
+
+
+    private fun updateFamilyWordGameRoom(room: FamilyWordGameRoom) {
+        _uiState.update { state ->
+            val rooms = (listOf(room) + state.familyWordGameRooms.filterNot { it.id == room.id }).take(20)
+            val active = state.activeFamilyWordGameRoom
+            state.copy(
+                familyWordGameRooms = rooms,
+                activeFamilyWordGameRoom = if (active == null || active.id == room.id) room else active,
+                isFamilyWordGamesLoading = false,
+                familyWordGamesError = null
+            )
+        }
+    }
+
+    fun loadFamilyWordGames(force: Boolean = false) {
+        val familyId = _uiState.value.familyId
+        val config = storage.getServerConfig()
+        val session = storage.getSession()
+        if (familyId.isNullOrBlank() || !config.isConfigured || session == null) return
+        if (_uiState.value.isFamilyWordGamesLoading && !force) return
+        familyWordGamesLoadJob?.cancel()
+        familyWordGamesLoadJob = viewModelScope.launch {
+            _uiState.update { it.copy(isFamilyWordGamesLoading = true, familyWordGamesError = null) }
+            when (val result = client.fetchFamilyWordGameRooms(config, session.accessToken, familyId)) {
+                is ApiResult.Success -> _uiState.update {
+                    it.copy(familyWordGameRooms = result.data, isFamilyWordGamesLoading = false, familyWordGamesError = null)
+                }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(isFamilyWordGamesLoading = false, familyWordGamesError = result.message)
+                }
+            }
+        }
+    }
+
+    fun createFamilyWordGame(puzzleId: String) {
+        val familyId = _uiState.value.familyId
+        val config = storage.getServerConfig()
+        val session = storage.getSession()
+        if (familyId.isNullOrBlank() || !config.isConfigured || session == null) {
+            _uiState.update { it.copy(familyWordGamesError = "Войдите в семейный аккаунт, чтобы создать игру.") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isFamilyWordGamesLoading = true, familyWordGamesError = null) }
+            when (val result = client.createFamilyWordGame(config, session.accessToken, familyId, puzzleId)) {
+                is ApiResult.Success -> {
+                    val title = when (puzzleId) {
+                        "family_crossword_01" -> "кроссворд"
+                        "family_scanword_01" -> "сканворд"
+                        else -> "игру «Слова»"
+                    }
+                    _uiState.value.chats.firstOrNull { it.isFamilyChat }?.let { familyChat ->
+                        sendMessage(familyChat.id, "🎮 Создана семейная игра: $title. Откройте раздел «Игры всей семьи» и присоединяйтесь.")
+                    }
+                    openFamilyWordGameRoom(result.data)
+                    loadFamilyWordGames(force = true)
+                }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(isFamilyWordGamesLoading = false, familyWordGamesError = result.message)
+                }
+            }
+        }
+    }
+
+    fun openFamilyWordGameRoom(roomId: String) {
+        val config = storage.getServerConfig()
+        val session = storage.getSession()
+        if (!config.isConfigured || session == null || roomId.isBlank()) return
+        _uiState.update { it.copy(activeFamilyWordGameRoom = null, isFamilyWordGamesLoading = true, familyWordGamesError = null) }
+        viewModelScope.launch {
+            when (val result = client.fetchFamilyWordGameRoom(config, session.accessToken, roomId)) {
+                is ApiResult.Success -> updateFamilyWordGameRoom(result.data)
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(isFamilyWordGamesLoading = false, familyWordGamesError = result.message)
+                }
+            }
+        }
+    }
+
+    fun joinFamilyWordGame(roomId: String) {
+        val config = storage.getServerConfig()
+        val session = storage.getSession()
+        if (!config.isConfigured || session == null || roomId.isBlank()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isFamilyWordGamesLoading = true, familyWordGamesError = null) }
+            when (val result = client.joinFamilyWordGame(config, session.accessToken, roomId)) {
+                is ApiResult.Success -> {
+                    updateFamilyWordGameRoom(result.data)
+                    loadFamilyWordGames(force = true)
+                }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(isFamilyWordGamesLoading = false, familyWordGamesError = result.message)
+                }
+            }
+        }
+    }
+
+    fun refreshFamilyWordGameRoom(roomId: String) {
+        val config = storage.getServerConfig()
+        val session = storage.getSession()
+        if (!config.isConfigured || session == null || roomId.isBlank() || !refreshingFamilyWordGameRooms.add(roomId)) return
+        viewModelScope.launch {
+            try {
+                when (val result = client.fetchFamilyWordGameRoom(config, session.accessToken, roomId)) {
+                    is ApiResult.Success -> updateFamilyWordGameRoom(result.data)
+                    is ApiResult.Error -> _uiState.update {
+                        if (it.activeFamilyWordGameRoom?.id == roomId) it.copy(familyWordGamesError = result.message) else it
+                    }
+                }
+            } finally {
+                refreshingFamilyWordGameRooms.remove(roomId)
+            }
+        }
+    }
+
+    fun submitFamilyWordGameAnswer(roomId: String, entryId: String, answer: String) {
+        val config = storage.getServerConfig()
+        val session = storage.getSession()
+        if (!config.isConfigured || session == null || roomId.isBlank() || entryId.isBlank() || answer.isBlank()) return
+        viewModelScope.launch {
+            when (val result = client.submitFamilyWordGameAnswer(config, session.accessToken, roomId, entryId, answer)) {
+                is ApiResult.Success -> updateFamilyWordGameRoom(result.data)
+                is ApiResult.Error -> _uiState.update { it.copy(familyWordGamesError = result.message) }
+            }
+        }
+    }
+
+    fun submitFamilyWordChainWord(roomId: String, word: String) {
+        val config = storage.getServerConfig()
+        val session = storage.getSession()
+        if (!config.isConfigured || session == null || roomId.isBlank() || word.isBlank()) return
+        viewModelScope.launch {
+            when (val result = client.submitFamilyWordChainWord(config, session.accessToken, roomId, word)) {
+                is ApiResult.Success -> updateFamilyWordGameRoom(result.data)
+                is ApiResult.Error -> _uiState.update { it.copy(familyWordGamesError = result.message) }
+            }
+        }
+    }
+
+    fun closeFamilyWordGameRoom() {
+        _uiState.update { it.copy(activeFamilyWordGameRoom = null, familyWordGamesError = null) }
+        loadFamilyWordGames(force = true)
+    }
 
     fun createOnlineGameInvite(chatId: String, gameType: String) {
         val config = storage.getServerConfig()
