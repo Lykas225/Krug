@@ -24,7 +24,7 @@ class CheckersRulesTest {
         }
 
         assertEquals(listOf(35, 37), checkerMoves(board, 44))
-        assertEquals(listOf(27, 29), checkerMoves(board, 19))
+        assertEquals(listOf(26, 28), checkerMoves(board, 19))
     }
 
     @Test
