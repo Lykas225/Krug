@@ -31,21 +31,21 @@ android {
         applicationId = "com.nexo.family"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1003046
-        versionName = "1.3.46"
+        versionCode = 1003047
+        versionName = "1.3.47"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }
 
-        buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrlEnv\"")
-        buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKeyEnv\"")
-        buildConfigField("String", "GIPHY_API_KEY", "\"$giphyApiKeyEnv\"")
-        buildConfigField("String", "GITHUB_REPO", "\"$githubRepoEnv\"")
-        buildConfigField("String", "FIREBASE_PROJECT_ID", "\"$fbProjectIdEnv\"")
-        buildConfigField("String", "FIREBASE_APP_ID", "\"$fbAppIdEnv\"")
-        buildConfigField("String", "FIREBASE_API_KEY", "\"$fbApiKeyEnv\"")
-        buildConfigField("String", "FIREBASE_SENDER_ID", "\"$fbSenderIdEnv\"")
+        buildConfigField("String", "SUPABASE_URL", "\\"$supabaseUrlEnv\\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\\"$supabaseAnonKeyEnv\\"")
+        buildConfigField("String", "GIPHY_API_KEY", "\\"$giphyApiKeyEnv\\"")
+        buildConfigField("String", "GITHUB_REPO", "\\"$githubRepoEnv\\"")
+        buildConfigField("String", "FIREBASE_PROJECT_ID", "\\"$fbProjectIdEnv\\"")
+        buildConfigField("String", "FIREBASE_APP_ID", "\\"$fbAppIdEnv\\"")
+        buildConfigField("String", "FIREBASE_API_KEY", "\\"$fbApiKeyEnv\\"")
+        buildConfigField("String", "FIREBASE_SENDER_ID", "\\"$fbSenderIdEnv\\"")
     }
 
     signingConfigs {
