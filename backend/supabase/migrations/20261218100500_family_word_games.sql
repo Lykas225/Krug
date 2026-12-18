@@ -1,3 +1,5 @@
+create schema if not exists app_private;
+
 -- Shared family crossword, scanword, and word-chain rooms.
 -- Public puzzle clues and shared progress are visible to family members only.
 -- Solutions and the word dictionary remain in the private schema.
