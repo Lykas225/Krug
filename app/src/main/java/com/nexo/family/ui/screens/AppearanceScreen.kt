@@ -113,7 +113,13 @@ fun AppearanceScreen(onBack: () -> Unit) {
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            item { PreviewCard() }
+            item {
+                MessagePreviewCard(
+                    config = cfg,
+                    glass = ThemeManager.style == ThemeStyle.GLASS,
+                    transparency = ThemeManager.glassTransparency
+                )
+            }
 
             item {
                 val activeConfig = ThemeManager.config
@@ -815,48 +821,99 @@ private fun LinkModeRow(mode: Int, title: String, subtitle: String) {
     }
 }
 
+private fun previewBlend(start: Color, end: Color, fraction: Float): Color {
+    val t = fraction.coerceIn(0f, 1f)
+    return Color(
+        red = start.red + (end.red - start.red) * t,
+        green = start.green + (end.green - start.green) * t,
+        blue = start.blue + (end.blue - start.blue) * t,
+        alpha = start.alpha + (end.alpha - start.alpha) * t
+    )
+}
+
 @Composable
-private fun PreviewCard() {
-    NexoCard {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Так выглядит чат", color = NexoColors.TextSecondary, fontSize = 12.sp)
+private fun MessagePreviewCard(config: NexoThemeConfig, glass: Boolean, transparency: Int) {
+    val isLight = config.background.luminance() > 0.5f
+    val bubbleMine = config.bubbleMine
+        ?: previewBlend(config.card, config.accent, if (isLight) 0.16f else 0.34f)
+    val bubbleOther = config.bubbleOther ?: config.card
+    val surfaceAlpha = if (glass) 1f - transparency.coerceIn(8, 40) / 100f else 1f
+    val mutedText = previewBlend(config.text, config.background, 0.42f)
+    val shape = RoundedCornerShape(20.dp)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(config.background)
+            .border(1.dp, previewBlend(config.card, config.text, if (glass) 0.22f else 0.12f), shape)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Предпросмотр чата", color = config.text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text("Изменения палитры видны сразу", color = mutedText, fontSize = 11.sp)
+            }
+            Box(
+                Modifier.size(9.dp).clip(CircleShape).background(config.accent)
+            )
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(previewBlend(config.background, config.card, 0.12f))
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
-                Box(
+                Column(
                     Modifier
-                        .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 4.dp, bottomEnd = 18.dp))
-                        .background(NexoColors.BubbleOther)
-                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                        .widthIn(max = 270.dp)
+                        .clip(RoundedCornerShape(topStart = 17.dp, topEnd = 17.dp, bottomStart = 5.dp, bottomEnd = 17.dp))
+                        .background(bubbleOther.copy(alpha = surfaceAlpha))
+                        .padding(horizontal = 13.dp, vertical = 9.dp)
                 ) {
-                    Text("Привет! Смотри, что нашла 👋", color = NexoColors.TextPrimary, fontSize = 14.sp)
+                    Text("Алина", color = config.accent2, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Привет! Как тебе новое оформление? 👋", color = config.text, fontSize = 13.sp)
+                    Text("14:32", color = mutedText, fontSize = 9.sp, modifier = Modifier.align(Alignment.End))
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                Box(
+                Column(
                     Modifier
-                        .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 4.dp))
-                        .background(NexoColors.BubbleMine)
-                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                        .widthIn(max = 270.dp)
+                        .clip(RoundedCornerShape(topStart = 17.dp, topEnd = 17.dp, bottomStart = 17.dp, bottomEnd = 5.dp))
+                        .background(bubbleMine.copy(alpha = surfaceAlpha))
+                        .padding(horizontal = 13.dp, vertical = 9.dp)
                 ) {
-                    LinkifiedText(
-                        text = "Класс! nexo.family/новости",
-                        color = NexoColors.TextPrimary,
-                        linkColor = NexoColors.Turquoise
-                    )
+                    Text("Да, теперь можно подобрать всё под себя!", color = config.text, fontSize = 13.sp)
+                    Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("14:33", color = mutedText, fontSize = 9.sp)
+                        Text("✓✓", color = config.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Button(
-                    onClick = {},
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = NexoColors.Turquoise, contentColor = NexoColors.OnAccent)
-                ) { Text("Кнопка", fontWeight = FontWeight.Bold) }
-                Box(
-                    Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(NexoColors.Purple)
-                        .padding(horizontal = 14.dp, vertical = 9.dp)
-                ) { Text("Акцент 2", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
-            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.weight(1f).clip(RoundedCornerShape(13.dp))
+                    .background(config.card.copy(alpha = surfaceAlpha))
+                    .border(1.dp, mutedText.copy(alpha = 0.25f), RoundedCornerShape(13.dp))
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+            ) { Text("Сообщение…", color = mutedText, fontSize = 12.sp) }
+            Box(
+                Modifier.size(38.dp).clip(CircleShape).background(config.accent),
+                contentAlignment = Alignment.Center
+            ) { Text("➤", color = if (config.accent.luminance() > 0.45f) Color(0xFF0A101F) else Color.White, fontSize = 15.sp) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Акценты", color = mutedText, fontSize = 10.sp)
+            Box(Modifier.size(9.dp).clip(CircleShape).background(config.accent))
+            Box(Modifier.size(9.dp).clip(CircleShape).background(config.accent2))
+            Spacer(Modifier.weight(1f))
+            Text(if (glass) "Стекло · $transparency%" else "Обычный стиль", color = mutedText, fontSize = 10.sp)
         }
     }
 }
