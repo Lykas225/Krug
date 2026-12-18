@@ -16,7 +16,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -139,15 +138,15 @@ fun FamilyScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
         item {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = "Семья",
                     color = NexoColors.TextPrimary,
-                    fontSize = 25.sp,
+                    fontSize = 28.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(4.dp))
@@ -156,7 +155,7 @@ fun FamilyScreen(
                     color = NexoColors.TextSecondary,
                     fontSize = 13.sp
                 )
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                     TextButton(
                         onClick = onOpenEvents,
                         contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp),
@@ -179,21 +178,21 @@ fun FamilyScreen(
             }
         }
         item {
-            NexoCard(borderColor = NexoColors.Turquoise.copy(alpha = 0.4f)) {
+            NexoCard(borderColor = NexoColors.CardBorder) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             modifier = Modifier
-                                .size(58.dp)
+                                .size(56.dp)
                                 .clip(RoundedCornerShape(18.dp))
-                                .background(Brush.linearGradient(listOf(NexoColors.Turquoise, NexoColors.Purple))),
+                                .background(NexoColors.TurquoiseDim),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Rounded.Groups, contentDescription = null, tint = NexoColors.OnAccent, modifier = Modifier.size(32.dp))
+                            Icon(Icons.Rounded.Groups, contentDescription = null, tint = NexoColors.Turquoise, modifier = Modifier.size(30.dp))
                         }
                         Spacer(Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(familyName, color = NexoColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                            Text(familyName, color = NexoColors.TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(3.dp))
                             Text("Закрытая семейная группа", color = NexoColors.TextSecondary, fontSize = 13.sp)
                         }
@@ -358,13 +357,13 @@ fun FamilyScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(10.dp),
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     NexoAvatar(
                         initials = member.initials,
                         accentColor = member.avatarColor,
-                        size = 46.dp,
+                        size = 48.dp,
                         isOnline = member.isOnline
                     )
                     Spacer(Modifier.width(10.dp))
