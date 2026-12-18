@@ -91,11 +91,17 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     override fun onCleared() {
-        super.onCleared()
         activeOnlineGameSessionId = null
+        chatPollingJob?.cancel()
+        listPollingJob?.cancel()
         gameSessionLoadJob?.cancel()
         gamePollingJob?.cancel()
+        recentGamesLoadJob?.cancel()
+        recentGamesRequestId++
+        submittingOnlineGameSessions.clear()
+        creatingOnlineGameInvites.clear()
         voiceHelper.releaseAll()
+        super.onCleared()
     }
 
     private fun restoreSessionOnStart() {
