@@ -2,6 +2,7 @@ package com.nexo.family.data
 
 import com.nexo.family.model.ChatMessage
 import com.nexo.family.model.MessageDeliveryStatus
+import com.nexo.family.model.ReactionGroup
 import java.time.Instant
 
 /**
@@ -52,4 +53,45 @@ private val chatMessageOrder = Comparator<ChatMessage> { left, right ->
     }
 
     if (timeComparison != 0) timeComparison else left.id.compareTo(right.id)
+}
+
+
+/**
+ * Applies chat-wide read, reaction and pin snapshots to every message currently
+ * loaded on screen, including older pages retained by [mergeChatMessageWindow].
+ *
+ * A failed endpoint must not erase the last known metadata for its category.
+ */
+internal fun refreshChatMessageMetadata(
+    messages: List<ChatMessage>,
+    readStatuses: Map<String, RemoteReadStatus>,
+    reactions: List<RemoteReaction>,
+    pinnedMessageIds: Set<String>,
+    currentUserId: String,
+    updateReadStatuses: Boolean,
+    updateReactions: Boolean,
+    updatePins: Boolean
+): List<ChatMessage> {
+    val reactionsByMessage = reactions.groupBy { it.messageId }.mapValues { (_, messageReactions) ->
+        messageReactions.groupBy { it.emoji }
+            .map { (emoji, items) ->
+                ReactionGroup(
+                    emoji = emoji,
+                    count = items.size,
+                    mine = items.any { it.userId == currentUserId }
+                )
+            }
+            .sortedByDescending { it.count }
+    }
+
+    return messages.map { message ->
+        val readStatus = readStatuses[message.id]
+        message.copy(
+            reactions = if (updateReactions) reactionsByMessage[message.id].orEmpty() else message.reactions,
+            isPinned = if (updatePins) message.id in pinnedMessageIds else message.isPinned,
+            isRead = if (updateReadStatuses) readStatus?.allRead == true else message.isRead,
+            readByCount = if (updateReadStatuses) readStatus?.readCount ?: 0 else message.readByCount,
+            readRecipientCount = if (updateReadStatuses) readStatus?.recipientCount ?: 0 else message.readRecipientCount
+        )
+    }
 }
