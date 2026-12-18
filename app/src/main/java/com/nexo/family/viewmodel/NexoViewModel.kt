@@ -899,6 +899,8 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                         if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameError = result.message) else state
                     }
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _uiState.update { state ->
                     if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameError = "Не удалось подготовить ход.") else state
@@ -936,6 +938,8 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                         else state
                     }
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _uiState.update { state ->
                     if (state.onlineGameSession?.id == sessionId) {
