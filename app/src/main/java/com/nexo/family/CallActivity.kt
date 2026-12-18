@@ -153,6 +153,53 @@ class CallActivity : JitsiMeetActivity() {
         tone = null
     }
 
+    /**
+     * Переключает аудиомаршрут звонка, используя системный API маршрутизации Android.
+     * На Android 12+ применяем CommunicationDevice API, на старых версиях — SCO fallback.
+     */
+    @Suppress("DEPRECATION")
+    private fun setCallAudioRoute(useSpeaker: Boolean) {
+        val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val devices = audioManager.availableCommunicationDevices
+            val bluetoothDevice = devices.firstOrNull {
+                it.type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+                    it.type == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET
+            }
+            val earpiece = devices.firstOrNull {
+                it.type == android.media.AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
+            }
+            val speaker = devices.firstOrNull {
+                it.type == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+            }
+            val target = if (useSpeaker) speaker else bluetoothDevice ?: earpiece ?: speaker
+
+            if (target != null && audioManager.setCommunicationDevice(target)) {
+                return
+            }
+        }
+
+        // Android 8–11: выключаем предыдущий маршрут перед включением нового.
+        if (useSpeaker) {
+            audioManager.stopBluetoothSco()
+            audioManager.isBluetoothScoOn = false
+            audioManager.isSpeakerphoneOn = true
+        } else {
+            audioManager.isSpeakerphoneOn = false
+            val hasBluetoothHeadset = audioManager
+                .getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+                .any { it.type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO }
+            if (hasBluetoothHeadset) {
+                audioManager.startBluetoothSco()
+                audioManager.isBluetoothScoOn = true
+            } else {
+                audioManager.stopBluetoothSco()
+                audioManager.isBluetoothScoOn = false
+            }
+        }
+    }
+
     private fun sendToJitsi(intent: Intent) {
         try {
             LocalBroadcastManager.getInstance(this).sendBroadcast(intent)
@@ -204,9 +251,7 @@ class CallActivity : JitsiMeetActivity() {
                     onSpeaker = {
                         speakerOn = !speakerOn
                         try {
-                            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-                            @Suppress("DEPRECATION")
-                            am.isSpeakerphoneOn = speakerOn
+                            setCallAudioRoute(speakerOn)
                         } catch (_: Throwable) {
                         }
                     },
@@ -231,6 +276,17 @@ class CallActivity : JitsiMeetActivity() {
         }
         try {
             LocalBroadcastManager.getInstance(this).unregisterReceiver(callEvents)
+        } catch (_: Throwable) {
+        }
+        try {
+            val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                audioManager.clearCommunicationDevice()
+            } else {
+                audioManager.stopBluetoothSco()
+                audioManager.isBluetoothScoOn = false
+                audioManager.isSpeakerphoneOn = false
+            }
         } catch (_: Throwable) {
         }
         super.onDestroy()
