@@ -409,7 +409,8 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         recentGamesRequestId++
         onlineGameInviteJobs.toList().forEach { it.cancel() }
         onlineGameInviteJobs.clear()
-        creatingOnlineGameInvites.clear()
+        // Keep invite keys until cancelled jobs run their finally blocks; this
+        // prevents an old job from unlocking a newly started invite.
         val config = storage.getServerConfig()
         val session = storage.getSession()
         viewModelScope.launch {
