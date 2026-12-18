@@ -406,6 +406,8 @@ fun AppearanceScreen(onBack: () -> Unit) {
                 }
             }
 
+            }
+            if (selectedGroup == AppearanceGroup.SKIN) {
             item { SectionLabel("Тонкая настройка цветов") }
             item {
                 NexoCard {
