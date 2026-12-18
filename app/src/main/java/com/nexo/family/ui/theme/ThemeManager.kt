@@ -104,9 +104,11 @@ object ThemeManager {
         private set
     var glassTransparency by mutableStateOf(18)
         private set
+    var cardCornerRadius by mutableStateOf(20)
+        private set
     var dayStartMinute by mutableStateOf(7 * 60)
         private set
-    var nightStartMinute by mutableStateOf(20 * 60)
+    var nightStartMinute by mutableStateOf(19 * 60)
         private set
     var activePalette by mutableStateOf(ThemePalette.NIGHT)
         private set
@@ -126,8 +128,9 @@ object ThemeManager {
             ?.let { saved -> ThemeStyle.values().firstOrNull { it.name == saved } }
             ?: if (p.getBoolean("glass", true)) ThemeStyle.GLASS else ThemeStyle.STANDARD
         glassTransparency = p.getInt("glass_transparency", 18).coerceIn(8, 40)
+        cardCornerRadius = p.getInt("card_corner_radius", 20).coerceIn(12, 28)
         dayStartMinute = p.getInt("day_start_minute", 7 * 60).coerceIn(0, 1439)
-        nightStartMinute = p.getInt("night_start_minute", 20 * 60).coerceIn(0, 1439)
+        nightStartMinute = p.getInt("night_start_minute", 19 * 60).coerceIn(0, 1439)
         if (dayStartMinute == nightStartMinute) nightStartMinute = (dayStartMinute + 60) % 1440
 
         val savedDay = readPalette(p, "day")
@@ -214,6 +217,7 @@ object ThemeManager {
             ?.putString("appearance_mode", mode.name)
             ?.putString("appearance_style", style.name)
             ?.putInt("glass_transparency", glassTransparency)
+            ?.putInt("card_corner_radius", cardCornerRadius)
             ?.putInt("day_start_minute", dayStartMinute)
             ?.putInt("night_start_minute", nightStartMinute)
             ?.putBoolean("glass", style == ThemeStyle.GLASS)
@@ -236,6 +240,11 @@ object ThemeManager {
         glassTransparency = value.coerceIn(8, 40)
         persistAppearance()
         refreshByTime()
+    }
+
+    fun updateCardCornerRadius(value: Int) {
+        cardCornerRadius = value.coerceIn(12, 28)
+        persistAppearance()
     }
 
     fun updateDayStartMinute(value: Int) {
