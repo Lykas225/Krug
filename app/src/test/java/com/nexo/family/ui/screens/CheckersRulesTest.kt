@@ -53,15 +53,24 @@ class CheckersRulesTest {
     }
 
     @Test
-    fun kingsMoveOneDiagonalSquareAndCaptureInAllFourDirections() {
+    fun kingMovesOneSquareInAllFourDiagonalDirections() {
+        val board = emptyBoard().apply { this[27] = "R" }
+
+        assertEquals(listOf(18, 20, 34, 36), checkerMoves(board, 27).sorted())
+    }
+
+    @Test
+    fun kingCanCaptureInAllFourDiagonalDirections() {
         val board = emptyBoard().apply {
-            this[28] = "R"
-            this[19] = "b"
-            this[37] = "b"
+            this[27] = "R"
+            this[18] = "b"
+            this[20] = "b"
+            this[34] = "b"
+            this[36] = "b"
         }
 
-        assertEquals(listOf(10, 12, 44), checkerCaptureMoves(board, 28).sorted())
-        assertEquals(listOf(10, 12, 19, 21, 35, 37, 44, 46), checkerMoves(board, 28).sorted())
+        assertEquals(listOf(9, 11, 25, 29), checkerCaptureMoves(board, 27).sorted())
+        assertEquals(listOf(9, 11, 25, 29), checkerMoves(board, 27).sorted())
     }
 
     @Test
