@@ -148,14 +148,14 @@ fun ChatsScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
         item {
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = onSearchChange,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 5.dp).heightIn(min = 48.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp).heightIn(min = 48.dp),
                 singleLine = true,
                 leadingIcon = { Icon(Icons.Rounded.Search, null, tint = NexoColors.TextSecondary, modifier = Modifier.size(19.dp)) },
                 trailingIcon = {
@@ -166,12 +166,12 @@ fun ChatsScreen(
                     }
                 },
                 placeholder = { Text("Поиск по чатам и сообщениям", fontSize = 13.sp, color = NexoColors.TextSecondary) },
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = NexoColors.GraphiteCard,
                     unfocusedContainerColor = NexoColors.GraphiteCard,
-                    focusedBorderColor = NexoColors.Turquoise.copy(alpha = 0.7f),
-                    unfocusedBorderColor = NexoColors.CardBorder.copy(alpha = 0.45f),
+                    focusedBorderColor = NexoColors.Turquoise.copy(alpha = 0.55f),
+                    unfocusedBorderColor = NexoColors.CardBorder.copy(alpha = 0.28f),
                     focusedTextColor = NexoColors.TextPrimary,
                     unfocusedTextColor = NexoColors.TextPrimary,
                     cursorColor = NexoColors.Turquoise
@@ -195,7 +195,7 @@ fun ChatsScreen(
                         softWrap = false,
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
-                            .background(if (isSelected) NexoColors.Turquoise else NexoColors.GraphiteCard)
+                             .background(if (isSelected) NexoColors.Turquoise else NexoColors.GraphiteCard.copy(alpha = 0.72f))
                             .pointerInput(i, folderList.size) {
                                 detectTapGestures(
                                     onTap = { filter = i },
@@ -215,7 +215,7 @@ fun ChatsScreen(
                                     }
                                 }
                             }
-                            .padding(horizontal = 12.dp, vertical = 5.dp)
+                            .padding(horizontal = 14.dp, vertical = 7.dp)
                     )
                 }
                 Text(
@@ -227,12 +227,12 @@ fun ChatsScreen(
                     softWrap = false,
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
-                        .background(NexoColors.GraphiteCard)
+                        .background(NexoColors.GraphiteCard.copy(alpha = 0.72f))
                         .clickable(
                             onClickLabel = "Создать папку чатов",
                             onClick = { creatingFolder = true }
                         )
-                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                        .padding(horizontal = 14.dp, vertical = 7.dp)
                 )
             }
         }
@@ -348,12 +348,7 @@ private fun ChatRowCard(
     onClick: () -> Unit,
     onLongPress: () -> Unit
 ) {
-    Column(
-        Modifier.background(
-            if (chat.unreadCount > 0) NexoColors.GraphiteCard else androidx.compose.ui.graphics.Color.Transparent,
-            RoundedCornerShape(14.dp)
-        )
-    ) {
+    Column(Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -371,7 +366,7 @@ private fun ChatRowCard(
                         true
                     }
                 }
-                .padding(horizontal = 6.dp, vertical = 5.dp),
+                 .padding(horizontal = 2.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             NexoAvatar(
