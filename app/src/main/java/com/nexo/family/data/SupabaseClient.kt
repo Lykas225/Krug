@@ -1,5 +1,6 @@
 package com.nexo.family.data
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -1806,6 +1807,8 @@ class SupabaseClient {
                 else raw.trim().trim('"').takeIf { it.isNotBlank() }?.let { ApiResult.Success(it) }
                     ?: ApiResult.Error("Сервер не вернул ID партии")
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
         }
@@ -1827,6 +1830,8 @@ class SupabaseClient {
                 if (arr.length() == 0) ApiResult.Error("Партия не найдена или у вас нет доступа")
                 else ApiResult.Success(parseGameSession(arr.getJSONObject(0)))
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
         }
@@ -1850,6 +1855,8 @@ class SupabaseClient {
                     ApiResult.Success(List(array.length()) { index -> parseGameSession(array.getJSONObject(index)) })
                 }
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
         }
@@ -1871,6 +1878,8 @@ class SupabaseClient {
                 if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось принять приглашение"), resp.code)
                 else ApiResult.Success(parseGameSession(parseGameSessionResponse(raw)))
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
         }
@@ -1900,6 +1909,8 @@ class SupabaseClient {
                 if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось сохранить ход"), resp.code)
                 else ApiResult.Success(parseGameSession(parseGameSessionResponse(raw)))
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
         }
@@ -1925,6 +1936,8 @@ class SupabaseClient {
                     ApiResult.Success(List(array.length()) { index -> array.getInt(index) })
                 }
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
         }
@@ -1947,6 +1960,8 @@ class SupabaseClient {
                 if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось отправить выстрел"), resp.code)
                 else ApiResult.Success(parseGameSession(parseGameSessionResponse(raw)))
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
         }
@@ -1968,6 +1983,8 @@ class SupabaseClient {
                 if (!resp.isSuccessful) ApiResult.Error(parseError(raw, "Не удалось отменить партию"), resp.code)
                 else ApiResult.Success(raw.trim().equals("true", ignoreCase = true))
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             ApiResult.Error("Ошибка сети: ${e.localizedMessage ?: "нет связи"}")
         }
