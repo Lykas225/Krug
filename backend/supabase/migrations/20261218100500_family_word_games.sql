@@ -101,11 +101,7 @@ grant select on public.family_word_game_rooms to authenticated;
 create policy family_word_game_rooms_family_select
 on public.family_word_game_rooms
 for select to authenticated
-using (exists (
-  select 1 from public.family_members fm
-  where fm.family_id = family_word_game_rooms.family_id
-    and fm.user_id = (select auth.uid())
-));
+using (public.is_family_member(family_id));
 
 revoke all on table app_private.family_word_game_catalog from public, anon, authenticated;
 revoke all on table app_private.family_word_game_solutions from public, anon, authenticated;
