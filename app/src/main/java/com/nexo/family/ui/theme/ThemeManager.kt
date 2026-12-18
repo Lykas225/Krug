@@ -57,6 +57,10 @@ object ThemeManager {
         title = when (id) {
             "nexo" -> "NEXO Blue"
             "ocean" -> "Океан"
+            "indigo" -> "Индиго"
+            "violet" -> "Фиолетовый"
+            "emerald" -> "Изумруд"
+            "coral" -> "Коралловый"
             else -> "Индиго"
         },
         dayConfig = NexoThemeConfig(
@@ -85,6 +89,21 @@ object ThemeManager {
             "indigo", 0xFF6554C0, 0xFF9B8BF2,
             0xFFF4F2FC, 0xFFFFFFFF, 0xFF292344,
             0xFF100D20, 0xFF29213F, 0xFFF7F4FF
+        ),
+        palette(
+            "violet", 0xFF8A4DE8, 0xFFB18AF4,
+            0xFFF7F2FF, 0xFFFFFFFF, 0xFF302044,
+            0xFF171020, 0xFF2A1D3A, 0xFFF8F2FF
+        ),
+        palette(
+            "emerald", 0xFF18A879, 0xFF55C9A0,
+            0xFFF0FAF5, 0xFFFFFFFF, 0xFF173B2F,
+            0xFF081B16, 0xFF142D25, 0xFFF0FFF8
+        ),
+        palette(
+            "coral", 0xFFEA6A75, 0xFFFFA18B,
+            0xFFFFF4F2, 0xFFFFFFFF, 0xFF47252B,
+            0xFF211216, 0xFF382027, 0xFFFFF4F5
         )
     )
 
