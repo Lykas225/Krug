@@ -564,6 +564,34 @@ private fun LazyGamesList(
     ) {
         Text("Игры", color = NexoColors.TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Bold)
         Text("Настольные игры для семьи и друзей", color = NexoColors.TextSecondary, fontSize = 13.sp)
+
+        // Keep the new family games visible immediately, above the party history.
+        NexoCard(
+            onClick = { onSelect("Семейные игры") },
+            containerColor = NexoColors.Purple.copy(alpha = 0.12f),
+            borderColor = NexoColors.Turquoise.copy(alpha = 0.50f)
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(15.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier.size(48.dp).clip(RoundedCornerShape(15.dp))
+                        .background(NexoColors.Turquoise.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Rounded.Groups, null, tint = NexoColors.Turquoise, modifier = Modifier.size(28.dp))
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("НОВОЕ · СЕМЕЙНЫЕ ИГРЫ", color = NexoColors.Turquoise, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("Кроссворды, сканворды и слова", color = NexoColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("Играйте всей семьёй в одной общей комнате", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                }
+                Icon(Icons.Rounded.ChevronRight, null, tint = NexoColors.Turquoise)
+            }
+        }
+
         NexoCard(containerColor = NexoColors.Turquoise.copy(alpha = 0.10f), borderColor = NexoColors.Turquoise.copy(alpha = 0.35f)) {
             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Groups, null, tint = NexoColors.Turquoise, modifier = Modifier.size(30.dp))
@@ -613,7 +641,8 @@ private fun LazyGamesList(
                 }
             }
         }
-        games.forEach { game ->
+        Text("Классические игры", color = NexoColors.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        games.filterNot { it.title == "Семейные игры" }.forEach { game ->
             NexoCard(onClick = { onSelect(game.title) }) {
                 Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(NexoColors.Turquoise.copy(alpha = 0.13f)), contentAlignment = Alignment.Center) {
