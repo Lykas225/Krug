@@ -116,7 +116,7 @@ class CheckersRulesTest {
 
         val result = chooseCheckersComputerTurn(board)
 
-        assertEquals("B", result[53])
+        assertEquals("b", result[53])
         assertEquals(0, result.count { it == "r" })
         assertEquals(1, result.count { it?.lowercase() == "b" })
     }

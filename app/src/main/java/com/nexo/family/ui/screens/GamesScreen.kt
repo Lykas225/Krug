@@ -797,9 +797,7 @@ private fun TicTacToeGame(onBack: () -> Unit, againstComputer: Boolean = false) 
                                     next[index] = if (againstComputer || xTurn) "X" else "O"
                                     if (againstComputer) {
                                         val humanWon = lines.any { line -> line.all { next[it] == "X" } }
-                                        if (!humanWon && next.none { it.isEmpty() }.not()) {
-                                            bestTicTacToeMove(next)?.let { next[it] = "O" }
-                                        } else if (!humanWon && next.any { it.isEmpty() }) {
+                                        if (!humanWon && next.any { it.isEmpty() }) {
                                             bestTicTacToeMove(next)?.let { next[it] = "O" }
                                         }
                                     } else {

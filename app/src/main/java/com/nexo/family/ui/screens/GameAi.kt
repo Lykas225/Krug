@@ -17,6 +17,7 @@ internal fun bestTicTacToeMove(cells: List<String>): Int? {
         val mark = board[line[0]]
         mark.takeIf { it.isNotEmpty() && line.all { index -> board[index] == mark } }
     }
+    if (winner(cells) != null) return null
 
     fun minimax(board: List<String>, turn: String, depth: Int): Int {
         when (winner(board)) {
