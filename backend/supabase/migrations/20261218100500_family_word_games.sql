@@ -58,8 +58,8 @@ values
     'description','По очереди называйте слова. Каждое новое слово начинается на последнюю подходящую букву предыдущего.'),
   '{}'::jsonb,
   array['КОТ','ТОК','КИТ','ТОРТ','ТРАВА','АРБУЗ','ЗИМА','АПТЕКА','АВТОР','РЫБА',
-    'АНАНАС','СОК','КОШКА','АКУЛА','АВТОБУС','САМОЛЕТ','ТЕЛЕФОН','НОСОРОГ',
-    'ГОРОД','ДОМ','МОРЕ','ЕЖ','ЖУК','КРАБ','БАНАН','СОЛНЦЕ','ЕЛЬ','ЛУНА',
+    'АНАНАС','СОК','КОШКА','АКУЛА','АВТОБУС','САМОЛЕТ','САМОЛЁТ','ТЕЛЕФОН','НОСОРОГ',
+    'ГОРОД','ДОМ','МОРЕ','ЕЖ','ЁЖ','ЖУК','КРАБ','БАНАН','СОЛНЦЕ','ЕЛЬ','ЛУНА',
     'СЛОН','НОГА','ЗАЯЦ','ЦИРК','РАК','КАРТА','АИСТ','ТУЧА','АПЕЛЬСИН',
     'НОС','СЫР','РОЗА','РУКА','АЛМАЗ']
 )
@@ -83,6 +83,9 @@ create table public.family_word_game_rooms (
   updated_at timestamptz not null default now(),
   finished_at timestamptz
 );
+
+create index family_word_game_rooms_family_updated_idx
+  on public.family_word_game_rooms (family_id, status, updated_at desc);
 
 create table app_private.family_word_game_solutions (
   room_id uuid primary key references public.family_word_game_rooms(id) on delete cascade,
