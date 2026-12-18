@@ -1231,11 +1231,21 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                     val updatedMap = state.messagesByChat.toMutableMap()
                     val existing = state.messagesByChat[chatId].orEmpty()
                     val hasMoreOlder = res.data.size == 100
-                    updatedMap[chatId] = com.nexo.family.data.mergeChatMessageWindow(
+                    val mergedWindow = com.nexo.family.data.mergeChatMessageWindow(
                         loadedPage = mergedMsgs,
                         existing = existing,
                         isOlderPage = before != null,
                         hasMoreOlder = hasMoreOlder
+                    )
+                    updatedMap[chatId] = com.nexo.family.data.refreshChatMessageMetadata(
+                        messages = mergedWindow,
+                        readStatuses = readStatuses,
+                        reactions = reactionList,
+                        pinnedMessageIds = pinnedIds,
+                        currentUserId = session.userId,
+                        updateReadStatuses = readStatusResult is ApiResult.Success,
+                        updateReactions = reactionResult is ApiResult.Success,
+                        updatePins = pinsResult is ApiResult.Success
                     )
                     state.copy(
                         messagesByChat = updatedMap,
