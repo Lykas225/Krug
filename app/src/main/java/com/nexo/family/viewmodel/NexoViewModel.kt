@@ -899,7 +899,9 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         if (!config.isConfigured || authSession == null || activeOnlineGameSessionId != sessionId || cell !in 0..99) return
         if (_uiState.value.onlineGameSession?.let { it.id == sessionId && it.gameType == "battleship" } != true) return
         if (!submittingOnlineGameSessions.add(sessionId)) return
-        _uiState.update { it.copy(onlineGameError = null) }
+        _uiState.update { state ->
+            if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameError = null) else state
+        }
         viewModelScope.launch {
             try {
                 if (activeOnlineGameSessionId != sessionId) return@launch
@@ -915,6 +917,12 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                         if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameError = result.message)
                         else state
                     }
+                }
+            } catch (e: Exception) {
+                _uiState.update { state ->
+                    if (state.onlineGameSession?.id == sessionId) {
+                        state.copy(onlineGameError = "Не удалось отправить выстрел. Проверьте подключение и повторите попытку.")
+                    } else state
                 }
             } finally {
                 submittingOnlineGameSessions.remove(sessionId)
