@@ -220,25 +220,25 @@ object ThemeManager {
             ?.apply()
     }
 
-    fun setMode(value: ThemeMode) {
+    fun updateMode(value: ThemeMode) {
         mode = value
         persistAppearance()
         refreshByTime()
     }
 
-    fun setStyle(value: ThemeStyle) {
+    fun updateStyle(value: ThemeStyle) {
         style = value
         persistAppearance()
         refreshByTime()
     }
 
-    fun setGlassTransparency(value: Int) {
+    fun updateGlassTransparency(value: Int) {
         glassTransparency = value.coerceIn(8, 40)
         persistAppearance()
         refreshByTime()
     }
 
-    fun setDayStartMinute(value: Int) {
+    fun updateDayStartMinute(value: Int) {
         val safe = value.coerceIn(0, 1439)
         if (safe == nightStartMinute) return
         dayStartMinute = safe
@@ -246,7 +246,7 @@ object ThemeManager {
         refreshByTime()
     }
 
-    fun setNightStartMinute(value: Int) {
+    fun updateNightStartMinute(value: Int) {
         val safe = value.coerceIn(0, 1439)
         if (safe == dayStartMinute) return
         nightStartMinute = safe

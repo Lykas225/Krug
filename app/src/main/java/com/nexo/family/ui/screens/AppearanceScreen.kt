@@ -159,21 +159,21 @@ fun AppearanceScreen(onBack: () -> Unit) {
                             title = "Автоматически по времени",
                             subtitle = "Приложение само меняет день и ночь",
                             selected = ThemeManager.mode == ThemeMode.SCHEDULED,
-                            onClick = { ThemeManager.setMode(ThemeMode.SCHEDULED) }
+                            onClick = { ThemeManager.updateMode(ThemeMode.SCHEDULED) }
                         )
                         ThemeModeRow(
                             mode = ThemeMode.DAY_ONLY,
                             title = "Всегда дневная",
                             subtitle = "Светлое оформление в любое время",
                             selected = ThemeManager.mode == ThemeMode.DAY_ONLY,
-                            onClick = { ThemeManager.setMode(ThemeMode.DAY_ONLY) }
+                            onClick = { ThemeManager.updateMode(ThemeMode.DAY_ONLY) }
                         )
                         ThemeModeRow(
                             mode = ThemeMode.NIGHT_ONLY,
                             title = "Всегда ночная",
                             subtitle = "Тёмное оформление в любое время",
                             selected = ThemeManager.mode == ThemeMode.NIGHT_ONLY,
-                            onClick = { ThemeManager.setMode(ThemeMode.NIGHT_ONLY) }
+                            onClick = { ThemeManager.updateMode(ThemeMode.NIGHT_ONLY) }
                         )
                         if (ThemeManager.mode == ThemeMode.SCHEDULED) {
                             HorizontalDivider(color = NexoColors.CardBorder.copy(alpha = 0.5f), modifier = Modifier.padding(horizontal = 16.dp))
@@ -224,14 +224,14 @@ fun AppearanceScreen(onBack: () -> Unit) {
                                 subtitle = "Плотные поверхности",
                                 selected = ThemeManager.style == ThemeStyle.STANDARD,
                                 modifier = Modifier.weight(1f),
-                                onClick = { ThemeManager.setStyle(ThemeStyle.STANDARD) }
+                                onClick = { ThemeManager.updateStyle(ThemeStyle.STANDARD) }
                             )
                             ThemeStyleButton(
                                 title = "Стеклянный",
                                 subtitle = "Прозрачные панели",
                                 selected = ThemeManager.style == ThemeStyle.GLASS,
                                 modifier = Modifier.weight(1f),
-                                onClick = { ThemeManager.setStyle(ThemeStyle.GLASS) }
+                                onClick = { ThemeManager.updateStyle(ThemeStyle.GLASS) }
                             )
                         }
                         if (ThemeManager.style == ThemeStyle.GLASS) {
@@ -242,7 +242,7 @@ fun AppearanceScreen(onBack: () -> Unit) {
                             }
                             Slider(
                                 value = ThemeManager.glassTransparency.toFloat(),
-                                onValueChange = { ThemeManager.setGlassTransparency(it.toInt()) },
+                                onValueChange = { ThemeManager.updateGlassTransparency(it.toInt()) },
                                 valueRange = 8f..40f,
                                 steps = 7,
                                 colors = SliderDefaults.colors(
@@ -486,8 +486,8 @@ fun AppearanceScreen(onBack: () -> Unit) {
             otherMinute = otherMinute,
             onDismiss = { editingTime = null },
             onSave = { minute ->
-                if (timeTarget == ThemeTimeTarget.DAY_START) ThemeManager.setDayStartMinute(minute)
-                else ThemeManager.setNightStartMinute(minute)
+                if (timeTarget == ThemeTimeTarget.DAY_START) ThemeManager.updateDayStartMinute(minute)
+                else ThemeManager.updateNightStartMinute(minute)
                 editingTime = null
             }
         )
