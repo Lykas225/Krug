@@ -22,6 +22,7 @@ begin
   if p_board is null
      or jsonb_typeof(p_board) is distinct from 'array'
      or jsonb_array_length(p_board) <> 64
+     or p_turn is null
      or p_turn not in ('white', 'black')
      or p_en_passant_target is null
      or p_en_passant_target not between 0 and 63 then
