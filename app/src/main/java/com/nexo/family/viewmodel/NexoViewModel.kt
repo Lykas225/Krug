@@ -929,8 +929,10 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                 when (val result = client.submitBattleshipShot(config, authSession.accessToken, sessionId, cell)) {
                     is ApiResult.Success -> {
                         _uiState.update { state ->
-                            if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameSession = result.data, onlineGameError = null)
-                            else state
+                            val current = state.onlineGameSession?.takeIf { it.id == sessionId }
+                            if (current != null && isOnlineGameSnapshotAtLeastAsRecent(result.data, current)) {
+                                state.copy(onlineGameSession = result.data, onlineGameError = null)
+                            } else state
                         }
                         if (result.data.status == "finished") loadRecentOnlineGames(force = true)
                     }
