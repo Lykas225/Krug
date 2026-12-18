@@ -669,13 +669,13 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
     ): Boolean = isOnlineGameSnapshotAtLeastAsRecent(incoming.updatedAt, current?.updatedAt)
 
 
-    private fun updateFamilyWordGameRoom(room: FamilyWordGameRoom) {
+    private fun updateFamilyWordGameRoom(room: FamilyWordGameRoom, activate: Boolean = false) {
         _uiState.update { state ->
             val rooms = (listOf(room) + state.familyWordGameRooms.filterNot { it.id == room.id }).take(20)
             val active = state.activeFamilyWordGameRoom
             state.copy(
                 familyWordGameRooms = rooms,
-                activeFamilyWordGameRoom = if (active == null || active.id == room.id) room else active,
+                activeFamilyWordGameRoom = if (activate || active?.id == room.id) room else active,
                 isFamilyWordGamesLoading = false,
                 familyWordGamesError = null
             )
@@ -739,7 +739,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(activeFamilyWordGameRoom = null, isFamilyWordGamesLoading = true, familyWordGamesError = null) }
         viewModelScope.launch {
             when (val result = client.fetchFamilyWordGameRoom(config, session.accessToken, roomId)) {
-                is ApiResult.Success -> updateFamilyWordGameRoom(result.data)
+                is ApiResult.Success -> updateFamilyWordGameRoom(result.data, activate = true)
                 is ApiResult.Error -> _uiState.update {
                     it.copy(isFamilyWordGamesLoading = false, familyWordGamesError = result.message)
                 }
@@ -755,7 +755,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update { it.copy(isFamilyWordGamesLoading = true, familyWordGamesError = null) }
             when (val result = client.joinFamilyWordGame(config, session.accessToken, roomId)) {
                 is ApiResult.Success -> {
-                    updateFamilyWordGameRoom(result.data)
+                    updateFamilyWordGameRoom(result.data, activate = true)
                     loadFamilyWordGames(force = true)
                 }
                 is ApiResult.Error -> _uiState.update {
