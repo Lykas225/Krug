@@ -17,7 +17,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -63,15 +62,7 @@ fun LockScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        NexoColors.DeepNavy,
-                        NexoColors.SurfaceBar,
-                        NexoColors.DeepNavy
-                    )
-                )
-            )
+            .background(NexoColors.DeepNavy)
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(horizontal = 24.dp, vertical = 22.dp),
@@ -88,17 +79,13 @@ fun LockScreen(
                 modifier = Modifier
                     .size(64.dp)
                     .clip(RoundedCornerShape(21.dp))
-                    .background(
-                        Brush.linearGradient(
-                            listOf(NexoColors.Turquoise, NexoColors.Purple)
-                        )
-                    ),
+                    .background(NexoColors.TurquoiseDim),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Lock,
                     contentDescription = "Защищённое приложение",
-                    tint = NexoColors.OnAccent,
+                    tint = NexoColors.Turquoise,
                     modifier = Modifier.size(30.dp)
                 )
             }
@@ -125,12 +112,12 @@ fun LockScreen(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(28.dp),
-                color = NexoColors.GraphiteCard.copy(alpha = 0.94f),
+                color = NexoColors.GraphiteCard,
                 border = androidx.compose.foundation.BorderStroke(
                     1.dp,
-                    NexoColors.CardBorder.copy(alpha = 0.8f)
+                    NexoColors.CardBorder
                 ),
-                tonalElevation = 4.dp
+                tonalElevation = 0.dp
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 22.dp),
@@ -269,7 +256,7 @@ fun LockScreen(
             Spacer(Modifier.height(18.dp))
             Text(
                 text = "Ваши семейные чаты и данные под защитой",
-                color = NexoColors.TextSecondary.copy(alpha = 0.8f),
+                color = NexoColors.TextSecondary,
                 fontSize = 11.sp,
                 textAlign = TextAlign.Center
             )
@@ -292,9 +279,9 @@ private fun PinKeyButton(label: String, onClick: () -> Unit) {
         color = NexoColors.GraphiteElevated,
         border = androidx.compose.foundation.BorderStroke(
             1.dp,
-            NexoColors.CardBorder.copy(alpha = 0.65f)
+            NexoColors.CardBorder
         ),
-        tonalElevation = 2.dp
+        tonalElevation = 0.dp
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(
