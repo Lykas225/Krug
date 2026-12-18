@@ -1230,15 +1230,16 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                 _uiState.update { state ->
                     val updatedMap = state.messagesByChat.toMutableMap()
                     val existing = state.messagesByChat[chatId].orEmpty()
-                    val combined = if (before == null) mergedMsgs else mergedMsgs + existing.filterNot { it.id.startsWith("temp_") }
-                    val uniqueMessages = combined.distinctBy { it.id }.sortedWith(
-                        compareBy<ChatMessage> { it.createdAtIso.orEmpty() }.thenBy { it.id }
+                    val hasMoreOlder = res.data.size == 100
+                    updatedMap[chatId] = com.nexo.family.data.mergeChatMessageWindow(
+                        loadedPage = mergedMsgs,
+                        existing = existing,
+                        isOlderPage = before != null,
+                        hasMoreOlder = hasMoreOlder
                     )
-                    val pendingLocal = existing.filter { it.id.startsWith("temp_") && it.deliveryStatus != com.nexo.family.model.MessageDeliveryStatus.SENT }
-                    updatedMap[chatId] = (uniqueMessages + pendingLocal).distinctBy { it.id }
                     state.copy(
                         messagesByChat = updatedMap,
-                        hasOlderMessagesByChat = state.hasOlderMessagesByChat.toMutableMap().apply { put(chatId, res.data.size == 100) },
+                        hasOlderMessagesByChat = state.hasOlderMessagesByChat.toMutableMap().apply { put(chatId, hasMoreOlder) },
                         loadingOlderChatIds = state.loadingOlderChatIds - chatId
                     )
                 }
