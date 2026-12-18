@@ -775,14 +775,43 @@ private fun chessPseudoMoves(
     return moves
 }
 
-private fun chessPositionKey(
+internal fun chessEffectiveEnPassantTarget(
+    board: List<String?>,
+    turn: String,
+    castlingRights: String,
+    enPassantTarget: Int?
+): Int? {
+    val target = enPassantTarget ?: return null
+    if (target !in board.indices || board[target] != null) return null
+    val side = when (turn) {
+        "white" -> "w"
+        "black" -> "b"
+        else -> return null
+    }
+    val enemyPawn = if (side == "w") "bP" else "wP"
+    val captureSquare = target + if (side == "w") 8 else -8
+    if (captureSquare !in board.indices || board[captureSquare] != enemyPawn) return null
+    val sourceRow = target / 8 + if (side == "w") 1 else -1
+    val hasLegalEnPassant = board.indices.any { from ->
+        board[from] == side + "P" &&
+            from / 8 == sourceRow &&
+            kotlin.math.abs(from % 8 - target % 8) == 1 &&
+            target in chessMoves(board, from, castlingRights, target)
+    }
+    return target.takeIf { hasLegalEnPassant }
+}
+
+internal fun chessPositionKey(
     board: List<String?>,
     turn: String,
     castlingRights: String,
     enPassantTarget: Int?
 ): String {
+    val effectiveEnPassantTarget = chessEffectiveEnPassantTarget(
+        board, turn, castlingRights, enPassantTarget
+    )
     val canonical = board.joinToString(",") { it ?: "-" } +
-        "|" + turn + "|" + castlingRights + "|" + (enPassantTarget?.toString() ?: "-")
+        "|" + turn + "|" + castlingRights + "|" + (effectiveEnPassantTarget?.toString() ?: "-")
     val digest = java.security.MessageDigest.getInstance("MD5")
         .digest(canonical.toByteArray(Charsets.UTF_8))
     return digest.joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
