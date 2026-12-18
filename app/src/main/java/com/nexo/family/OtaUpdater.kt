@@ -33,7 +33,7 @@ object OtaUpdater {
             val request = Request.Builder()
                 .url("https://api.github.com/repos/$repo/releases/latest")
                 .header("Accept", "application/vnd.github+json")
-                .header("User-Agent", "NEXO-Family-Android")
+                .header("User-Agent", "Krug-Android")
                 .build()
             http.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return@withContext null
@@ -41,14 +41,18 @@ object OtaUpdater {
                 val tag = json.optString("tag_name", "")
                 val notes = json.optString("body", "Новые исправления и улучшения.")
                 val assets = json.optJSONArray("assets") ?: return@withContext null
-                var apkUrl: String? = null
+                var krugApkUrl: String? = null
+                var legacyApkUrl: String? = null
                 for (i in 0 until assets.length()) {
                     val asset = assets.optJSONObject(i) ?: continue
-                    if (asset.optString("name") == "NEXO-Family.apk") {
-                        apkUrl = asset.optString("browser_download_url")
-                        break
+                    when (asset.optString("name")) {
+                        "Krug.apk" -> krugApkUrl = asset.optString("browser_download_url")
+                        "NEXO-Family.apk" -> legacyApkUrl = asset.optString("browser_download_url")
                     }
                 }
+                // Prefer the new Krug asset, but keep old clients/releases compatible
+                // during the transition from the former NEXO-Family filename.
+                val apkUrl = krugApkUrl ?: legacyApkUrl
                 val versionParts = Regex("v?(\\d+)\\.(\\d+)\\.(\\d+)").find(tag)
                 val code = versionParts?.let {
                     val major = it.groupValues[1].toLong()
@@ -72,12 +76,12 @@ object OtaUpdater {
     suspend fun download(context: Context, info: OtaUpdateInfo): File? = withContext(Dispatchers.IO) {
         try {
             val request = Request.Builder().url(info.downloadUrl)
-                .header("User-Agent", "NEXO-Family-Android").build()
+                .header("User-Agent", "Krug-Android").build()
             http.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return@withContext null
                 val body = response.body ?: return@withContext null
                 val dir = File(context.cacheDir, "updates").apply { mkdirs() }
-                val apk = File(dir, "NEXO-Family-update.apk")
+                val apk = File(dir, "Krug-update.apk")
                 body.byteStream().use { input -> apk.outputStream().use { output -> input.copyTo(output) } }
                 if (apk.length() < 100_000) { apk.delete(); return@withContext null }
                 apk
