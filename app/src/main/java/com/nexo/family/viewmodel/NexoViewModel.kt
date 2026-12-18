@@ -388,6 +388,15 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
     fun signOut() {
         chatPollingJob?.cancel()
         listPollingJob?.cancel()
+        // Stop game/history requests before clearing the authenticated session.
+        activeOnlineGameSessionId = null
+        gameSessionLoadJob?.cancel()
+        gameSessionLoadJob = null
+        gamePollingJob?.cancel()
+        gamePollingJob = null
+        recentGamesLoadJob?.cancel()
+        recentGamesLoadJob = null
+        recentGamesRequestId++
         val config = storage.getServerConfig()
         val session = storage.getSession()
         viewModelScope.launch {
