@@ -2514,6 +2514,14 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             when (val res = client.editChatMessage(config, session.accessToken, messageId, enc)) {
                 is ApiResult.Success -> {
+                    _uiState.update { state ->
+                        val updated = state.messagesByChat[chatId].orEmpty().map { message ->
+                            if (message.id == messageId) message.copy(text = clean, isEdited = true) else message
+                        }
+                        state.copy(messagesByChat = state.messagesByChat.toMutableMap().apply {
+                            put(chatId, updated)
+                        })
+                    }
                     loadMessagesOnce(config, session, chatId)
                     refreshChatsOnlySuspend(config, session)
                 }
