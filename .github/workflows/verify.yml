@@ -34,6 +34,11 @@ jobs:
       - name: Run unit tests
         run: gradle --no-daemon testDebugUnitTest
       - name: Assemble debug APK
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          GIPHY_API_KEY: ${{ secrets.GIPHY_API_KEY }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: gradle --no-daemon assembleDebug
       - name: Upload debug APK
         if: success()
