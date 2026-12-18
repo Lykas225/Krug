@@ -86,7 +86,7 @@ create table public.family_word_game_rooms (
   finished_at timestamptz
 );
 
-create index family_word_game_rooms_family_updated_idx
+create index if not exists family_word_game_rooms_family_updated_idx
   on public.family_word_game_rooms (family_id, status, updated_at desc);
 
 create table app_private.family_word_game_solutions (
