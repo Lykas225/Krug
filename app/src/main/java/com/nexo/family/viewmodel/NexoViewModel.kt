@@ -79,6 +79,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
     private var recentGamesLoadJob: Job? = null
     private var recentGamesRequestId: Long = 0L
     private val submittingOnlineGameSessions = ConcurrentHashMap.newKeySet<String>()
+    private val creatingOnlineGameInvites = ConcurrentHashMap.newKeySet<String>()
     private var activeOnlineGameSessionId: String? = null
     private var listPollingJob: Job? = null
 
@@ -652,8 +653,11 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update { it.copy(onlineGameError = "Онлайн-игра доступна в личной переписке.") }
             return
         }
+        val inviteKey = "$chatId:$gameType"
+        if (!creatingOnlineGameInvites.add(inviteKey)) return
         viewModelScope.launch {
-            val initialState = if (gameType == "tic_tac_toe") {
+            try {
+                val initialState = if (gameType == "tic_tac_toe") {
                 JSONObject()
                     .put("board", JSONArray().apply { repeat(9) { put("") } })
                     .put("turn", "X")
@@ -689,13 +693,16 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
             } else {
                 JSONObject().put("shots", JSONArray())
             }
-            when (val result = client.createGameSession(config, session.accessToken, chatId, gameType, initialState)) {
-                is ApiResult.Success -> {
-                    _uiState.update { it.copy(onlineGameError = null) }
-                    sendMessage(chatId, "krug://game-invite/$gameType/" + result.data)
-                    loadRecentOnlineGames(force = true)
+                when (val result = client.createGameSession(config, session.accessToken, chatId, gameType, initialState)) {
+                    is ApiResult.Success -> {
+                        _uiState.update { it.copy(onlineGameError = null) }
+                        sendMessage(chatId, "krug://game-invite/$gameType/" + result.data)
+                        loadRecentOnlineGames(force = true)
+                    }
+                    is ApiResult.Error -> _uiState.update { it.copy(onlineGameError = result.message) }
                 }
-                is ApiResult.Error -> _uiState.update { it.copy(onlineGameError = result.message) }
+            } finally {
+                creatingOnlineGameInvites.remove(inviteKey)
             }
         }
     }
