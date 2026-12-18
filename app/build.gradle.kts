@@ -121,6 +121,6 @@ dependencies {
     implementation("androidx.browser:browser:1.8.0")
     implementation("androidx.localbroadcastmanager:localbroadcastmanager:1.1.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
-    implementation("org.jitsi.react:jitsi-meet-sdk:12.0.0") { isTransitive = true }
+    implementation("org.jitsi.react:jitsi-meet-sdk:13.4.1") { isTransitive = true }
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

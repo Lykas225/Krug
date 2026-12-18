@@ -101,7 +101,7 @@ fun CallScreen(
                 .setUserInfo(userInfo)
                 .setAudioMuted(false)
                 .setVideoMuted(!isVideo)
-                .setAudioOnly(!isVideo)
+                .setConfigOverride("startAudioOnly", !isVideo)
                 .setConfigOverride("resolution", targetHeight)
                 .setConfigOverride("constraints", constraintsBundle)
                 // Своя камера без зеркального отражения (настройка: Профиль → Оформление и чаты → Звонки)
