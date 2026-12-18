@@ -10,6 +10,8 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -121,7 +123,18 @@ private val NexoShapes = Shapes(
 
 @Composable
 fun NexoTheme(content: @Composable () -> Unit) {
-    ThemeManager.config // перерисовать при смене темы
+    ThemeManager.config // перерисовать при смене активной палитры
+    val mode = ThemeManager.mode
+    val style = ThemeManager.style
+    val glassTransparency = ThemeManager.glassTransparency
+    val dayStart = ThemeManager.dayStartMinute
+    val nightStart = ThemeManager.nightStartMinute
+    LaunchedEffect(mode, style, glassTransparency, dayStart, nightStart) {
+        while (true) {
+            ThemeManager.refreshByTime()
+            delay(30_000L)
+        }
+    }
     val isLight = NexoColors.IsLight
     val scheme = if (isLight) {
         lightColorScheme(

@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -29,6 +30,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nexo.family.ui.components.LinkifiedText
@@ -38,6 +40,9 @@ import com.nexo.family.ui.theme.ChatPrefs
 import com.nexo.family.ui.theme.NexoColors
 import com.nexo.family.ui.theme.NexoThemeConfig
 import com.nexo.family.ui.theme.ThemeManager
+import com.nexo.family.ui.theme.ThemeMode
+import com.nexo.family.ui.theme.ThemePalette
+import com.nexo.family.ui.theme.ThemeStyle
 
 private enum class ColorTarget(val title: String, val subtitle: String, val allowAuto: Boolean = false) {
     ACCENT("Основной акцент", "Кнопки, ссылки, значки"),
@@ -75,8 +80,10 @@ private fun withColor(cfg: NexoThemeConfig, t: ColorTarget, c: Color?): NexoThem
 @Composable
 fun AppearanceScreen(onBack: () -> Unit) {
     BackHandler(onBack = onBack)
-    val cfg = ThemeManager.config
+    var selectedPalette by remember { mutableStateOf(ThemeManager.activePalette) }
+    val cfg = ThemeManager.paletteConfig(selectedPalette)
     var editing by remember { mutableStateOf<ColorTarget?>(null) }
+    var editingTime by remember { mutableStateOf<ThemeTimeTarget?>(null) }
 
     Column(
         modifier = Modifier
@@ -109,82 +116,189 @@ fun AppearanceScreen(onBack: () -> Unit) {
             item { PreviewCard() }
 
             item {
-                val activePreset = ThemeManager.presets.firstOrNull { it.id == cfg.presetId }
+                val activeConfig = ThemeManager.config
+                val activePreset = ThemeManager.presets.firstOrNull { it.id == activeConfig.presetId }
                 NexoCard {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
-                            modifier = Modifier
-                                .size(42.dp)
-                                .clip(RoundedCornerShape(13.dp))
-                                .background(cfg.accent),
+                            modifier = Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(activeConfig.accent),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 "К",
-                                color = if (cfg.accent.luminance() > 0.45f) Color(0xFF0A101F) else Color.White,
+                                color = if (activeConfig.accent.luminance() > 0.45f) Color(0xFF0A101F) else Color.White,
                                 fontSize = 20.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
                         Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Сейчас включено", color = NexoColors.TextSecondary, fontSize = 11.sp)
                             Text(
-                                "Текущая палитра",
-                                color = NexoColors.TextSecondary,
-                                fontSize = 11.sp
-                            )
-                            Text(
-                                activePreset?.title ?: "Свои цвета",
+                                (if (ThemeManager.activePalette == ThemePalette.DAY) "Дневная" else "Ночная") +
+                                    " · " + (if (ThemeManager.style == ThemeStyle.GLASS) "Стекло" else "Обычная"),
                                 color = NexoColors.TextPrimary,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
+                            Text(activePreset?.title ?: "Своя палитра", color = NexoColors.TextSecondary, fontSize = 12.sp)
                         }
-                        Surface(
-                            color = NexoColors.TurquoiseDim,
-                            shape = RoundedCornerShape(50)
-                        ) {
+                    }
+                }
+            }
+
+            item { SectionLabel("Когда переключать день и ночь") }
+            item {
+                NexoCard {
+                    Column(Modifier.padding(vertical = 4.dp)) {
+                        ThemeModeRow(
+                            mode = ThemeMode.SCHEDULED,
+                            title = "Автоматически по времени",
+                            subtitle = "Приложение само меняет день и ночь",
+                            selected = ThemeManager.mode == ThemeMode.SCHEDULED,
+                            onClick = { ThemeManager.updateMode(ThemeMode.SCHEDULED) }
+                        )
+                        ThemeModeRow(
+                            mode = ThemeMode.DAY_ONLY,
+                            title = "Всегда дневная",
+                            subtitle = "Светлое оформление в любое время",
+                            selected = ThemeManager.mode == ThemeMode.DAY_ONLY,
+                            onClick = { ThemeManager.updateMode(ThemeMode.DAY_ONLY) }
+                        )
+                        ThemeModeRow(
+                            mode = ThemeMode.NIGHT_ONLY,
+                            title = "Всегда ночная",
+                            subtitle = "Тёмное оформление в любое время",
+                            selected = ThemeManager.mode == ThemeMode.NIGHT_ONLY,
+                            onClick = { ThemeManager.updateMode(ThemeMode.NIGHT_ONLY) }
+                        )
+                        if (ThemeManager.mode == ThemeMode.SCHEDULED) {
+                            HorizontalDivider(color = NexoColors.CardBorder.copy(alpha = 0.5f), modifier = Modifier.padding(horizontal = 16.dp))
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Начало дня", color = NexoColors.TextPrimary, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+                                    Text("Когда включать светлую палитру", color = NexoColors.TextSecondary, fontSize = 11.sp)
+                                }
+                                TimeChoiceButton(ThemeManager.dayStartMinute) {
+                                    editingTime = ThemeTimeTarget.DAY_START
+                                }
+                            }
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Начало ночи", color = NexoColors.TextPrimary, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+                                    Text("Когда включать тёмную палитру", color = NexoColors.TextSecondary, fontSize = 11.sp)
+                                }
+                                TimeChoiceButton(ThemeManager.nightStartMinute) {
+                                    editingTime = ThemeTimeTarget.NIGHT_START
+                                }
+                            }
                             Text(
-                                "Активна",
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                "Время берётся с телефона. Сейчас активно: " +
+                                    if (ThemeManager.activePalette == ThemePalette.DAY) "день" else "ночь",
+                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
                                 color = NexoColors.Turquoise,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold
+                                fontSize = 12.sp
                             )
                         }
                     }
                 }
             }
 
-            item { SectionLabel("Тема") }
+            item { SectionLabel("Внешний вид") }
             item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(ThemeManager.presets, key = { it.id }) { preset ->
-                        PresetChip(
-                            title = preset.title,
-                            c = preset.config,
-                            selected = cfg.presetId == preset.id,
-                            onClick = { ThemeManager.update(preset.config) }
+                NexoCard {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Стиль панелей", color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            ThemeStyleButton(
+                                title = "Обычный",
+                                subtitle = "Плотные поверхности",
+                                selected = ThemeManager.style == ThemeStyle.STANDARD,
+                                modifier = Modifier.weight(1f),
+                                onClick = { ThemeManager.updateStyle(ThemeStyle.STANDARD) }
+                            )
+                            ThemeStyleButton(
+                                title = "Стеклянный",
+                                subtitle = "Прозрачные панели",
+                                selected = ThemeManager.style == ThemeStyle.GLASS,
+                                modifier = Modifier.weight(1f),
+                                onClick = { ThemeManager.updateStyle(ThemeStyle.GLASS) }
+                            )
+                        }
+                        if (ThemeManager.style == ThemeStyle.GLASS) {
+                            HorizontalDivider(color = NexoColors.CardBorder.copy(alpha = 0.5f))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Прозрачность стекла", color = NexoColors.TextPrimary, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                                Text("${ThemeManager.glassTransparency}%", color = NexoColors.Turquoise, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            }
+                            Slider(
+                                value = ThemeManager.glassTransparency.toFloat(),
+                                onValueChange = { ThemeManager.updateGlassTransparency(it.toInt()) },
+                                valueRange = 8f..40f,
+                                steps = 7,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = NexoColors.Turquoise,
+                                    activeTrackColor = NexoColors.Turquoise
+                                )
+                            )
+                            Text("Больше процентов — сильнее прозрачность карточек и панелей.", color = NexoColors.TextSecondary, fontSize = 11.sp)
+                        }
+                    }
+                }
+            }
+
+            item { SectionLabel("Настройка палитры") }
+            item {
+                NexoCard {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Выберите, какую палитру настраивать", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            ThemeStyleButton(
+                                title = "День",
+                                subtitle = "Светлая",
+                                selected = selectedPalette == ThemePalette.DAY,
+                                modifier = Modifier.weight(1f),
+                                onClick = { selectedPalette = ThemePalette.DAY }
+                            )
+                            ThemeStyleButton(
+                                title = "Ночь",
+                                subtitle = "Тёмная",
+                                selected = selectedPalette == ThemePalette.NIGHT,
+                                modifier = Modifier.weight(1f),
+                                onClick = { selectedPalette = ThemePalette.NIGHT }
+                            )
+                        }
+                        Text(
+                            "У дневной и ночной темы свои цвета. Настройки сохраняются отдельно.",
+                            color = NexoColors.TextSecondary,
+                            fontSize = 11.sp
                         )
                     }
                 }
             }
+            item { SectionLabel("Цветовая основа") }
             item {
-                NexoCard {
-                    SwitchSettingRow(
-                        title = "Прозрачное стекло",
-                        subtitle = "Полупрозрачные панели и карточки в едином стиле",
-                        checked = cfg.glass,
-                        onChecked = { ThemeManager.update(ThemeManager.config.copy(glass = it)) }
-                    )
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(ThemeManager.presets, key = { it.id }) { preset ->
+                        val presetConfig = preset.configFor(selectedPalette)
+                        PresetChip(
+                            title = preset.title,
+                            c = presetConfig,
+                            selected = cfg.presetId == preset.id,
+                            onClick = { ThemeManager.updatePalette(selectedPalette, presetConfig) }
+                        )
+                    }
                 }
             }
-
             item { SectionLabel("Фоны чатов") }
             item {
                 NexoCard {
@@ -251,11 +365,11 @@ fun AppearanceScreen(onBack: () -> Unit) {
             }
             item {
                 OutlinedButton(
-                    onClick = { ThemeManager.reset() },
+                    onClick = { ThemeManager.resetPalette(selectedPalette) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp)
                 ) {
-                    Text("Сбросить к цветам NEXO", color = NexoColors.TextPrimary)
+                    Text(if (selectedPalette == ThemePalette.DAY) "Сбросить дневную палитру" else "Сбросить ночную палитру", color = NexoColors.TextPrimary)
                 }
             }
 
@@ -362,6 +476,23 @@ fun AppearanceScreen(onBack: () -> Unit) {
         }
     }
 
+    val timeTarget = editingTime
+    if (timeTarget != null) {
+        val initialMinute = if (timeTarget == ThemeTimeTarget.DAY_START) ThemeManager.dayStartMinute else ThemeManager.nightStartMinute
+        val otherMinute = if (timeTarget == ThemeTimeTarget.DAY_START) ThemeManager.nightStartMinute else ThemeManager.dayStartMinute
+        ThemeTimeDialog(
+            title = if (timeTarget == ThemeTimeTarget.DAY_START) "Начало дня" else "Начало ночи",
+            initialMinute = initialMinute,
+            otherMinute = otherMinute,
+            onDismiss = { editingTime = null },
+            onSave = { minute ->
+                if (timeTarget == ThemeTimeTarget.DAY_START) ThemeManager.updateDayStartMinute(minute)
+                else ThemeManager.updateNightStartMinute(minute)
+                editingTime = null
+            }
+        )
+    }
+
     val target = editing
     if (target != null) {
         val isAutoNow = (target == ColorTarget.BUBBLE_MINE && cfg.bubbleMine == null) ||
@@ -372,15 +503,144 @@ fun AppearanceScreen(onBack: () -> Unit) {
             allowAuto = target.allowAuto && !isAutoNow,
             onDismiss = { editing = null },
             onPick = { c ->
-                ThemeManager.update(withColor(ThemeManager.config, target, c))
+                ThemeManager.updatePalette(selectedPalette, withColor(cfg, target, c))
                 editing = null
             },
             onAuto = {
-                ThemeManager.update(withColor(ThemeManager.config, target, null))
+                ThemeManager.updatePalette(selectedPalette, withColor(cfg, target, null))
                 editing = null
             }
         )
     }
+}
+
+private enum class ThemeTimeTarget { DAY_START, NIGHT_START }
+
+private fun formatThemeTime(minute: Int): String =
+    "%02d:%02d".format(minute / 60, minute % 60)
+
+private fun parseThemeTime(value: String): Int? {
+    if (!value.matches(Regex("^(?:[01]\\d|2[0-3]):[0-5]\\d$"))) return null
+    val parts = value.split(":")
+    return parts[0].toInt() * 60 + parts[1].toInt()
+}
+
+@Composable
+private fun ThemeModeRow(
+    mode: ThemeMode,
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RadioButton(
+            selected = selected,
+            onClick = onClick,
+            colors = RadioButtonDefaults.colors(selectedColor = NexoColors.Turquoise, unselectedColor = NexoColors.TextSecondary)
+        )
+        Column(Modifier.weight(1f)) {
+            Text(title, color = NexoColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, color = NexoColors.TextSecondary, fontSize = 11.sp)
+        }
+    }
+}
+
+@Composable
+private fun ThemeStyleButton(
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (selected) NexoColors.TurquoiseDim else NexoColors.GraphiteElevated)
+            .border(
+                1.dp,
+                if (selected) NexoColors.Turquoise else NexoColors.CardBorder,
+                RoundedCornerShape(14.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 12.dp)
+    ) {
+        Text(title, color = if (selected) NexoColors.Turquoise else NexoColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text(subtitle, color = NexoColors.TextSecondary, fontSize = 10.sp)
+    }
+}
+
+@Composable
+private fun TimeChoiceButton(minute: Int, onClick: () -> Unit) {
+    Surface(
+        modifier = Modifier.clickable(onClick = onClick),
+        color = NexoColors.TurquoiseDim,
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Text(
+            formatThemeTime(minute),
+            modifier = Modifier.padding(horizontal = 15.dp, vertical = 9.dp),
+            color = NexoColors.Turquoise,
+            fontWeight = FontWeight.Bold,
+            fontSize = 14.sp
+        )
+    }
+}
+
+@Composable
+private fun ThemeTimeDialog(
+    title: String,
+    initialMinute: Int,
+    otherMinute: Int,
+    onDismiss: () -> Unit,
+    onSave: (Int) -> Unit
+) {
+    var value by remember(title, initialMinute) { mutableStateOf(formatThemeTime(initialMinute)) }
+    val parsed = parseThemeTime(value)
+    val duplicate = parsed == otherMinute
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = NexoColors.GraphiteCard,
+        title = { Text(title, color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text("Введите время в формате 24 часа.", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = { raw -> value = raw.filter { it.isDigit() || it == ':' }.take(5) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+                    label = { Text("Часы:минуты") },
+                    placeholder = { Text("07:00") },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = NexoColors.TextPrimary,
+                        unfocusedTextColor = NexoColors.TextPrimary,
+                        focusedBorderColor = NexoColors.Turquoise,
+                        unfocusedBorderColor = NexoColors.CardBorder
+                    )
+                )
+                if (parsed == null) {
+                    Text("Укажите время от 00:00 до 23:59.", color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
+                } else if (duplicate) {
+                    Text("Начало дня и ночи должны отличаться.", color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { parsed?.takeIf { !duplicate }?.let(onSave) },
+                enabled = parsed != null && !duplicate,
+                colors = ButtonDefaults.buttonColors(containerColor = NexoColors.Turquoise, contentColor = NexoColors.OnAccent)
+            ) { Text("Сохранить") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Отмена", color = NexoColors.TextSecondary) }
+        }
+    )
 }
 
 @Composable

@@ -9,8 +9,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
+import java.time.LocalTime
 
-/** Набор базовых цветов темы. Все фирменные пресеты NEXO используют синюю палитру. */
+enum class ThemeMode { SCHEDULED, DAY_ONLY, NIGHT_ONLY }
+enum class ThemeStyle { STANDARD, GLASS }
+enum class ThemePalette { DAY, NIGHT }
+
+/** Цветовая основа одного времени суток. Дневная и ночная палитры хранятся отдельно. */
 data class NexoThemeConfig(
     val presetId: String,
     val accent: Color,
@@ -23,145 +28,286 @@ data class NexoThemeConfig(
     val glass: Boolean = true
 )
 
-data class NexoPreset(val id: String, val title: String, val config: NexoThemeConfig)
+data class NexoPreset(
+    val id: String,
+    val title: String,
+    val dayConfig: NexoThemeConfig,
+    val nightConfig: NexoThemeConfig
+) {
+    fun configFor(palette: ThemePalette): NexoThemeConfig =
+        if (palette == ThemePalette.DAY) dayConfig else nightConfig
+}
 
 object ThemeManager {
     private const val PREFS = "nexo_theme_v1"
     private var prefs: SharedPreferences? = null
 
-    private fun preset(
-        id: String, title: String,
-        accent: Long, accent2: Long, bg: Long, card: Long, text: Long
+    private fun palette(
+        id: String,
+        accent: Long,
+        accent2: Long,
+        dayBackground: Long,
+        dayCard: Long,
+        dayText: Long,
+        nightBackground: Long,
+        nightCard: Long,
+        nightText: Long
     ) = NexoPreset(
-        id, title,
-        NexoThemeConfig(id, Color(accent), Color(accent2), Color(bg), Color(card), Color(text))
+        id = id,
+        title = when (id) {
+            "nexo" -> "NEXO Blue"
+            "ocean" -> "Океан"
+            else -> "Индиго"
+        },
+        dayConfig = NexoThemeConfig(
+            id, Color(accent), Color(accent2), Color(dayBackground), Color(dayCard), Color(dayText),
+            glass = true
+        ),
+        nightConfig = NexoThemeConfig(
+            id, Color(accent), Color(accent2), Color(nightBackground), Color(nightCard), Color(nightText),
+            glass = true
+        )
     )
 
-    /** Варианты отличаются яркостью и глубиной синего, но сохраняют единый стиль NEXO. */
+    /** Три лаконичные цветовые основы. Для каждой есть готовые день и ночь. */
     val presets: List<NexoPreset> = listOf(
-        preset("nexo", "NEXO Blue", 0xFF0A6CFF, 0xFF4DB5FF, 0xFF070B16, 0xFF121A2B, 0xFFF4F7FF),
-        preset("ocean", "Океан", 0xFF20A4F3, 0xFF65C7FF, 0xFF061A2B, 0xFF102B45, 0xFFF1F8FF),
-        preset("royal", "Royal Blue", 0xFF356DFF, 0xFF7EA1FF, 0xFF0A1028, 0xFF171F3D, 0xFFF5F7FF),
-        preset("ice", "Лёд", 0xFF168DCE, 0xFF72D5F5, 0xFF071A24, 0xFF102B38, 0xFFF0FBFF),
-        preset("graphite", "Синий графит", 0xFF579BFF, 0xFF91BFFF, 0xFF101827, 0xFF1A2A40, 0xFFF3F7FC),
-        preset("light", "Светлая", 0xFF1769D2, 0xFF3998E8, 0xFFF1F6FC, 0xFFFFFFFF, 0xFF10243B),
-        preset("midnight", "Полночь", 0xFF8B7CFF, 0xFFB9AEFF, 0xFF090816, 0xFF16142B, 0xFFF6F7FB),
-        preset("aurora", "Северное сияние", 0xFF2EE6A6, 0xFF6FB8FF, 0xFF041318, 0xFF0D252B, 0xFFF6F7FB),
-        preset("emerald", "Изумруд", 0xFF22C583, 0xFF8BE8BE, 0xFF06140F, 0xFF10261D, 0xFFF6F7FB),
-        preset("forest", "Тайга", 0xFF7BC043, 0xFFC3E58A, 0xFF0B1308, 0xFF182413, 0xFFF6F7FB),
-        preset("sunset", "Закат", 0xFFFF7A45, 0xFFFF5C8A, 0xFF180C12, 0xFF2A1720, 0xFFF6F7FB),
-        preset("ruby", "Рубин", 0xFFF0426A, 0xFFFF92A9, 0xFF17070D, 0xFF29101A, 0xFFF6F7FB),
-        preset("sakura", "Сакура", 0xFFFF85B3, 0xFFFFC2D9, 0xFF1A0F17, 0xFF2D1B28, 0xFFF6F7FB),
-        preset("amethyst", "Аметист", 0xFFB465F5, 0xFFE0A8FF, 0xFF130A1C, 0xFF241534, 0xFFF6F7FB),
-        preset("gold", "Чёрное золото", 0xFFE8B84A, 0xFFFFDC8A, 0xFF0B0A07, 0xFF1B1812, 0xFFF6F7FB),
-        preset("coffee", "Кофе", 0xFFD29A6A, 0xFFF0C9A0, 0xFF140E0A, 0xFF261C15, 0xFFF6F7FB),
-        preset("neon", "Неон", 0xFF00E5FF, 0xFFFF3DF2, 0xFF05060D, 0xFF111322, 0xFFF6F7FB),
-        preset("mono", "Монохром", 0xFFE6E6E6, 0xFFA0A0A0, 0xFF000000, 0xFF141414, 0xFFF6F7FB),
-        preset("mint", "Мята", 0xFF0E8F6E, 0xFF22B08A, 0xFFF0FAF6, 0xFFFFFFFF, 0xFF10302A),
-        preset("peach", "Персик", 0xFFC4532D, 0xFFE0764A, 0xFFFFF5F0, 0xFFFFFFFF, 0xFF3A1F16),
-        preset("lavender", "Лаванда", 0xFF6D4FD1, 0xFF8E72E8, 0xFFF5F2FF, 0xFFFFFFFF, 0xFF221A40),
-        preset("arctic-glass", "Арктическое стекло", 0xFF2878D0, 0xFF78B8F2, 0xFFEAF4FF, 0xFFDCEBFA, 0xFF142B45),
-        preset("pearl-glass", "Жемчуг", 0xFF697F9D, 0xFFA8BBD0, 0xFFF4F6FA, 0xFFE7ECF3, 0xFF202B3A),
-        preset("rose-glass", "Розовое стекло", 0xFFC65383, 0xFFF09BB8, 0xFFFFF0F5, 0xFFF7DDE8, 0xFF3B2030),
-        preset("sky-glass", "Небесное стекло", 0xFF278BC4, 0xFF70C7E9, 0xFFEAF8FF, 0xFFD9F0FA, 0xFF163447),
-        preset("sage-glass", "Шалфей", 0xFF477E69, 0xFF8BC4A6, 0xFFF0F7F2, 0xFFDCEBE1, 0xFF1E382B),
-        preset("sand-glass", "Песок", 0xFF9B7048, 0xFFD3A77A, 0xFFFAF3E9, 0xFFEFE2D0, 0xFF3C2B1D),
-        preset("cobalt-night", "Кобальтовая ночь", 0xFF4D8DFF, 0xFF9DBBFF, 0xFF080F22, 0xFF182744, 0xFFF4F7FF),
-        preset("carbon-glass", "Угольное стекло", 0xFFB5C4D8, 0xFF7F9AB8, 0xFF111820, 0xFF263440, 0xFFF4F7FA),
-        preset("violet-night", "Фиолетовая ночь", 0xFF9A7BFF, 0xFFC0AFFF, 0xFF100D20, 0xFF29213F, 0xFFF7F4FF),
-        preset("cherry-night", "Вишнёвый лёд", 0xFFE36D91, 0xFFFFAAC0, 0xFF1B0D16, 0xFF321A29, 0xFFFFF4F7),
-        preset("lime-dark", "Лайм", 0xFF9BCB45, 0xFFC8E58A, 0xFF10170A, 0xFF27351A, 0xFFF5F9EE)
+        palette(
+            "nexo", 0xFF1769D2, 0xFF45A5E8,
+            0xFFF1F6FC, 0xFFFFFFFF, 0xFF10243B,
+            0xFF070B16, 0xFF121A2B, 0xFFF4F7FF
+        ),
+        palette(
+            "ocean", 0xFF168BC4, 0xFF53C2E8,
+            0xFFEDF8FD, 0xFFFFFFFF, 0xFF12364A,
+            0xFF061A2B, 0xFF102B45, 0xFFF1F8FF
+        ),
+        palette(
+            "indigo", 0xFF6554C0, 0xFF9B8BF2,
+            0xFFF4F2FC, 0xFFFFFFFF, 0xFF292344,
+            0xFF100D20, 0xFF29213F, 0xFFF7F4FF
+        )
     )
 
-    val default: NexoThemeConfig get() = presets.first().config
+    val defaultDay: NexoThemeConfig get() = presets.first().dayConfig
+    val defaultNight: NexoThemeConfig get() = presets.first().nightConfig
 
-    var config by mutableStateOf(default)
+    var dayConfig by mutableStateOf(defaultDay)
         private set
+    var nightConfig by mutableStateOf(defaultNight)
+        private set
+    var config by mutableStateOf(defaultNight)
+        private set
+
+    var mode by mutableStateOf(ThemeMode.SCHEDULED)
+        private set
+    var style by mutableStateOf(ThemeStyle.GLASS)
+        private set
+    var glassTransparency by mutableStateOf(18)
+        private set
+    var dayStartMinute by mutableStateOf(7 * 60)
+        private set
+    var nightStartMinute by mutableStateOf(20 * 60)
+        private set
+    var activePalette by mutableStateOf(ThemePalette.NIGHT)
+        private set
+
+    fun paletteConfig(target: ThemePalette): NexoThemeConfig =
+        if (target == ThemePalette.DAY) dayConfig else nightConfig
 
     fun init(context: Context) {
         val p = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs = p
         ChatPrefs.init(context)
-        val savedPreset = p.getString("preset", "") ?: ""
-        if (!p.contains("accent") || (savedPreset.isNotBlank() && savedPreset != "custom")) {
-            // Переводим старые встроенные темы на новую фирменную синюю палитру.
-            val migrated = presets.firstOrNull { it.id == savedPreset }?.config ?: default
-            update(migrated)
-            return
+
+        mode = p.getString("appearance_mode", ThemeMode.SCHEDULED.name)
+            ?.let { saved -> ThemeMode.values().firstOrNull { it.name == saved } }
+            ?: ThemeMode.SCHEDULED
+        style = p.getString("appearance_style", null)
+            ?.let { saved -> ThemeStyle.values().firstOrNull { it.name == saved } }
+            ?: if (p.getBoolean("glass", true)) ThemeStyle.GLASS else ThemeStyle.STANDARD
+        glassTransparency = p.getInt("glass_transparency", 18).coerceIn(8, 40)
+        dayStartMinute = p.getInt("day_start_minute", 7 * 60).coerceIn(0, 1439)
+        nightStartMinute = p.getInt("night_start_minute", 20 * 60).coerceIn(0, 1439)
+        if (dayStartMinute == nightStartMinute) nightStartMinute = (dayStartMinute + 60) % 1440
+
+        val savedDay = readPalette(p, "day")
+        val savedNight = readPalette(p, "night")
+        if (savedDay != null && savedNight != null) {
+            dayConfig = savedDay
+            nightConfig = savedNight
+        } else {
+            migrateLegacyPalette(p)
+            savePalette(ThemePalette.DAY, dayConfig)
+            savePalette(ThemePalette.NIGHT, nightConfig)
         }
-        val d = default
-        fun col(key: String, def: Color) = if (p.contains(key)) Color(p.getInt(key, def.toArgb())) else def
-        fun colOrNull(key: String) = if (p.contains(key)) Color(p.getInt(key, 0)) else null
-        applyConfig(
-            NexoThemeConfig(
-                presetId = "custom",
-                accent = col("accent", d.accent),
-                accent2 = col("accent2", d.accent2),
-                background = col("background", d.background),
-                card = col("card", d.card),
-                text = col("text", d.text),
-                glass = p.getBoolean("glass", true),
-                bubbleMine = colOrNull("bubbleMine"),
-                bubbleOther = colOrNull("bubbleOther")
-            )
+        refreshByTime()
+    }
+
+    private fun readPalette(p: SharedPreferences, prefix: String): NexoThemeConfig? {
+        val key = "${prefix}_accent"
+        if (!p.contains(key)) return null
+        fun color(name: String, fallback: Color): Color =
+            if (p.contains("${prefix}_${name}")) Color(p.getInt("${prefix}_${name}", fallback.toArgb())) else fallback
+        fun optionalColor(name: String): Color? =
+            if (p.contains("${prefix}_${name}")) Color(p.getInt("${prefix}_${name}", 0)) else null
+        val fallback = if (prefix == "day") defaultDay else defaultNight
+        return NexoThemeConfig(
+            presetId = p.getString("${prefix}_preset", "custom") ?: "custom",
+            accent = color("accent", fallback.accent),
+            accent2 = color("accent2", fallback.accent2),
+            background = color("background", fallback.background),
+            card = color("card", fallback.card),
+            text = color("text", fallback.text),
+            bubbleMine = optionalColor("bubble_mine"),
+            bubbleOther = optionalColor("bubble_other"),
+            glass = style == ThemeStyle.GLASS
         )
     }
 
-    fun update(newConfig: NexoThemeConfig) {
-        applyConfig(newConfig)
-        val e = prefs?.edit() ?: return
-        e.putString("preset", newConfig.presetId)
-        e.putInt("accent", newConfig.accent.toArgb())
-        e.putInt("accent2", newConfig.accent2.toArgb())
-        e.putInt("background", newConfig.background.toArgb())
-        e.putInt("card", newConfig.card.toArgb())
-        e.putInt("text", newConfig.text.toArgb())
-        e.putBoolean("glass", newConfig.glass)
-        if (newConfig.bubbleMine != null) e.putInt("bubbleMine", newConfig.bubbleMine.toArgb()) else e.remove("bubbleMine")
-        if (newConfig.bubbleOther != null) e.putInt("bubbleOther", newConfig.bubbleOther.toArgb()) else e.remove("bubbleOther")
-        e.apply()
+    /** Переносит прежнюю единственную тему в соответствующий профиль день/ночь. */
+    private fun migrateLegacyPalette(p: SharedPreferences) {
+        val oldPreset = p.getString("preset", "") ?: ""
+        val oldConfig = if (p.contains("accent")) {
+            fun color(key: String, fallback: Color) =
+                if (p.contains(key)) Color(p.getInt(key, fallback.toArgb())) else fallback
+            NexoThemeConfig(
+                presetId = if (oldPreset in presets.map { it.id }) oldPreset else "custom",
+                accent = color("accent", defaultNight.accent),
+                accent2 = color("accent2", defaultNight.accent2),
+                background = color("background", defaultNight.background),
+                card = color("card", defaultNight.card),
+                text = color("text", defaultNight.text),
+                bubbleMine = if (p.contains("bubbleMine")) Color(p.getInt("bubbleMine", 0)) else null,
+                bubbleOther = if (p.contains("bubbleOther")) Color(p.getInt("bubbleOther", 0)) else null
+            )
+        } else {
+            presets.firstOrNull { it.id == oldPreset }?.nightConfig ?: defaultNight
+        }
+
+        if (oldConfig.background.luminance() > 0.5f) {
+            dayConfig = oldConfig
+            nightConfig = defaultNight
+        } else {
+            dayConfig = defaultDay
+            nightConfig = oldConfig
+        }
     }
 
-    fun reset() = update(default)
+    private fun savePalette(target: ThemePalette, value: NexoThemeConfig) {
+        val prefix = if (target == ThemePalette.DAY) "day" else "night"
+        val editor = prefs?.edit() ?: return
+        editor.putString("${prefix}_preset", value.presetId)
+            .putInt("${prefix}_accent", value.accent.toArgb())
+            .putInt("${prefix}_accent2", value.accent2.toArgb())
+            .putInt("${prefix}_background", value.background.toArgb())
+            .putInt("${prefix}_card", value.card.toArgb())
+            .putInt("${prefix}_text", value.text.toArgb())
+        if (value.bubbleMine != null) editor.putInt("${prefix}_bubble_mine", value.bubbleMine.toArgb())
+        else editor.remove("${prefix}_bubble_mine")
+        if (value.bubbleOther != null) editor.putInt("${prefix}_bubble_other", value.bubbleOther.toArgb())
+        else editor.remove("${prefix}_bubble_other")
+        editor.apply()
+    }
 
-    private fun sameBase(a: NexoThemeConfig, b: NexoThemeConfig) =
-        a.accent == b.accent && a.accent2 == b.accent2 && a.background == b.background &&
-            a.card == b.card && a.text == b.text
+    private fun persistAppearance() {
+        prefs?.edit()
+            ?.putString("appearance_mode", mode.name)
+            ?.putString("appearance_style", style.name)
+            ?.putInt("glass_transparency", glassTransparency)
+            ?.putInt("day_start_minute", dayStartMinute)
+            ?.putInt("night_start_minute", nightStartMinute)
+            ?.putBoolean("glass", style == ThemeStyle.GLASS)
+            ?.apply()
+    }
 
-    private fun applyConfig(c: NexoThemeConfig) {
+    fun updateMode(value: ThemeMode) {
+        mode = value
+        persistAppearance()
+        refreshByTime()
+    }
+
+    fun updateStyle(value: ThemeStyle) {
+        style = value
+        persistAppearance()
+        refreshByTime()
+    }
+
+    fun updateGlassTransparency(value: Int) {
+        glassTransparency = value.coerceIn(8, 40)
+        persistAppearance()
+        refreshByTime()
+    }
+
+    fun updateDayStartMinute(value: Int) {
+        val safe = value.coerceIn(0, 1439)
+        if (safe == nightStartMinute) return
+        dayStartMinute = safe
+        persistAppearance()
+        refreshByTime()
+    }
+
+    fun updateNightStartMinute(value: Int) {
+        val safe = value.coerceIn(0, 1439)
+        if (safe == dayStartMinute) return
+        nightStartMinute = safe
+        persistAppearance()
+        refreshByTime()
+    }
+
+    fun refreshByTime(now: LocalTime = LocalTime.now()) {
+        val minute = now.hour * 60 + now.minute
+        val isDay = when (mode) {
+            ThemeMode.DAY_ONLY -> true
+            ThemeMode.NIGHT_ONLY -> false
+            ThemeMode.SCHEDULED -> isDaytimeBySchedule(minute, dayStartMinute, nightStartMinute)
+        }
+        val target = if (isDay) ThemePalette.DAY else ThemePalette.NIGHT
+        activePalette = target
+        val selected = if (target == ThemePalette.DAY) dayConfig else nightConfig
+        applyConfig(selected)
+    }
+
+    fun updatePalette(target: ThemePalette, newConfig: NexoThemeConfig) {
+        val normalized = newConfig.copy(glass = style == ThemeStyle.GLASS)
+        if (target == ThemePalette.DAY) dayConfig = normalized else nightConfig = normalized
+        savePalette(target, normalized)
+        if (activePalette == target) applyConfig(normalized)
+    }
+
+    /** Совместимость с существующими вызовами: меняет активную палитру. */
+    fun update(newConfig: NexoThemeConfig) = updatePalette(activePalette, newConfig)
+
+    fun resetPalette(target: ThemePalette) {
+        updatePalette(target, if (target == ThemePalette.DAY) defaultDay else defaultNight)
+    }
+
+    fun reset() = resetPalette(activePalette)
+
+    private fun applyConfig(value: NexoThemeConfig) {
+        val glass = style == ThemeStyle.GLASS
+        val alpha = if (glass) 1f - glassTransparency / 100f else 1f
+        val c = value.copy(glass = glass)
         config = c
+
         val bg = c.background
         val text = c.text
-        if (sameBase(c, default)) {
-            NexoColors.DeepNavy = Color(0xFF070B16)
-            NexoColors.SurfaceBar = Color(0xFF0A0F1D).copy(alpha = if (c.glass) 0.88f else 1f)
-            NexoColors.GraphiteCard = Color(0xFF121A2B).copy(alpha = if (c.glass) 0.82f else 1f)
-            NexoColors.GraphiteElevated = Color(0xFF1A2438)
-            NexoColors.CardBorder = Color(0xFF222E47)
-            NexoColors.Turquoise = Color(0xFF0A6CFF)
-            NexoColors.TurquoiseDim = Color(0xFF0E2A5E)
-            NexoColors.Purple = Color(0xFF4DB5FF)
-            NexoColors.PurpleDim = Color(0xFF163A63)
-            NexoColors.TextPrimary = Color(0xFFF4F7FF)
-            NexoColors.TextSecondary = Color(0xFFA3B0C8)
-        } else {
-            NexoColors.DeepNavy = bg
-            NexoColors.SurfaceBar = lerp(bg, text, 0.04f).copy(alpha = if (c.glass) 0.88f else 1f)
-            NexoColors.GraphiteCard = c.card.copy(alpha = if (c.glass) 0.82f else 1f)
-            NexoColors.GraphiteElevated = lerp(c.card, text, 0.06f).copy(alpha = if (c.glass) 0.90f else 1f)
-            NexoColors.CardBorder = lerp(c.card, text, 0.12f)
-            NexoColors.Turquoise = c.accent
-            NexoColors.TurquoiseDim = lerp(bg, c.accent, 0.30f)
-            NexoColors.Purple = c.accent2
-            NexoColors.PurpleDim = lerp(bg, c.accent2, 0.30f)
-            NexoColors.TextPrimary = text
-            NexoColors.TextSecondary = lerp(text, bg, 0.40f)
-        }
+        NexoColors.DeepNavy = bg
+        NexoColors.SurfaceBar = lerp(bg, text, 0.035f).copy(alpha = alpha)
+        NexoColors.GraphiteCard = c.card.copy(alpha = alpha)
+        NexoColors.GraphiteElevated = lerp(c.card, text, 0.065f).copy(alpha = (alpha + 0.08f).coerceAtMost(1f))
+        NexoColors.CardBorder = lerp(c.card, text, if (glass) 0.22f else 0.12f)
+        NexoColors.Turquoise = c.accent
+        NexoColors.TurquoiseDim = lerp(bg, c.accent, 0.20f)
+        NexoColors.Purple = c.accent2
+        NexoColors.PurpleDim = lerp(bg, c.accent2, 0.18f)
+        NexoColors.TextPrimary = text
+        NexoColors.TextSecondary = lerp(text, bg, 0.42f)
         NexoColors.OnAccent = if (c.accent.luminance() > 0.45f) Color(0xFF0A101F) else Color.White
-        NexoColors.BubbleMine = c.bubbleMine ?: if (sameBase(c, default)) Color(0xFF0E4AB8) else NexoColors.TurquoiseDim
-        NexoColors.BubbleOther = c.bubbleOther ?: if (sameBase(c, default)) Color(0xFF161F31) else NexoColors.GraphiteCard
-        NexoColors.IsLight = bg.luminance() > 0.5f
-        NexoColors.GlassMode = c.glass
+        val isLight = bg.luminance() > 0.5f
+        NexoColors.BubbleMine = c.bubbleMine ?: lerp(c.card, c.accent, if (isLight) 0.16f else 0.34f)
+        NexoColors.BubbleOther = c.bubbleOther ?: c.card
+        NexoColors.IsLight = isLight
+        NexoColors.GlassMode = glass
     }
 }
 
