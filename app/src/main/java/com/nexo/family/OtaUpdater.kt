@@ -13,14 +13,11 @@ import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.TimeUnit
 
- /**
- * Selects the primary Krug APK asset, falling back to the legacy filename
- * so already-installed older clients can move to the renamed update channel.
+/**
+ * Selects the APK asset published by current Krug releases.
  */
-internal fun resolveOtaApkUrl(assets: List<Pair<String, String>>): String? {
-    return assets.firstOrNull { it.first == "Krug.apk" && it.second.isNotBlank() }?.second
-        ?: assets.firstOrNull { it.first == "NEXO-Family.apk" && it.second.isNotBlank() }?.second
-}
+internal fun resolveKrugApkUrl(assets: List<Pair<String, String>>): String? =
+    assets.firstOrNull { it.first == "Krug.apk" && it.second.isNotBlank() }?.second
 
 data class OtaUpdateInfo(
     val tag: String,
@@ -54,9 +51,8 @@ object OtaUpdater {
                     val asset = assets.optJSONObject(index) ?: return@mapNotNull null
                     asset.optString("name") to asset.optString("browser_download_url")
                 }
-                // Prefer the new Krug asset, but keep old clients/releases compatible
-                // during the transition from the former NEXO-Family filename.
-                val apkUrl = resolveOtaApkUrl(assetEntries)
+                // Current releases publish the signed APK under this name only.
+                val apkUrl = resolveKrugApkUrl(assetEntries)
                 val versionParts = Regex("v?(\\d+)\\.(\\d+)\\.(\\d+)").find(tag)
                 val code = versionParts?.let {
                     val major = it.groupValues[1].toLong()
