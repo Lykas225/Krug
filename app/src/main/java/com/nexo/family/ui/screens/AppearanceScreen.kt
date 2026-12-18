@@ -378,7 +378,7 @@ fun AppearanceScreen(onBack: () -> Unit) {
                 NexoCard {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("Гарнитура", color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold)
-                        val fonts = listOf("system" to "Системный", "serif" to "С засечками", "mono" to "Моноширинный", "rounded" to "Мягкий")
+                        val fonts = listOf("system" to "Системный", "serif" to "С засечками", "mono" to "Моноширинный", "rounded" to "Рукописный")
                         fonts.chunked(2).forEach { line ->
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                 line.forEach { (id, label) ->
