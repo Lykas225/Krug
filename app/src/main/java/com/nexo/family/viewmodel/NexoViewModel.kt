@@ -78,6 +78,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
     private var gamePollingJob: Job? = null
     private var recentGamesLoadJob: Job? = null
     private var recentGamesRequestId: Long = 0L
+    private val submittingOnlineGameSessions = ConcurrentHashMap.newKeySet<String>()
     private var activeOnlineGameSessionId: String? = null
     private var listPollingJob: Job? = null
 
@@ -859,12 +860,13 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.value.onlineGameSession?.id != sessionId
         ) return
         val gameType = _uiState.value.onlineGameSession?.takeIf { it.id == sessionId }?.gameType ?: return
+        if (!submittingOnlineGameSessions.add(sessionId)) return
         _uiState.update { state ->
             if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameError = null) else state
         }
         viewModelScope.launch {
-            if (activeOnlineGameSessionId != sessionId) return@launch
             try {
+                if (activeOnlineGameSessionId != sessionId) return@launch
                 when (val result = client.submitGameMove(
                     config, authSession.accessToken, sessionId,
                     JSONObject(moveJson), JSONObject(newStateJson),
@@ -885,6 +887,8 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                 _uiState.update { state ->
                     if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameError = "Не удалось подготовить ход.") else state
                 }
+            } finally {
+                submittingOnlineGameSessions.remove(sessionId)
             }
         }
     }
@@ -894,21 +898,26 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         val authSession = storage.getSession()
         if (!config.isConfigured || authSession == null || activeOnlineGameSessionId != sessionId || cell !in 0..99) return
         if (_uiState.value.onlineGameSession?.let { it.id == sessionId && it.gameType == "battleship" } != true) return
+        if (!submittingOnlineGameSessions.add(sessionId)) return
         _uiState.update { it.copy(onlineGameError = null) }
         viewModelScope.launch {
-            if (activeOnlineGameSessionId != sessionId) return@launch
-            when (val result = client.submitBattleshipShot(config, authSession.accessToken, sessionId, cell)) {
-                is ApiResult.Success -> {
-                    _uiState.update { state ->
-                        if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameSession = result.data, onlineGameError = null)
+            try {
+                if (activeOnlineGameSessionId != sessionId) return@launch
+                when (val result = client.submitBattleshipShot(config, authSession.accessToken, sessionId, cell)) {
+                    is ApiResult.Success -> {
+                        _uiState.update { state ->
+                            if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameSession = result.data, onlineGameError = null)
+                            else state
+                        }
+                        if (result.data.status == "finished") loadRecentOnlineGames(force = true)
+                    }
+                    is ApiResult.Error -> _uiState.update { state ->
+                        if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameError = result.message)
                         else state
                     }
-                    if (result.data.status == "finished") loadRecentOnlineGames(force = true)
                 }
-                is ApiResult.Error -> _uiState.update { state ->
-                    if (state.onlineGameSession?.id == sessionId) state.copy(onlineGameError = result.message)
-                    else state
-                }
+            } finally {
+                submittingOnlineGameSessions.remove(sessionId)
             }
         }
     }
