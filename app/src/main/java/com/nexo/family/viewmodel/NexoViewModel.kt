@@ -742,7 +742,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
     fun openOnlineGameSession(sessionId: String) {
         val config = storage.getServerConfig()
         val authSession = storage.getSession()
-        if (!config.isConfigured || authSession == null || activeOnlineGameSessionId != sessionId || sessionId.isBlank()) return
+        if (!config.isConfigured || authSession == null || sessionId.isBlank()) return
 
         activeOnlineGameSessionId = sessionId
         gameSessionLoadJob?.cancel()
