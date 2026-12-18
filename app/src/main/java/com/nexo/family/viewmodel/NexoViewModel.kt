@@ -797,11 +797,13 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
             if (activeOnlineGameSessionId != sessionId) return@launch
             if (shouldPoll && isActive) {
                 gamePollingJob = viewModelScope.launch {
+                    var pollingDelayMs = 1200L
                     while (isActive && activeOnlineGameSessionId == sessionId) {
-                        delay(1200)
+                        delay(pollingDelayMs)
                         when (val refreshed = client.fetchGameSession(config, authSession.accessToken, sessionId)) {
                             is ApiResult.Success -> {
                                 if (activeOnlineGameSessionId != sessionId) break
+                                pollingDelayMs = 1200L
                                 _uiState.update { state ->
                                     if (state.onlineGameSession?.id == sessionId) {
                                         state.copy(onlineGameSession = refreshed.data, onlineGameError = null)
@@ -828,9 +830,12 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                                     break
                                 }
                             }
-                            is ApiResult.Error -> _uiState.update { state ->
-                                if (activeOnlineGameSessionId == sessionId && state.onlineGameSession?.id == sessionId) state.copy(onlineGameError = refreshed.message)
-                                else state
+                            is ApiResult.Error -> {
+                                _uiState.update { state ->
+                                    if (activeOnlineGameSessionId == sessionId && state.onlineGameSession?.id == sessionId) state.copy(onlineGameError = refreshed.message)
+                                    else state
+                                }
+                                pollingDelayMs = (pollingDelayMs * 2).coerceAtMost(8_000L)
                             }
                         }
                     }
