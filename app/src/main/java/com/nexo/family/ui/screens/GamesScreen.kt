@@ -163,9 +163,14 @@ fun GamesScreen(
                 if (isOnlineGameLoading) CircularProgressIndicator(color = NexoColors.Turquoise)
                 Text(
                     onlineGameError ?: "Подключаем игровую партию…",
-                    color = NexoColors.TextSecondary,
+                    color = if (onlineGameError != null) MaterialTheme.colorScheme.error else NexoColors.TextSecondary,
                     modifier = Modifier.padding(top = 12.dp)
                 )
+                if (!isOnlineGameLoading && !onlineGameError.isNullOrBlank()) {
+                    TextButton(onClick = {
+                        activeOnlineSessionId?.let(onOpenOnlineSession)
+                    }) { Text("Повторить подключение", color = NexoColors.Turquoise) }
+                }
                 TextButton(onClick = {
                     activeOnlineSessionId = null
                     selectedGame = null
