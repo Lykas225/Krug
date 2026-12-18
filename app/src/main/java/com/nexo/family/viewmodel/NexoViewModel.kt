@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -80,6 +81,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
     private var recentGamesRequestId: Long = 0L
     private val submittingOnlineGameSessions = ConcurrentHashMap.newKeySet<String>()
     private val creatingOnlineGameInvites = ConcurrentHashMap.newKeySet<String>()
+    private val onlineGameInviteJobs = ConcurrentHashMap.newKeySet<Job>()
     private var activeOnlineGameSessionId: String? = null
     private var listPollingJob: Job? = null
 
@@ -98,6 +100,8 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         gamePollingJob?.cancel()
         recentGamesLoadJob?.cancel()
         recentGamesRequestId++
+        onlineGameInviteJobs.toList().forEach { it.cancel() }
+        onlineGameInviteJobs.clear()
         submittingOnlineGameSessions.clear()
         creatingOnlineGameInvites.clear()
         voiceHelper.releaseAll()
@@ -403,6 +407,9 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         recentGamesLoadJob?.cancel()
         recentGamesLoadJob = null
         recentGamesRequestId++
+        onlineGameInviteJobs.toList().forEach { it.cancel() }
+        onlineGameInviteJobs.clear()
+        creatingOnlineGameInvites.clear()
         val config = storage.getServerConfig()
         val session = storage.getSession()
         viewModelScope.launch {
@@ -675,7 +682,8 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         }
         val inviteKey = "$chatId:$gameType"
         if (!creatingOnlineGameInvites.add(inviteKey)) return
-        viewModelScope.launch {
+        lateinit var inviteJob: Job
+        inviteJob = viewModelScope.launch(start = CoroutineStart.LAZY) {
             try {
                 val initialState = if (gameType == "tic_tac_toe") {
                 JSONObject()
@@ -723,8 +731,11 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                 }
             } finally {
                 creatingOnlineGameInvites.remove(inviteKey)
+                onlineGameInviteJobs.remove(inviteJob)
             }
         }
+        onlineGameInviteJobs.add(inviteJob)
+        inviteJob.start()
     }
 
     fun loadRecentOnlineGames(force: Boolean = false) {
