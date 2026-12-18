@@ -1091,9 +1091,13 @@ private fun chooseChessComputerMove(
                 val nextRights = chessNextCastlingRights(castlingRights, moving, from, to, captured)
                 val nextEnPassant = if (moving == "bP" && kotlin.math.abs(to - from) == 16) (from + to) / 2 else null
                 val checkBonus = if (chessIsInCheck(nextBoard, "w")) 35 else 0
+                val mateBonus = if (
+                    chessIsInCheck(nextBoard, "w") &&
+                    !chessHasLegalMove(nextBoard, "w", nextRights, nextEnPassant)
+                ) 10_000 else 0
                 val promotionBonus = if (promotion != null) 700 else 0
                 val centerBonus = 7 - (kotlin.math.abs(3 - to / 8) + kotlin.math.abs(3 - to % 8))
-                Candidate(from, to, materialScore(nextBoard) + checkBonus + promotionBonus + centerBonus)
+                Candidate(from, to, materialScore(nextBoard) + checkBonus + mateBonus + promotionBonus + centerBonus)
             }.filterNotNull()
         }
 

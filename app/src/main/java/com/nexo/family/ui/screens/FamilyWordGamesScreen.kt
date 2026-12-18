@@ -180,7 +180,11 @@ private fun FamilyWordRoomScreen(
             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(when (room.status) {
                     "waiting" -> "Можно начать после подключения участника"
-                    "active" -> if (memberIds.size == 1) "Вы играете один · семья может присоединиться позже" else "Общая игра семьи"
+                    "active" -> when {
+                        isWords -> "Ход: " + (room.currentTurnUserId?.let { names[it] } ?: "участник")
+                        memberIds.size == 1 -> "Вы играете один · семья может присоединиться позже"
+                        else -> "Общая игра семьи"
+                    }
                     "finished" -> "Игра завершена"
                     else -> if (isWords) "Ход: " + (room.currentTurnUserId?.let { names[it] } ?: "участник") else "Общая головоломка команды"
                 }, color = NexoColors.Turquoise, fontWeight = FontWeight.Bold)
