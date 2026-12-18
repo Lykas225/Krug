@@ -576,10 +576,10 @@ private fun LazyGamesList(
 ) {
     val solo = audience == GamesAudience.SOLO
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("Игры", color = NexoColors.TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Text("Игры", color = NexoColors.TextPrimary, fontSize = 28.sp, fontWeight = FontWeight.Bold)
         Text("Выберите, с кем играть", color = NexoColors.TextSecondary, fontSize = 13.sp)
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -610,8 +610,8 @@ private fun LazyGamesList(
         }
 
         NexoCard(
-            containerColor = if (solo) NexoColors.Purple.copy(alpha = 0.12f) else NexoColors.Turquoise.copy(alpha = 0.10f),
-            borderColor = NexoColors.Turquoise.copy(alpha = 0.32f)
+            containerColor = NexoColors.GraphiteCard,
+            borderColor = NexoColors.CardBorder
         ) {
             Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(
@@ -640,13 +640,13 @@ private fun LazyGamesList(
 
         NexoCard(
             onClick = { onSelect("Семейные игры") },
-            containerColor = NexoColors.Purple.copy(alpha = 0.12f),
-            borderColor = NexoColors.Turquoise.copy(alpha = 0.50f)
+            containerColor = NexoColors.GraphiteCard,
+            borderColor = NexoColors.CardBorder
         ) {
             Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier.size(48.dp).clip(RoundedCornerShape(15.dp))
-                        .background(NexoColors.Turquoise.copy(alpha = 0.16f)),
+                        .background(NexoColors.TurquoiseDim),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(Icons.Rounded.Groups, null, tint = NexoColors.Turquoise, modifier = Modifier.size(28.dp))
@@ -731,7 +731,7 @@ private fun LazyGamesList(
                 Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         Modifier.size(46.dp).clip(RoundedCornerShape(14.dp))
-                            .background(NexoColors.Turquoise.copy(alpha = 0.13f)),
+                            .background(NexoColors.TurquoiseDim),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(game.icon, null, tint = NexoColors.Turquoise, modifier = Modifier.size(24.dp))
