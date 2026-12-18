@@ -2528,6 +2528,12 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             when (val res = client.deleteChatMessage(config, session.accessToken, messageId)) {
                 is ApiResult.Success -> {
+                    _uiState.update { state ->
+                        val remaining = state.messagesByChat[chatId].orEmpty().filterNot { it.id == messageId }
+                        state.copy(messagesByChat = state.messagesByChat.toMutableMap().apply {
+                            put(chatId, remaining)
+                        })
+                    }
                     loadMessagesOnce(config, session, chatId)
                     refreshChatsOnlySuspend(config, session)
                 }
