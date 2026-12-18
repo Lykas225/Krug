@@ -530,7 +530,21 @@ com.nexo.family.ui.screens.MediaEditHost(onSave = { uri, photo -> vm.sendMediaFr
                                             onCloseOnlineGame = { vm.closeOnlineGameSession() },
                                             onCancelOnlineInvite = { vm.cancelOnlineGameInvite(it) },
                                             onSubmitBattleshipShot = { id, cell -> vm.submitOnlineBattleshipShot(id, cell) },
-                                            onRematch = { chatId, gameType -> vm.createOnlineGameInvite(chatId, gameType) }
+                                            onRematch = { chatId, gameType -> vm.createOnlineGameInvite(chatId, gameType) },
+                                            familyId = state.familyId,
+                                            familyMembers = state.members,
+                                            familyWordGameRooms = state.familyWordGameRooms,
+                                            activeFamilyWordGameRoom = state.activeFamilyWordGameRoom,
+                                            isFamilyWordGamesLoading = state.isFamilyWordGamesLoading,
+                                            familyWordGamesError = state.familyWordGamesError,
+                                            onLoadFamilyWordGames = { vm.loadFamilyWordGames(force = true) },
+                                            onCreateFamilyWordGame = { vm.createFamilyWordGame(it) },
+                                            onOpenFamilyWordGameRoom = { vm.openFamilyWordGameRoom(it) },
+                                            onJoinFamilyWordGame = { vm.joinFamilyWordGame(it) },
+                                            onRefreshFamilyWordGameRoom = { vm.refreshFamilyWordGameRoom(it) },
+                                            onSubmitFamilyWordGameAnswer = { id, entry, answer -> vm.submitFamilyWordGameAnswer(id, entry, answer) },
+                                            onSubmitFamilyWordChainWord = { id, word -> vm.submitFamilyWordChainWord(id, word) },
+                                            onCloseFamilyWordGameRoom = { vm.closeFamilyWordGameRoom() }
                                         )
 
                                         NexoTab.SETTINGS -> ProfileScreen(
