@@ -32,7 +32,7 @@ values
     jsonb_build_object('id','h1','number',1,'direction','across','row',1,'col',0,'length',3,'clue','Овощ с острым вкусом'),
     jsonb_build_object('id','v1','number',2,'direction','down','row',1,'col',2,'length',3,'clue','Крупное морское животное с плавниками'),
     jsonb_build_object('id','h2','number',3,'direction','across','row',3,'col',0,'length',3,'clue','Повседневная жизнь и уклад'),
-    jsonb_build_object('v2','number',4,'direction','down','row',1,'col',0,'length',3,'clue','Передняя часть головы'),
+    jsonb_build_object('id','v2','number',4,'direction','down','row',1,'col',0,'length',3,'clue','Передняя часть головы'),
     jsonb_build_object('id','h3','number',5,'direction','across','row',2,'col',0,'length',5,'clue','Чувство, когда человека обидели')
   )),
   jsonb_build_object('answers',jsonb_build_object('h1','ЛУК','v1','КИТ','h2','БЫТ','v2','ЛОБ','h3','ОБИДА')),
