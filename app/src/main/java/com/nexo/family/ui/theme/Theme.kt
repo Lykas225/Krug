@@ -125,9 +125,11 @@ private val NexoShapes = Shapes(
 fun NexoTheme(content: @Composable () -> Unit) {
     ThemeManager.config // перерисовать при смене активной палитры
     val mode = ThemeManager.mode
+    val style = ThemeManager.style
+    val glassTransparency = ThemeManager.glassTransparency
     val dayStart = ThemeManager.dayStartMinute
     val nightStart = ThemeManager.nightStartMinute
-    LaunchedEffect(mode, dayStart, nightStart) {
+    LaunchedEffect(mode, style, glassTransparency, dayStart, nightStart) {
         while (true) {
             ThemeManager.refreshByTime()
             delay(30_000L)
