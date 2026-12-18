@@ -56,6 +56,8 @@ Do not modify without explicit, specific maintainer approval:
 - Supabase SQL migrations, database schema, RLS policies, production data, or auth settings.
 - Supabase/Firebase credentials, GitHub secrets, keystore files, signing configuration, or release signing.
 - GitHub workflow permissions, branch protection, repository security settings, or the signed OTA workflow.
-- Application ID/package name, OTA protocol, `Krug.apk` is the primary APK release asset. Keep the temporary `NEXO-Family.apk` compatibility alias until older installed OTA clients have had a chance to update. Do not remove the alias without a transition plan. Encryption, session storage, authentication, or call signaling/permissions.
+- Application ID/package name, OTA protocol, or signing identity.
+- Primary APK release asset name (`Krug.apk`) and the temporary compatibility alias (`NEXO-Family.apk`); changing or removing either requires explicit maintainer approval and a backward-compatibility plan.
+- Encryption, session storage, authentication, or call signaling/permissions.
 
 Never request, print, copy, or commit secrets. Never use a Supabase service-role key. Never disable RLS.
