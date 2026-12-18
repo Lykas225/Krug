@@ -477,7 +477,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                         is ApiResult.Success -> pRes.data
                         is ApiResult.Error -> bundle.chats
                     }
-                    val uiChats = mapRemoteChats(previewChats, palette)
+                    val uiChats = mapRemoteChats(previewChats, palette, familyId = bundle.familyId)
                     val myRoleEnum = when (bundle.myRole) {
                         "owner" -> MemberRole.OWNER
                         "admin" -> MemberRole.ADMIN
@@ -1918,8 +1918,13 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun mapRemoteChats(chats: List<RemoteChat>, palette: List<Color>, unreadCounts: Map<String, Int> = emptyMap()): List<ChatPreview> {
-        val famId = _uiState.value.familyId
+    private fun mapRemoteChats(
+        chats: List<RemoteChat>,
+        palette: List<Color>,
+        unreadCounts: Map<String, Int> = emptyMap(),
+        familyId: String? = _uiState.value.familyId
+    ): List<ChatPreview> {
+        val famId = familyId
         return chats.mapIndexed { idx, c ->
             val isFam = c.kind == "family"
             val encryptionKey = resolveChatEncryptionKey(c.encryptionScope, c.id, famId)
