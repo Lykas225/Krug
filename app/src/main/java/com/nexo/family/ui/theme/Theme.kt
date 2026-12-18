@@ -112,15 +112,6 @@ private fun nexoTypography(): Typography = Typography(
     )
 )
 
-/** Общие скругления Material 3: от небольших меток до крупных поверхностей. */
-private val NexoShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp)
-)
-
 @Composable
 fun NexoTheme(content: @Composable () -> Unit) {
     ThemeManager.config // перерисовать при смене активной палитры
@@ -129,6 +120,14 @@ fun NexoTheme(content: @Composable () -> Unit) {
     val glassTransparency = ThemeManager.glassTransparency
     val dayStart = ThemeManager.dayStartMinute
     val nightStart = ThemeManager.nightStartMinute
+    val cornerRadius = ThemeManager.cardCornerRadius.dp
+    val shapes = Shapes(
+        extraSmall = RoundedCornerShape(cornerRadius * 0.3f),
+        small = RoundedCornerShape(cornerRadius * 0.5f),
+        medium = RoundedCornerShape(cornerRadius * 0.75f),
+        large = RoundedCornerShape(cornerRadius),
+        extraLarge = RoundedCornerShape(cornerRadius * 1.25f)
+    )
     LaunchedEffect(mode, style, glassTransparency, dayStart, nightStart) {
         while (true) {
             ThemeManager.refreshByTime()
@@ -171,7 +170,7 @@ fun NexoTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = scheme,
         typography = nexoTypography(),
-        shapes = NexoShapes,
+        shapes = shapes,
         content = {
             // Ограничиваем системное увеличение шрифта, чтобы интерфейс не разъезжался
             val d = LocalDensity.current

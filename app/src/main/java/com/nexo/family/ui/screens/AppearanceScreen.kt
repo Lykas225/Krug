@@ -252,6 +252,22 @@ fun AppearanceScreen(onBack: () -> Unit) {
                             )
                             Text("Больше процентов — сильнее прозрачность карточек и панелей.", color = NexoColors.TextSecondary, fontSize = 11.sp)
                         }
+                        HorizontalDivider(color = NexoColors.CardBorder.copy(alpha = 0.5f))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Скругление карточек", color = NexoColors.TextPrimary, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                            Text("${ThemeManager.cardCornerRadius} dp", color = NexoColors.Turquoise, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        }
+                        Slider(
+                            value = ThemeManager.cardCornerRadius.toFloat(),
+                            onValueChange = { ThemeManager.updateCardCornerRadius(it.toInt()) },
+                            valueRange = 12f..28f,
+                            steps = 7,
+                            colors = SliderDefaults.colors(
+                                thumbColor = NexoColors.Turquoise,
+                                activeTrackColor = NexoColors.Turquoise
+                            )
+                        )
+                        Text("Изменяет форму карточек и стандартных поверхностей по всему приложению.", color = NexoColors.TextSecondary, fontSize = 11.sp)
                     }
                 }
             }
