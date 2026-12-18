@@ -132,6 +132,32 @@ object ThemeManager {
     var activePalette by mutableStateOf(ThemePalette.NIGHT)
         private set
 
+    var fontFamilyId by mutableStateOf("system")
+        private set
+    var fontSizeScale by mutableStateOf(1f)
+        private set
+    var fontWeightValue by mutableStateOf(500)
+        private set
+    var lineHeightScale by mutableStateOf(1f)
+        private set
+
+    fun updateFontFamily(id: String) {
+        fontFamilyId = id
+        prefs?.edit()?.putString("font_family", id)?.apply()
+    }
+    fun updateFontSize(value: Float) {
+        fontSizeScale = value.coerceIn(0.85f, 1.25f)
+        prefs?.edit()?.putFloat("font_size_scale", fontSizeScale)?.apply()
+    }
+    fun updateFontWeight(value: Int) {
+        fontWeightValue = value.coerceIn(300, 800)
+        prefs?.edit()?.putInt("font_weight", fontWeightValue)?.apply()
+    }
+    fun updateLineHeight(value: Float) {
+        lineHeightScale = value.coerceIn(0.9f, 1.3f)
+        prefs?.edit()?.putFloat("line_height_scale", lineHeightScale)?.apply()
+    }
+
     fun paletteConfig(target: ThemePalette): NexoThemeConfig =
         if (target == ThemePalette.DAY) dayConfig else nightConfig
 
@@ -147,6 +173,10 @@ object ThemeManager {
             ?.let { saved -> if (saved == ThemeStyle.GLASS.name) ThemeStyle.IOS_MATTE else ThemeStyle.values().firstOrNull { it.name == saved } }
             ?: ThemeStyle.IOS_MATTE
         glassTransparency = p.getInt("glass_transparency", 18).coerceIn(8, 40)
+        fontFamilyId = p.getString("font_family", "system") ?: "system"
+        fontSizeScale = p.getFloat("font_size_scale", 1f).coerceIn(0.85f, 1.25f)
+        fontWeightValue = p.getInt("font_weight", 500).coerceIn(300, 800)
+        lineHeightScale = p.getFloat("line_height_scale", 1f).coerceIn(0.9f, 1.3f)
         cardCornerRadius = p.getInt("card_corner_radius", 20).coerceIn(12, 28)
         dayStartMinute = p.getInt("day_start_minute", 7 * 60).coerceIn(0, 1439)
         nightStartMinute = p.getInt("night_start_minute", 19 * 60).coerceIn(0, 1439)

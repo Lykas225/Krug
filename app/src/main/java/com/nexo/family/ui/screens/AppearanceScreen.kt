@@ -2,6 +2,9 @@ package com.nexo.family.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -369,6 +373,34 @@ fun AppearanceScreen(onBack: () -> Unit) {
             }
             if (selectedGroup == AppearanceGroup.SKIN) {
             item { SectionLabel("Тонкая настройка цветов") }
+            item { SectionLabel("Шрифты и текст") }
+            item {
+                NexoCard {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Гарнитура", color = NexoColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+                        val fonts = listOf("system" to "Системный", "serif" to "С засечками", "mono" to "Моноширинный", "rounded" to "Мягкий")
+                        fonts.chunked(2).forEach { line ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                line.forEach { (id, label) ->
+                                    FilterChip(selected = ThemeManager.fontFamilyId == id, onClick = { ThemeManager.updateFontFamily(id) }, label = { Text(label, fontSize = 12.sp) }, modifier = Modifier.weight(1f))
+                                }
+                                if (line.size == 1) Spacer(Modifier.weight(1f))
+                            }
+                        }
+                        Text("Размер текста · ${(ThemeManager.fontSizeScale * 100).toInt()}%", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                        Slider(value = ThemeManager.fontSizeScale, onValueChange = ThemeManager::updateFontSize, valueRange = 0.85f..1.25f)
+                        Text("Толщина · ${ThemeManager.fontWeightValue}", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                        Slider(value = ThemeManager.fontWeightValue.toFloat(), onValueChange = { ThemeManager.updateFontWeight(it.toInt()) }, valueRange = 300f..800f, steps = 4)
+                        Text("Высота строки · ${(ThemeManager.lineHeightScale * 100).toInt()}%", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                        Slider(value = ThemeManager.lineHeightScale, onValueChange = ThemeManager::updateLineHeight, valueRange = 0.9f..1.3f)
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(NexoColors.GraphiteElevated).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Предпросмотр текста", color = NexoColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight(ThemeManager.fontWeightValue))
+                            Text("Так будут выглядеть сообщения и подписи в приложении.", color = NexoColors.TextSecondary, fontSize = 14.sp, lineHeight = 20.sp * ThemeManager.lineHeightScale)
+                        }
+                        TextButton(onClick = { ThemeManager.updateFontFamily("system"); ThemeManager.updateFontSize(1f); ThemeManager.updateFontWeight(500); ThemeManager.updateLineHeight(1f) }) { Text("Сбросить настройки текста") }
+                    }
+                }
+            }
             item {
                 NexoCard {
                     Column(Modifier.padding(vertical = 4.dp)) {
@@ -1061,6 +1093,50 @@ private fun ColorPickerDialog(
                                     selected = isSelected
                                 }
                         )
+                    }
+                }
+                Text("Палитра — проведите пальцем для выбора", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                Canvas(
+                    Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(12.dp))
+                        .pointerInput(hue) {
+                            fun select(x: Float, y: Float) {
+                                sat = (x / size.width).coerceIn(0f, 1f)
+                                value = (1f - y / size.height).coerceIn(0f, 1f)
+                                hexText = hexOf(current())
+                            }
+                            detectTapGestures { select(it.x, it.y) }
+                        }
+                        .pointerInput(hue) {
+                            detectDragGestures { change, _ ->
+                                change.consume()
+                                sat = (change.position.x / size.width).coerceIn(0f, 1f)
+                                value = (1f - change.position.y / size.height).coerceIn(0f, 1f)
+                                hexText = hexOf(current())
+                            }
+                        }
+                ) {
+                    val pureHue = Color(android.graphics.Color.HSVToColor(floatArrayOf(hue, 1f, 1f)))
+                    drawRect(Brush.horizontalGradient(listOf(Color.White, pureHue)))
+                    drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black)))
+                    val x = sat * size.width
+                    val y = (1f - value) * size.height
+                    drawCircle(Color.White, radius = 9.dp.toPx(), center = androidx.compose.ui.geometry.Offset(x, y), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()))
+                    drawCircle(Color.Black, radius = 11.dp.toPx(), center = androidx.compose.ui.geometry.Offset(x, y), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()))
+                }
+                Text("Быстрые оттенки", color = NexoColors.TextSecondary, fontSize = 12.sp)
+                val expandedColors = listOf(
+                    0xFFE53935, 0xFFD81B60, 0xFF8E24AA, 0xFF5E35B1, 0xFF3949AB, 0xFF1E88E5,
+                    0xFF039BE5, 0xFF00ACC1, 0xFF00897B, 0xFF43A047, 0xFF7CB342, 0xFFC0CA33,
+                    0xFFFDD835, 0xFFFFB300, 0xFFFB8C00, 0xFFF4511E, 0xFF795548, 0xFF757575,
+                    0xFF546E7A, 0xFF263238, 0xFFFF8A80, 0xFFFF80AB, 0xFFB388FF, 0xFF8C9EFF,
+                    0xFF82B1FF, 0xFF80D8FF, 0xFF84FFFF, 0xFFA7FFEB, 0xFFB9F6CA, 0xFFCCFF90
+                )
+                expandedColors.chunked(10).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
+                        row.forEach { raw ->
+                            val swatch = Color(raw)
+                            Box(Modifier.weight(1f).height(25.dp).clip(CircleShape).background(swatch).border(1.dp, NexoColors.CardBorder, CircleShape).clickable { applyColor(swatch) })
+                        }
                     }
                 }
                 Text("Оттенок", color = NexoColors.TextSecondary, fontSize = 12.sp)
