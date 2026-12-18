@@ -181,7 +181,7 @@ private fun FamilyWordRoomScreen(
                 Text(when (room.status) {
                     "waiting" -> "Ожидаем второго участника семьи"
                     "finished" -> "Игра завершена"
-                    else -> if (isWords) "Ход: " + (names[room.currentTurnUserId] ?: "участник") else "Общая головоломка команды"
+                    else -> if (isWords) "Ход: " + (room.currentTurnUserId?.let { names[it] } ?: "участник") else "Общая головоломка команды"
                 }, color = NexoColors.Turquoise, fontWeight = FontWeight.Bold)
                 Text("Участники: " + memberIds.mapIndexed { i, id -> names[id] ?: "Участник " + (i + 1) }.joinToString(", "), color = NexoColors.TextSecondary, fontSize = 12.sp)
             }
