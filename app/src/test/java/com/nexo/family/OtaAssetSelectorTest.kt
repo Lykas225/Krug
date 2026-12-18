@@ -6,10 +6,10 @@ import org.junit.Test
 
 class OtaAssetSelectorTest {
     @Test
-    fun prefersKrugAssetEvenWhenLegacyAliasAppearsFirst() {
-        val selected = resolveOtaApkUrl(
+    fun selectsKrugAssetFromRelease() {
+        val selected = resolveKrugApkUrl(
             listOf(
-                "NEXO-Family.apk" to "https://example.test/legacy.apk",
+                "release-notes.txt" to "https://example.test/notes.txt",
                 "Krug.apk" to "https://example.test/krug.apk"
             )
         )
@@ -18,23 +18,17 @@ class OtaAssetSelectorTest {
     }
 
     @Test
-    fun fallsBackToLegacyAssetForOlderReleaseLayouts() {
-        val selected = resolveOtaApkUrl(
-            listOf("NEXO-Family.apk" to "https://example.test/legacy.apk")
+    fun ignoresUnknownAssets() {
+        val selected = resolveKrugApkUrl(
+            listOf("release-notes.txt" to "https://example.test/notes.txt")
         )
 
-        assertEquals("https://example.test/legacy.apk", selected)
+        assertNull(selected)
     }
 
     @Test
-    fun ignoresBlankUrlsAndUnknownAssets() {
-        val selected = resolveOtaApkUrl(
-            listOf(
-                "Krug.apk" to "",
-                "notes.txt" to "https://example.test/notes.txt",
-                "NEXO-Family.apk" to " "
-            )
-        )
+    fun ignoresBlankApkUrl() {
+        val selected = resolveKrugApkUrl(listOf("Krug.apk" to " "))
 
         assertNull(selected)
     }

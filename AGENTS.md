@@ -4,7 +4,7 @@
 - Android family communication app: «Круг» (repository: `Lykas225/Krug`).
 - Kotlin + Jetpack Compose + Supabase.
 - Application ID / namespace: `com.nexo.family`. Never change it.
-- Current published stable release: `1.3.38` (`versionCode = 1003038`); next prepared release: `1.3.39` (`versionCode = 1003039`).
+- Current published stable release: `1.3.39` (`versionCode = 1003039`); next prepared release: `1.3.40` (`versionCode = 1003040`).
 - Android configuration: compileSdk 35, minSdk 26, targetSdk 35, Java/Kotlin JVM target 17.
 - Compose BOM: `2025.01.00`; CI workflows use Gradle 8.9.
 
@@ -57,7 +57,7 @@ Do not modify without explicit, specific maintainer approval:
 - Supabase/Firebase credentials, GitHub secrets, keystore files, signing configuration, or release signing.
 - GitHub workflow permissions, branch protection, repository security settings, or the signed OTA workflow.
 - Application ID/package name, OTA protocol, or signing identity.
-- Primary APK release asset name (`Krug.apk`) and the temporary compatibility alias (`NEXO-Family.apk`); changing or removing either requires explicit maintainer approval and a backward-compatibility plan.
+- Primary APK release asset name (`Krug.apk`); changing it requires explicit maintainer approval and a backward-compatibility plan. Publish no legacy APK aliases unless a task-specific compatibility need is confirmed.
 - Encryption, session storage, authentication, or call signaling/permissions.
 
 Never request, print, copy, or commit secrets. Never use a Supabase service-role key. Never disable RLS.

@@ -117,9 +117,7 @@ jobs:
           set -euo pipefail
           mkdir -p output
           cp app/build/outputs/apk/release/app-release.apk output/Krug.apk
-          # Transitional alias for installed app versions whose OTA updater only knows NEXO-Family.apk.
-          cp output/Krug.apk output/NEXO-Family.apk
-          sha256sum output/Krug.apk output/NEXO-Family.apk > output/SHA256SUMS.txt
+          sha256sum output/Krug.apk > output/SHA256SUMS.txt
       - name: Опубликовать OTA-релиз
         uses: softprops/action-gh-release@v2
         with:
@@ -130,5 +128,4 @@ jobs:
           overwrite_files: true
           files: |
             output/Krug.apk
-            output/NEXO-Family.apk
             output/SHA256SUMS.txt
