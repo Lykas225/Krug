@@ -1,0 +1,110 @@
+package com.nexo.family.ui.screens
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CheckersRulesTest {
+    private fun emptyBoard(): MutableList<String?> = MutableList(64) { null }
+
+    @Test
+    fun initialBoardHasTwelvePiecesPerSide() {
+        val board = initialCheckersBoard()
+        assertEquals(12, board.count { it == "r" })
+        assertEquals(12, board.count { it == "b" })
+        assertEquals(24, board.count { it != null })
+    }
+
+    @Test
+    fun regularMenMoveForwardOnly() {
+        val board = emptyBoard().apply {
+            this[44] = "r" // red man at row 5, column 4
+            this[19] = "b" // blue man at row 2, column 3
+        }
+
+        assertEquals(listOf(35, 37), checkerMoves(board, 44))
+        assertEquals(listOf(27, 29), checkerMoves(board, 19))
+    }
+
+    @Test
+    fun regularMenCaptureForwardOnly() {
+        val board = emptyBoard().apply {
+            this[26] = "r"
+            this[33] = "b" // behind the red man; a backward capture is not allowed
+        }
+
+        assertTrue(checkerCaptureMoves(board, 26).isEmpty())
+
+        board[17] = "b" // forward-left capture becomes available
+        assertEquals(listOf(8), checkerCaptureMoves(board, 26))
+    }
+
+    @Test
+    fun aCaptureIsMandatoryForEveryManOfThatSide() {
+        val board = emptyBoard().apply {
+            this[44] = "r"
+            this[35] = "b"
+            this[48] = "r" // this man has a simple move, but another red man can capture
+        }
+
+        assertEquals(listOf(26), checkerMoves(board, 44))
+        assertTrue(checkerMoves(board, 48).isEmpty())
+    }
+
+    @Test
+    fun kingsMoveOneDiagonalSquareAndCaptureInAllFourDirections() {
+        val board = emptyBoard().apply {
+            this[28] = "R"
+            this[19] = "b"
+            this[37] = "b"
+        }
+
+        assertEquals(listOf(10, 12, 44), checkerCaptureMoves(board, 28).sorted())
+        assertEquals(listOf(10, 12, 19, 21, 35, 37, 44, 46), checkerMoves(board, 28).sorted())
+    }
+
+    @Test
+    fun promotionDuringCaptureAllowsKingToContinueTheSameTurn() {
+        val board = emptyBoard().apply {
+            this[17] = "r"
+            this[10] = "b"
+            this[12] = "b"
+        }
+
+        val firstLanding = checkerCaptureMoves(board, 17).single()
+        assertEquals(3, firstLanding)
+
+        val afterFirstCapture = board.toMutableList().apply {
+            this[firstLanding] = "R"
+            this[17] = null
+            this[10] = null
+        }
+        assertEquals(listOf(21), checkerCaptureMoves(afterFirstCapture, firstLanding))
+    }
+
+    @Test
+    fun ownPiecesCannotBeCapturedAndBlockedLandingsAreRejected() {
+        val board = emptyBoard().apply {
+            this[44] = "r"
+            this[35] = "R"
+        }
+
+        assertTrue(checkerCaptureMoves(board, 44).isEmpty())
+
+        board[35] = "b"
+        board[26] = "r"
+        assertTrue(checkerCaptureMoves(board, 44).isEmpty())
+    }
+
+    @Test
+    fun sideWithoutAnyLegalMoveIsDetected() {
+        val board = emptyBoard().apply {
+            this[0] = "r"
+            this[63] = "b"
+        }
+
+        assertFalse(hasCheckerMove(board, "r"))
+        assertFalse(hasCheckerMove(board, "b"))
+    }
+}
