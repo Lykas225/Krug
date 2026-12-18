@@ -68,14 +68,14 @@ fun FriendsScreen(
         modifier = Modifier.fillMaxSize().background(NexoColors.DeepNavy)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
                 Icon(Icons.Rounded.ArrowBack, contentDescription = "Назад", tint = NexoColors.TextPrimary)
             }
             Column(Modifier.weight(1f)) {
-                Text("Друзья", color = NexoColors.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text("Друзья", color = NexoColors.TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                 Text("Личные чаты за пределами семьи", color = NexoColors.TextSecondary, fontSize = 12.sp)
             }
             IconButton(onClick = onRefresh, enabled = !isLoading) {
@@ -85,12 +85,12 @@ fun FriendsScreen(
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
                 NexoCard {
-                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.PersonAddAlt, contentDescription = null, tint = NexoColors.Turquoise)
                             Spacer(Modifier.width(8.dp))
@@ -147,7 +147,7 @@ fun FriendsScreen(
                 item { SectionLabel("Входящие запросы", incoming.size.toString()) }
                 items(incoming, key = { it.id }) { request ->
                     NexoCard {
-                        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 NexoAvatar(
                                     initials = request.peerName.trim().take(2).uppercase().ifEmpty { "Д" },
@@ -179,7 +179,7 @@ fun FriendsScreen(
                 item { SectionLabel("Ожидают ответа", outgoing.size.toString()) }
                 items(outgoing, key = { it.id }) { request ->
                     NexoCard {
-                        Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                             NexoAvatar(
                                 initials = request.peerName.trim().take(2).uppercase().ifEmpty { "Д" },
                                 accentColor = NexoColors.Purple,
@@ -211,7 +211,7 @@ fun FriendsScreen(
                 items(friends, key = { it.id }) { friend ->
                     NexoCard {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 9.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             NexoAvatar(
