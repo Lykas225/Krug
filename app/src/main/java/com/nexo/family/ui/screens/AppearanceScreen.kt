@@ -44,6 +44,13 @@ import com.nexo.family.ui.theme.ThemeMode
 import com.nexo.family.ui.theme.ThemePalette
 import com.nexo.family.ui.theme.ThemeStyle
 
+private enum class AppearanceGroup(val title: String) {
+    THEME("Тема"),
+    SKIN("Мой скин"),
+    CHATS("Чаты"),
+    CALLS("Звонки")
+}
+
 private enum class ColorTarget(val title: String, val subtitle: String, val allowAuto: Boolean = false) {
     ACCENT("Основной акцент", "Кнопки, ссылки, значки"),
     ACCENT2("Второй акцент", "Видеозвонок, голосовые, детали"),
@@ -80,6 +87,7 @@ private fun withColor(cfg: NexoThemeConfig, t: ColorTarget, c: Color?): NexoThem
 @Composable
 fun AppearanceScreen(onBack: () -> Unit) {
     BackHandler(onBack = onBack)
+    var selectedGroup by remember { mutableStateOf(AppearanceGroup.THEME) }
     var selectedPalette by remember { mutableStateOf(ThemeManager.activePalette) }
     val cfg = ThemeManager.paletteConfig(selectedPalette)
     var editing by remember { mutableStateOf<ColorTarget?>(null) }
@@ -113,6 +121,26 @@ fun AppearanceScreen(onBack: () -> Unit) {
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text("Разделы", color = NexoColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        items(AppearanceGroup.values().toList(), key = { it.name }) { group ->
+                            FilterChip(
+                                selected = selectedGroup == group,
+                                onClick = { selectedGroup = group },
+                                label = { Text(group.title, fontSize = 12.sp) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = NexoColors.TurquoiseDim,
+                                    selectedLabelColor = NexoColors.Turquoise,
+                                    labelColor = NexoColors.TextSecondary
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+            if (selectedGroup == AppearanceGroup.THEME) {
             item {
                 MessagePreviewCard(
                     config = cfg,
@@ -288,6 +316,8 @@ fun AppearanceScreen(onBack: () -> Unit) {
                 }
             }
 
+            }
+            if (selectedGroup == AppearanceGroup.SKIN) {
             item { SectionLabel("Мой скин") }
             item {
                 NexoCard {
@@ -331,6 +361,8 @@ fun AppearanceScreen(onBack: () -> Unit) {
                     }
                 }
             }
+            }
+            if (selectedGroup == AppearanceGroup.CHATS) {
             item { SectionLabel("Фоны чатов") }
             item {
                 NexoCard {
@@ -405,6 +437,8 @@ fun AppearanceScreen(onBack: () -> Unit) {
                 }
             }
 
+            }
+            if (selectedGroup == AppearanceGroup.CALLS) {
             item { SectionLabel("Звонки") }
             item {
                 NexoCard {
@@ -465,6 +499,8 @@ fun AppearanceScreen(onBack: () -> Unit) {
                 }
             }
 
+            }
+            if (selectedGroup == AppearanceGroup.CHATS) {
             item { SectionLabel("Ссылки в чатах") }
             item {
                 NexoCard {
@@ -503,7 +539,7 @@ fun AppearanceScreen(onBack: () -> Unit) {
                     }
                 }
             }
-
+            }
 
         }
     }
