@@ -714,9 +714,9 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update { it.copy(isFamilyWordGamesLoading = true, familyWordGamesError = null) }
             when (val result = client.createFamilyWordGame(config, session.accessToken, familyId, puzzleId)) {
                 is ApiResult.Success -> {
-                    val title = when (puzzleId) {
-                        "family_crossword_01" -> "кроссворд"
-                        "family_scanword_01" -> "сканворд"
+                    val title = when {
+                        puzzleId.startsWith("family_crossword") -> "кроссворд"
+                        puzzleId.startsWith("family_scanword") -> "сканворд"
                         else -> "игру «Слова»"
                     }
                     _uiState.value.chats.firstOrNull { it.isFamilyChat }?.let { familyChat ->
