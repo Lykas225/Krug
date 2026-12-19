@@ -66,6 +66,12 @@ private fun gameColor(title: String): Color = when (title) {
     "Шахматы" -> GameColors.chessDark
     "Шашки" -> GameColors.draughtsDark
     "Морской бой" -> GameColors.water
+    "Память" -> Color(0xFF26C6DA)
+    "2048" -> Color(0xFFFFB300)
+    "Сапёр" -> Color(0xFFEF5350)
+    "Виселица" -> Color(0xFFFF7043)
+    "Угадай слово" -> Color(0xFF2FB36A)
+    "Викторина" -> Color(0xFFAB47BC)
     else -> Color(0xFFFFA726)
 }
 
@@ -119,6 +125,12 @@ fun GamesScreen(
         GameInfo("Шахматы", "Классическая стратегия", "2 игрока · онлайн и локально", Icons.Rounded.Extension),
         GameInfo("Шашки", "Тактика и цепочки взятий", "2 игрока · онлайн и локально", Icons.Rounded.Dashboard),
         GameInfo("Морской бой", "Потопи флот соперника", "2 игрока · онлайн; против ИИ локально", Icons.Rounded.Sailing),
+        GameInfo("Виселица", "Угадайте слово по буквам", "1 игрок или двое по очереди", Icons.Rounded.TextFields),
+        GameInfo("Угадай слово", "Слово из 5 букв за 6 попыток", "1 игрок или двое по очереди", Icons.Rounded.Spellcheck),
+        GameInfo("Викторина", "10 вопросов на общие знания", "1 игрок или двое по очереди", Icons.Rounded.Quiz),
+        GameInfo("Память", "Найдите все пары карточек", "1 игрок или двое по очереди", Icons.Rounded.Psychology),
+        GameInfo("2048", "Сдвигайте и складывайте плитки", "1 игрок", Icons.Rounded.Apps),
+        GameInfo("Сапёр", "Найдите все мины на поле", "1 игрок", Icons.Rounded.Flag),
         GameInfo("Семейные игры", "Кроссворды, сканворды и слова", "2–20 участников · общая онлайн-комната", Icons.Rounded.Groups)
     )
     var selectedGame by remember { mutableStateOf<String?>(null) }
@@ -264,6 +276,30 @@ fun GamesScreen(
         }
         "Морской бой" -> {
             LocalBattleshipGame(onBack = { selectedGame = null })
+            return
+        }
+        "Память" -> {
+            MemoryGame(onBack = { selectedGame = null }, twoPlayers = !selectedGameWasSolo)
+            return
+        }
+        "2048" -> {
+            Game2048(onBack = { selectedGame = null })
+            return
+        }
+        "Сапёр" -> {
+            MinesweeperGame(onBack = { selectedGame = null })
+            return
+        }
+        "Виселица" -> {
+            HangmanGame(onBack = { selectedGame = null }, twoPlayers = !selectedGameWasSolo)
+            return
+        }
+        "Угадай слово" -> {
+            WordGuessGame(onBack = { selectedGame = null }, twoPlayers = !selectedGameWasSolo)
+            return
+        }
+        "Викторина" -> {
+            QuizGame(onBack = { selectedGame = null }, twoPlayers = !selectedGameWasSolo)
             return
         }
         "Семейные игры" -> {

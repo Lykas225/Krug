@@ -391,6 +391,7 @@ androidx.compose.runtime.CompositionLocalProvider(
  com.nexo.family.ui.screens.LocalMediaLoader provides { path -> vm.ensureMediaLoaded(path) }
 ) {
 com.nexo.family.ui.screens.MediaEditHost(onSave = { uri, photo -> vm.sendMediaFromUri(activeChat.id, uri, isPhoto = photo) }) {
+com.nexo.family.ui.screens.ChatTextProvider {
                         ChatDetailScreen(
                             chat = activeChat,
                             messages = state.messagesByChat[activeChat.id].orEmpty(),
@@ -440,6 +441,7 @@ com.nexo.family.ui.screens.MediaEditHost(onSave = { uri, photo -> vm.sendMediaFr
                             },
                             onlineGameError = state.onlineGameError
                         )
+}
 }
 }
                     }

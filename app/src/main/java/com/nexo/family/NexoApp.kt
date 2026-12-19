@@ -13,6 +13,7 @@ class NexoApp : Application() {
         AuthRefresher.init(this)
         ThemeManager.init(this)
         com.nexo.family.data.MediaPrefs.init(this)
+        com.nexo.family.data.ChatPrefs.init(this)
         PushHelper.initFirebase(this)
     }
 }

@@ -194,6 +194,10 @@ fun ProfileScreen(
                 }
             }
 
+            item { SectionLabel("Чаты") }
+
+            item { ChatSettingsCard() }
+
             item { SectionLabel("Данные и память") }
 
             item { DataSettingsCard() }

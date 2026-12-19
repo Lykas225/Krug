@@ -79,10 +79,14 @@ fun FamilyWordGamesScreen(
                 }
             }
             Text("Новая игра", color = NexoColors.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            FamilyWordLaunchCard("Кроссворд · выпуск 1", "Начните решать сами — семья сможет подключиться к вашей сетке позже.", "Начать игру", { onCreateRoom("family_crossword_01") })
-            FamilyWordLaunchCard("Кроссворд · выпуск 2", "Ещё одна сетка. Можно играть одному или вместе.", "Начать игру", { onCreateRoom("family_crossword_02") })
-            FamilyWordLaunchCard("Сканворд · выпуск 1", "Разгадывайте самостоятельно и приглашайте близких.", "Начать игру", { onCreateRoom("family_scanword_01") })
-            FamilyWordLaunchCard("Сканворд · выпуск 2", "Можно продолжить одному или подключить семью.", "Начать игру", { onCreateRoom("family_scanword_02") })
+            FamilyWordLaunchCard("Кроссворд · Наш дом", "Большая сетка 11×11, 13 слов про дом и быт. Решайте всей семьёй.", "Начать игру", { onCreateRoom("family_crossword_03") })
+            FamilyWordLaunchCard("Кроссворд · Природа", "15 слов: леса, реки, небо и погода. Подсказки открывают всем сразу.", "Начать игру", { onCreateRoom("family_crossword_04") })
+            FamilyWordLaunchCard("Кроссворд · Вкусное", "13 слов о еде и кухне — от борща до пельменей.", "Начать игру", { onCreateRoom("family_crossword_05") })
+            FamilyWordLaunchCard("Сканворд · Животные", "12 слов про зверей и птиц. Одному или вместе.", "Начать игру", { onCreateRoom("family_scanword_03") })
+            FamilyWordLaunchCard("Мини-кроссворд · выпуск 1", "Начните решать сами — семья сможет подключиться к вашей сетке позже.", "Начать игру", { onCreateRoom("family_crossword_01") })
+            FamilyWordLaunchCard("Мини-кроссворд · выпуск 2", "Ещё одна сетка. Можно играть одному или вместе.", "Начать игру", { onCreateRoom("family_crossword_02") })
+            FamilyWordLaunchCard("Мини-сканворд · выпуск 1", "Разгадывайте самостоятельно и приглашайте близких.", "Начать игру", { onCreateRoom("family_scanword_01") })
+            FamilyWordLaunchCard("Мини-сканворд · выпуск 2", "Можно продолжить одному или подключить семью.", "Начать игру", { onCreateRoom("family_scanword_02") })
             FamilyWordLaunchCard("Слова", "Начните цепочку сами. Когда подключатся близкие, ход будет переходить по очереди.", "Начать игру", { onCreateRoom("family_words_chain_01") })
 
             Row(verticalAlignment = Alignment.CenterVertically) {
