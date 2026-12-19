@@ -37,7 +37,8 @@ fun NexoTopBar(
     unreadNotifications: Int,
     onNotificationsClick: () -> Unit,
     onProfileClick: () -> Unit
-) {
+,
+    onNewChat: () -> Unit = {}) {
     Surface(color = NexoColors.DeepNavy, tonalElevation = 0.dp) {
         Column {
             Row(
@@ -95,15 +96,11 @@ fun NexoTopBar(
                     }
                 }
                 Spacer(Modifier.width(10.dp))
-                NexoAvatar(
-                    initials = userDisplayName.trim().take(2).uppercase().ifEmpty { "?" },
-                    accentColor = NexoColors.Turquoise, size = 38.dp,
-                    modifier = Modifier.clickable(
-                        role = Role.Button,
-                        onClickLabel = "Открыть профиль",
-                        onClick = onProfileClick
-                    )
-                )
+                Box(
+                    modifier = Modifier.size(38.dp).clip(CircleShape).background(NexoColors.Turquoise)
+                        .clickable(role = Role.Button, onClickLabel = "Новый чат", onClick = onNewChat),
+                    contentAlignment = Alignment.Center
+                ) { Icon(Icons.Rounded.Add, "Новый чат", tint = NexoColors.OnAccent, modifier = Modifier.size(24.dp)) }
             }
             HorizontalDivider(color = NexoColors.CardBorder.copy(alpha = 0.35f), thickness = 1.dp)
         }
@@ -122,11 +119,10 @@ fun NexoBottomBar(currentTab: NexoTab, onTabSelected: (NexoTab) -> Unit) {
             ) {
                 val items: List<Pair<NexoTab, ImageVector>> = listOf(
                     NexoTab.CHATS to Icons.Rounded.ChatBubbleOutline,
-                    NexoTab.FAVORITES to Icons.Rounded.Bookmark,
-                    NexoTab.MEDIA to Icons.Rounded.PhotoLibrary,
                     NexoTab.FAMILY to Icons.Rounded.Groups,
+                    NexoTab.MEDIA to Icons.Rounded.PhotoLibrary,
                     NexoTab.GAMES to Icons.Rounded.SportsEsports,
-                    NexoTab.SETTINGS to Icons.Rounded.Settings
+                    NexoTab.SETTINGS to Icons.Rounded.Person
                 )
                 items.forEach { (tab, icon) ->
                     val activeTab = when (currentTab) {

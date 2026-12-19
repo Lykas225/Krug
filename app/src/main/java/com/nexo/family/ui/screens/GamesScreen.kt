@@ -1,5 +1,9 @@
 package com.nexo.family.ui.screens
 
+import androidx.compose.foundation.border
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -26,6 +30,44 @@ import org.json.JSONObject
 import com.nexo.family.model.OnlineGameSession
 import com.nexo.family.model.FamilyMember
 import com.nexo.family.model.FamilyWordGameRoom
+
+/** Яркая палитра игр. */
+private object GameColors {
+    val x = Color(0xFFFF5C7A)
+    val o = Color(0xFF2F9BFF)
+    val chessLight = Color(0xFFFFF0CC)
+    val chessDark = Color(0xFF2FA39A)
+    val select = Color(0xFFFFC83D)
+    val hint = Color(0xFF7CF29B)
+    val hintDot = Color(0xFF12B85A)
+    val draughtsLight = Color(0xFFFFEBC8)
+    val draughtsDark = Color(0xFF8A5CF5)
+    val red = Color(0xFFFF4D67)
+    val blue = Color(0xFF2F9BFF)
+    val water = Color(0xFF1E88E5)
+    val ship = Color(0xFF2EC4B6)
+    val hit = Color(0xFFFF3D3D)
+    val miss = Color(0xFFBFE3FF)
+    val button = Color(0xFF7C5CFF)
+}
+
+private val chessShadow = TextStyle(shadow = Shadow(Color(0xFF1B1B3A), Offset(0f, 2f), 6f))
+
+private fun tttCellColor(mark: String?): Color = when (mark) {
+    "X" -> GameColors.x.copy(alpha = 0.22f)
+    "O" -> GameColors.o.copy(alpha = 0.22f)
+    else -> Color(0xFF7C5CFF).copy(alpha = 0.16f)
+}
+
+private fun tttMarkColor(mark: String?): Color = if (mark == "X") GameColors.x else GameColors.o
+
+private fun gameColor(title: String): Color = when (title) {
+    "Крестики-нолики" -> GameColors.x
+    "Шахматы" -> GameColors.chessDark
+    "Шашки" -> GameColors.draughtsDark
+    "Морской бой" -> GameColors.water
+    else -> Color(0xFFFFA726)
+}
 
 private enum class GamesAudience { SOLO, MULTIPLAYER }
 
@@ -174,7 +216,7 @@ fun GamesScreen(
                             onRematch(session.chatId, session.gameType)
                         },
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = NexoColors.Turquoise)
+                        colors = ButtonDefaults.buttonColors(containerColor = GameColors.button)
                     ) {
                         Text("Предложить реванш в чате", color = Color.White)
                     }
@@ -336,7 +378,7 @@ private fun OnlineTicTacToeGame(
                         val index = row * 3 + col
                         Box(
                             Modifier.size(92.dp).clip(RoundedCornerShape(16.dp))
-                                .background(NexoColors.GraphiteCard)
+                                .background(tttCellColor(board[index]))
                                 .clickable(enabled = canMove && board[index].isEmpty()) {
                                     isSubmittingMove = true
                                     submittedFromState = session.stateJson
@@ -361,8 +403,8 @@ private fun OnlineTicTacToeGame(
                         ) {
                             Text(
                                 board[index],
-                                color = if (board[index] == "X") NexoColors.Turquoise else NexoColors.Purple,
-                                fontSize = 34.sp,
+                                color = tttMarkColor(board[index]),
+                                fontSize = 42.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -489,11 +531,11 @@ private fun OnlineChessGame(
                         val piece = board[index]
                         val light = ((index / 8) + (index % 8)) % 2 == 0
                         val square = when {
-                            index == selected -> NexoColors.Turquoise.copy(alpha = 0.55f)
+                            index == selected -> GameColors.select.copy(alpha = 0.9f)
                             index == checkedKingSquare -> MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
-                            index in moves -> NexoColors.Turquoise.copy(alpha = 0.22f)
-                            light -> Color(0xFFE7E0D4)
-                            else -> Color(0xFF59718A)
+                            index in moves -> GameColors.hint.copy(alpha = 0.7f)
+                            light -> GameColors.chessLight
+                            else -> GameColors.chessDark
                         }
                         Box(
                             Modifier.size(39.dp).clip(RoundedCornerShape(3.dp)).background(square)
@@ -516,12 +558,13 @@ private fun OnlineChessGame(
                             if (piece != null) {
                                 Text(
                                     chessSymbol(piece),
-                                    color = if (piece[0] == 'w') Color(0xFFFFFEF7) else Color(0xFF17212B),
-                                    fontSize = 28.sp
+                                    color = if (piece[0] == 'w') Color.White else Color(0xFF2B1055),
+                                    fontSize = 30.sp,
+                                    style = chessShadow
                                 )
                             }
                             if (index in moves && piece == null) {
-                                Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(NexoColors.Turquoise))
+                                Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(GameColors.hintDot))
                             }
                         }
                     }
@@ -734,7 +777,7 @@ private fun LazyGamesList(
                             .background(NexoColors.TurquoiseDim),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(game.icon, null, tint = NexoColors.Turquoise, modifier = Modifier.size(24.dp))
+                        Icon(game.icon, null, tint = gameColor(game.title), modifier = Modifier.size(24.dp))
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
@@ -801,7 +844,7 @@ private fun TicTacToeGame(onBack: () -> Unit, againstComputer: Boolean = false) 
                     for (col in 0..2) {
                         val index = row * 3 + col
                         Box(
-                            Modifier.size(92.dp).clip(RoundedCornerShape(16.dp)).background(NexoColors.GraphiteCard)
+                            Modifier.size(92.dp).clip(RoundedCornerShape(16.dp)).background(tttCellColor(cells[index]))
                                 .clickable(enabled = winner == null && !draw && cells[index].isEmpty() && (!againstComputer || xTurn)) {
                                     val next = cells.toMutableList()
                                     next[index] = if (againstComputer || xTurn) "X" else "O"
@@ -819,8 +862,8 @@ private fun TicTacToeGame(onBack: () -> Unit, againstComputer: Boolean = false) 
                         ) {
                             Text(
                                 cells[index],
-                                color = if (cells[index] == "X") NexoColors.Turquoise else NexoColors.Purple,
-                                fontSize = 34.sp,
+                                color = tttMarkColor(cells[index]),
+                                fontSize = 42.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -831,9 +874,9 @@ private fun TicTacToeGame(onBack: () -> Unit, againstComputer: Boolean = false) 
         Spacer(Modifier.height(20.dp))
         Button(
             onClick = { cells = List(9) { "" }; xTurn = true },
-            colors = ButtonDefaults.buttonColors(containerColor = NexoColors.Turquoise)
+            colors = ButtonDefaults.buttonColors(containerColor = GameColors.button)
         ) {
-            Text("Новая партия", color = NexoColors.OnAccent)
+            Text("Новая партия", color = Color.White)
         }
         Text(
             if (againstComputer) "Вы играете за X. Компьютер играет за O."
@@ -1254,11 +1297,11 @@ private fun LocalChessGame(onBack: () -> Unit, againstComputer: Boolean = false)
                         val piece = board[index]
                         val light = (row + col) % 2 == 0
                         val square = when {
-                            index == selected -> NexoColors.Turquoise.copy(alpha = 0.55f)
+                            index == selected -> GameColors.select.copy(alpha = 0.9f)
                             index == checkedKingSquare -> MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
-                            index in moves -> NexoColors.Turquoise.copy(alpha = 0.22f)
-                            light -> Color(0xFFE7E0D4)
-                            else -> Color(0xFF59718A)
+                            index in moves -> GameColors.hint.copy(alpha = 0.7f)
+                            light -> GameColors.chessLight
+                            else -> GameColors.chessDark
                         }
                         Box(
                             Modifier.size(39.dp).clip(RoundedCornerShape(3.dp)).background(square)
@@ -1278,8 +1321,8 @@ private fun LocalChessGame(onBack: () -> Unit, againstComputer: Boolean = false)
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            if (piece != null) Text(chessSymbol(piece), color = if (piece[0] == 'w') Color(0xFFFFFEF7) else Color(0xFF17212B), fontSize = 28.sp)
-                            if (index in moves && piece == null) Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(NexoColors.Turquoise))
+                            if (piece != null) Text(chessSymbol(piece), color = if (piece[0] == 'w') Color.White else Color(0xFF2B1055), fontSize = 30.sp, style = chessShadow)
+                            if (index in moves && piece == null) Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(GameColors.hintDot))
                         }
                     }
                 }
@@ -1302,8 +1345,8 @@ private fun LocalChessGame(onBack: () -> Unit, againstComputer: Boolean = false)
         Spacer(Modifier.height(8.dp))
         Text(if (againstComputer) "Вы играете белыми. Компьютер отвечает чёрными; используется базовая оценка материала и безопасные ходы." else "Локальная партия на одном устройстве: два игрока, специальные ходы, шах, мат и правила ничьей.", color = NexoColors.TextSecondary, fontSize = 11.sp)
         Spacer(Modifier.height(8.dp))
-        Button(onClick = { board = initialChessBoard(); whiteTurn = true; castlingRights = "KQkq"; enPassantTarget = null; halfmoveClock = 0; positionHistory = listOf(chessPositionKey(initialChessBoard(), "white", "KQkq", null)); selected = -1; pendingPromotionTo = -1; winner = null }, colors = ButtonDefaults.buttonColors(containerColor = NexoColors.Turquoise)) {
-            Text("Новая партия", color = NexoColors.OnAccent)
+        Button(onClick = { board = initialChessBoard(); whiteTurn = true; castlingRights = "KQkq"; enPassantTarget = null; halfmoveClock = 0; positionHistory = listOf(chessPositionKey(initialChessBoard(), "white", "KQkq", null)); selected = -1; pendingPromotionTo = -1; winner = null }, colors = ButtonDefaults.buttonColors(containerColor = GameColors.button)) {
+            Text("Новая партия", color = Color.White)
         }
     }
 }
@@ -1369,10 +1412,10 @@ private fun OnlineCheckersGame(
                         val piece = board[index]
                         val playable = (index / 8 + index % 8) % 2 == 1
                         val square = when {
-                            index == selected -> NexoColors.Turquoise.copy(alpha = 0.55f)
-                            index in moves -> NexoColors.Turquoise.copy(alpha = 0.22f)
-                            playable -> Color(0xFF53677D)
-                            else -> Color(0xFFE7E0D4)
+                            index == selected -> GameColors.select.copy(alpha = 0.9f)
+                            index in moves -> GameColors.hint.copy(alpha = 0.7f)
+                            playable -> GameColors.draughtsDark
+                            else -> GameColors.draughtsLight
                         }
                         Box(
                             Modifier.size(39.dp).clip(RoundedCornerShape(3.dp)).background(square)
@@ -1432,7 +1475,7 @@ private fun OnlineCheckersGame(
                             if (piece != null) {
                                 Box(
                                     Modifier.size(26.dp).clip(RoundedCornerShape(50))
-                                        .background(if (piece.lowercase() == "r") Color(0xFFCE5D65) else Color(0xFF263B55)),
+                                        .background(if (piece.lowercase() == "r") GameColors.red else GameColors.blue).border(2.dp, Color.White.copy(alpha = 0.8f), RoundedCornerShape(50)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     if (piece != piece.lowercase()) {
@@ -1441,7 +1484,7 @@ private fun OnlineCheckersGame(
                                 }
                             }
                             if (index in moves && piece == null) {
-                                Box(Modifier.size(7.dp).clip(RoundedCornerShape(50)).background(NexoColors.Turquoise))
+                                Box(Modifier.size(7.dp).clip(RoundedCornerShape(50)).background(GameColors.hintDot))
                             }
                         }
                     }
@@ -1511,10 +1554,10 @@ private fun LocalCheckersGame(onBack: () -> Unit, againstComputer: Boolean = fal
                         val piece = board[index]
                         val playable = (row + col) % 2 == 1
                         val square = when {
-                            index == selected -> NexoColors.Turquoise.copy(alpha = 0.6f)
-                            index in moves -> NexoColors.Turquoise.copy(alpha = 0.25f)
-                            playable -> Color(0xFF53677D)
-                            else -> Color(0xFFE7E0D4)
+                            index == selected -> GameColors.select.copy(alpha = 0.9f)
+                            index in moves -> GameColors.hint.copy(alpha = 0.7f)
+                            playable -> GameColors.draughtsDark
+                            else -> GameColors.draughtsLight
                         }
                         Box(
                             Modifier.size(39.dp).clip(RoundedCornerShape(3.dp)).background(square)
@@ -1555,11 +1598,11 @@ private fun LocalCheckersGame(onBack: () -> Unit, againstComputer: Boolean = fal
                             contentAlignment = Alignment.Center
                         ) {
                             if (piece != null) {
-                                Box(Modifier.size(26.dp).clip(RoundedCornerShape(50)).background(if (piece.lowercase() == "r") Color(0xFFCE5D65) else Color(0xFF263B55)), contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(26.dp).clip(RoundedCornerShape(50)).background(if (piece.lowercase() == "r") GameColors.red else GameColors.blue).border(2.dp, Color.White.copy(alpha = 0.8f), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
                                     if (piece != piece.lowercase()) Text("★", color = Color.White, fontSize = 11.sp)
                                 }
                             }
-                            if (index in moves && piece == null) Box(Modifier.size(7.dp).clip(RoundedCornerShape(50)).background(NexoColors.Turquoise))
+                            if (index in moves && piece == null) Box(Modifier.size(7.dp).clip(RoundedCornerShape(50)).background(GameColors.hintDot))
                         }
                     }
                 }
@@ -1574,8 +1617,8 @@ private fun LocalCheckersGame(onBack: () -> Unit, againstComputer: Boolean = fal
             selected = -1
             winner = null
             mustContinueCapture = false
-        }, colors = ButtonDefaults.buttonColors(containerColor = NexoColors.Turquoise)) {
-            Text("Новая партия", color = NexoColors.OnAccent)
+        }, colors = ButtonDefaults.buttonColors(containerColor = GameColors.button)) {
+            Text("Новая партия", color = Color.White)
         }
     }
 }
@@ -1650,10 +1693,10 @@ private fun FleetBoard(
                     val hit = index in shots && index in ships
                     val miss = index in shots && index !in ships
                     val background = when {
-                        hit -> NexoColors.DangerRed
-                        miss -> NexoColors.GraphiteCard
-                        showShips && index in ships -> NexoColors.Turquoise.copy(alpha = 0.7f)
-                        else -> Color(0xFF3B5873)
+                        hit -> GameColors.hit
+                        miss -> GameColors.miss
+                        showShips && index in ships -> GameColors.ship
+                        else -> GameColors.water
                     }
                     Box(
                         Modifier.size(27.dp).clip(RoundedCornerShape(3.dp)).background(background)
@@ -1661,7 +1704,7 @@ private fun FleetBoard(
                         contentAlignment = Alignment.Center
                     ) {
                         if (hit) Text("×", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                        else if (miss) Box(Modifier.size(5.dp).clip(RoundedCornerShape(50)).background(Color.LightGray))
+                        else if (miss) Box(Modifier.size(5.dp).clip(RoundedCornerShape(50)).background(Color.White))
                     }
                 }
             }
@@ -1841,21 +1884,21 @@ private fun LocalBattleshipGame(onBack: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(10.dp).clip(RoundedCornerShape(2.dp)).background(NexoColors.Turquoise))
+                Box(Modifier.size(10.dp).clip(RoundedCornerShape(2.dp)).background(GameColors.ship))
                 Spacer(Modifier.width(4.dp)); Text("Корабль", color = NexoColors.TextSecondary, fontSize = 10.sp)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(10.dp).clip(RoundedCornerShape(2.dp)).background(NexoColors.DangerRed))
+                Box(Modifier.size(10.dp).clip(RoundedCornerShape(2.dp)).background(GameColors.hit))
                 Spacer(Modifier.width(4.dp)); Text("Попадание", color = NexoColors.TextSecondary, fontSize = 10.sp)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(10.dp).clip(RoundedCornerShape(2.dp)).background(NexoColors.GraphiteCard))
+                Box(Modifier.size(10.dp).clip(RoundedCornerShape(2.dp)).background(GameColors.miss))
                 Spacer(Modifier.width(4.dp)); Text("Мимо", color = NexoColors.TextSecondary, fontSize = 10.sp)
             }
         }
         Spacer(Modifier.height(10.dp))
-        Button(onClick = { reset() }, colors = ButtonDefaults.buttonColors(containerColor = NexoColors.Turquoise)) {
-            Text("Новая партия", color = NexoColors.OnAccent)
+        Button(onClick = { reset() }, colors = ButtonDefaults.buttonColors(containerColor = GameColors.button)) {
+            Text("Новая партия", color = Color.White)
         }
         Text("Флот расставляется автоматически. Игра идёт против компьютера на одном устройстве.", color = NexoColors.TextSecondary, fontSize = 11.sp)
     }

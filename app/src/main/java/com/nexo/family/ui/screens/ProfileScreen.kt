@@ -194,6 +194,10 @@ fun ProfileScreen(
                 }
             }
 
+            item { SectionLabel("Данные и память") }
+
+            item { DataSettingsCard() }
+
             item { SectionLabel("Безопасность и вход") }
 
             item {

@@ -476,7 +476,8 @@ com.nexo.family.ui.screens.MediaEditHost(onSave = { uri, photo -> vm.sendMediaFr
                                             "Системные уведомления о новых сообщениях активны. Разрешите уведомления в настройках Android, если не видите их в шторке."
                                         )
                                     },
-                                    onProfileClick = { vm.openProfile() }
+                                    onProfileClick = { vm.openProfile() },
+                                    onNewChat = { vm.selectTab(NexoTab.FAMILY) }
                                 )
                             },
                             bottomBar = {
@@ -504,7 +505,9 @@ com.nexo.family.ui.screens.MediaEditHost(onSave = { uri, photo -> vm.sendMediaFr
                                             searchQuery = state.searchQuery,
                                             onSearchChange = { vm.updateSearchQuery(it) },
                                             onChatClick = { vm.openChat(it) },
-                                            onRefresh = { vm.refreshChats() }
+                                            onRefresh = { vm.refreshChats() },
+                                            onOpenFavorites = { vm.selectTab(NexoTab.FAVORITES) },
+                                            onNewChat = { vm.selectTab(NexoTab.FAMILY) }
                                         )
 
                                         NexoTab.FAVORITES -> FavoritesHubScreen()

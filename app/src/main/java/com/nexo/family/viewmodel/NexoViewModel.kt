@@ -1400,7 +1400,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 }
                 // Pre-download photos that aren't cached yet
-                uiMsgs.filter { (it.kind == MessageKind.PHOTO || it.mediaName?.startsWith("circle_") == true) && !it.mediaPath.isNullOrBlank() }.forEach { msg ->
+                if (com.nexo.family.data.MediaPrefs.shouldAutoload()) uiMsgs.filter { (it.kind == MessageKind.PHOTO || it.mediaName?.startsWith("circle_") == true) && !it.mediaPath.isNullOrBlank() }.forEach { msg ->
                     ensureMediaLoaded(msg.mediaPath!!)
                 }
             }

@@ -16,7 +16,7 @@ enum class NexoTab(val title: String) {
     MEDIA("Медиа"),
     FAMILY("Семья"),
     GAMES("Игры"),
-    SETTINGS("Настройки"),
+    SETTINGS("Профиль"),
     EVENTS("События"),
     GALLERY("Галерея")
 }

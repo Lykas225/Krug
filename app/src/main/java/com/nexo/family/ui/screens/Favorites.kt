@@ -149,7 +149,7 @@ fun FavoritesDialog(onClose: () -> Unit) {
         )
     }
 
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    com.nexo.family.ui.components.FullScreenDialog(onClose) {
         Surface(Modifier.fillMaxSize(), color = NexoColors.DeepNavy) {
             Column(
                 Modifier

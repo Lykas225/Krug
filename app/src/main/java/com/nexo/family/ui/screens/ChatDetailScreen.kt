@@ -1538,6 +1538,7 @@ private fun MessageBubbleItem(
                     Box(Modifier.align(Alignment.End)) { MessageMeta(msg) }
                 } else {
                 val editMedia = LocalMediaEdit.current
+                val loadPhoto = LocalMediaLoader.current
                 if (cachedBytes != null && msg.mediaName?.startsWith("circle_") != true &&
                     (msg.kind == MessageKind.PHOTO || (msg.kind == MessageKind.FILE && isGalleryVideo(msg.mediaName.orEmpty())))
                 ) {
@@ -1585,10 +1586,18 @@ private fun MessageBubbleItem(
                                     modifier = Modifier
                                         .size(220.dp, 140.dp)
                                         .clip(RoundedCornerShape(12.dp))
-                                        .background(NexoColors.GraphiteElevated),
+                                        .background(NexoColors.GraphiteElevated)
+                                        .clickable { msg.mediaPath?.let { loadPhoto(it) } },
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    CircularProgressIndicator(modifier = Modifier.size(24.dp), color = NexoColors.Turquoise, strokeWidth = 2.dp)
+                                    if (com.nexo.family.data.MediaPrefs.shouldAutoload()) {
+                                        CircularProgressIndicator(modifier = Modifier.size(24.dp), color = NexoColors.Turquoise, strokeWidth = 2.dp)
+                                    } else {
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Icon(Icons.Rounded.Download, "Загрузить", tint = NexoColors.Turquoise)
+                                            Text("Нажмите, чтобы загрузить", color = NexoColors.TextSecondary, fontSize = 11.sp)
+                                        }
+                                    }
                                 }
                             }
                         }

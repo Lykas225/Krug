@@ -51,7 +51,9 @@ fun ChatsScreen(
     searchQuery: String,
     onSearchChange: (String) -> Unit,
     onChatClick: (String) -> Unit,
-    onRefresh: () -> Unit = {}
+    onRefresh: () -> Unit = {},
+    onOpenFavorites: () -> Unit = {},
+    onNewChat: () -> Unit = {}
 ) {
     var isRefreshing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -151,6 +153,18 @@ fun ChatsScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
+        item {
+            Row(
+                Modifier.fillMaxWidth().clickable { onOpenFavorites() }.padding(horizontal = 6.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.size(44.dp).background(NexoColors.Turquoise, CircleShape), Alignment.Center) {
+                    Icon(Icons.Rounded.Bookmark, null, tint = NexoColors.OnAccent)
+                }
+                Spacer(Modifier.width(12.dp))
+                Text("Избранное", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold)
+            }
+        }
         item {
             OutlinedTextField(
                 value = searchQuery,
@@ -337,6 +351,14 @@ fun ChatsScreen(
             }
         }
     }
+        FloatingActionButton(
+            onClick = onNewChat,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).size(54.dp),
+            shape = CircleShape,
+            containerColor = NexoColors.Turquoise,
+            contentColor = NexoColors.OnAccent
+        ) { Icon(Icons.Rounded.ChatBubble, "Новое сообщение") }
+
     }
 }
 

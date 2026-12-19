@@ -12,6 +12,7 @@ class NexoApp : Application() {
         CrashReporter.install(this)
         AuthRefresher.init(this)
         ThemeManager.init(this)
+        com.nexo.family.data.MediaPrefs.init(this)
         PushHelper.initFirebase(this)
     }
 }

@@ -468,10 +468,7 @@ fun GalleryScreen(
     selectedPhoto?.let { photo ->
         val bytes = galleryCache[photo.storagePath]
         val bitmap = rememberDecodedImage(bytes)
-        Dialog(
-            onDismissRequest = { selectedPhoto = null },
-            properties = DialogProperties(usePlatformDefaultWidth = false)
-        ) {
+        com.nexo.family.ui.components.FullScreenDialog({ selectedPhoto = null }) {
             Surface(color = NexoColors.DeepNavy, modifier = Modifier.fillMaxSize()) {
                 Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
