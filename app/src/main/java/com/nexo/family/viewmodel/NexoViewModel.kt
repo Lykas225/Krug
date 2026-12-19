@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -1211,8 +1212,8 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
             val encryptedText = CryptoHelper.encryptText(encryptionKeyForChat(chatId), com.nexo.family.data.MessagePayload.wrap(text, reply))
             when (val res = client.sendChatMessage(config, session.accessToken, chatId, session.userId, encryptedText)) {
                 is ApiResult.Success -> {
-                    removeOptimisticMessage(chatId, tempId)
                     loadMessagesOnce(config, session, chatId)
+                    removeOptimisticMessage(chatId, tempId)
                     refreshChatsOnlySuspend(config, session)
                 }
                 is ApiResult.Error -> updateMessage(chatId, tempId) {
@@ -1240,8 +1241,8 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
             val encryptedText = CryptoHelper.encryptText(encryptionKeyForChat(chatId), com.nexo.family.data.MessagePayload.wrap(message.text, reply))
             when (val result = client.sendChatMessage(config, session.accessToken, chatId, session.userId, encryptedText)) {
                 is ApiResult.Success -> {
-                    removeOptimisticMessage(chatId, messageId)
                     loadMessagesOnce(config, session, chatId)
+                    removeOptimisticMessage(chatId, messageId)
                     refreshChatsOnlySuspend(config, session)
                 }
                 is ApiResult.Error -> updateMessage(chatId, messageId) {
@@ -1256,9 +1257,15 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         val session = storage.getSession() ?: return
         chatPollingJob = viewModelScope.launch {
             while (isActive) {
-                client.markChatRead(config, session.accessToken, chatId)
+                val foreground = com.nexo.family.data.NotificationHelper.appInForeground
+                // Чат считается прочитанным, только пока приложение открыто
+                if (foreground) client.markChatRead(config, session.accessToken, chatId)
                 loadMessagesOnce(config, session, chatId)
-                delay(3000)
+                var waited = 0
+                while (isActive && waited < (if (com.nexo.family.data.NotificationHelper.appInForeground) 3000 else 15000)) {
+                    delay(1000)
+                    waited += 1000
+                }
             }
         }
     }
@@ -1343,9 +1350,12 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                         replyText = replyRef?.text
                     )
                 }
-                val readStatusResult = client.fetchMyMessageReadStatus(config, session.accessToken, chatId)
-                val reactionResult = client.fetchReactions(config, session.accessToken, chatId)
-                val pinsResult = client.fetchPins(config, session.accessToken, chatId)
+                val (readStatusResult, reactionResult, pinsResult) = kotlinx.coroutines.coroutineScope {
+                    val read = async { client.fetchMyMessageReadStatus(config, session.accessToken, chatId) }
+                    val reactions = async { client.fetchReactions(config, session.accessToken, chatId) }
+                    val pins = async { client.fetchPins(config, session.accessToken, chatId) }
+                    Triple(read.await(), reactions.await(), pins.await())
+                }
                 val readStatuses = (readStatusResult as? ApiResult.Success)?.data.orEmpty().associateBy { it.messageId }
                 val reactionList = (reactionResult as? ApiResult.Success)?.data.orEmpty()
                 val pinnedIds = (pinsResult as? ApiResult.Success)?.data.orEmpty().map { it.messageId }.toSet()
