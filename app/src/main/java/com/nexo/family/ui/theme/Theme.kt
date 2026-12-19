@@ -18,7 +18,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
@@ -50,8 +49,7 @@ object NexoColors {
  * Единая шкала текста для всех экранов.
  * Сохраняет фирменные цвета и задаёт предсказуемую иерархию Material 3.
  */
-private fun nexoTypography(): Typography {
-    val base = Typography(
+private fun nexoTypography(): Typography = Typography(
     displayLarge = TextStyle(
         fontSize = 40.sp, lineHeight = 48.sp, fontWeight = FontWeight.Bold,
         letterSpacing = (-1.0).sp, color = NexoColors.TextPrimary
@@ -112,37 +110,7 @@ private fun nexoTypography(): Typography {
         fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium,
         letterSpacing = 0.5.sp, color = NexoColors.TextSecondary
     )
-    )
-    val family = when (ThemeManager.fontFamilyId) {
-        "serif" -> FontFamily.Serif
-        "mono" -> FontFamily.Monospace
-        "rounded" -> FontFamily.Cursive
-        else -> FontFamily.SansSerif
-    }
-    fun tune(style: TextStyle) = style.copy(
-        fontFamily = family,
-        fontSize = style.fontSize * ThemeManager.fontSizeScale,
-        lineHeight = style.lineHeight * ThemeManager.lineHeightScale,
-        fontWeight = FontWeight(ThemeManager.fontWeightValue)
-    )
-    return base.copy(
-        displayLarge = tune(base.displayLarge),
-        displayMedium = tune(base.displayMedium),
-        displaySmall = tune(base.displaySmall),
-        headlineLarge = tune(base.headlineLarge),
-        headlineMedium = tune(base.headlineMedium),
-        headlineSmall = tune(base.headlineSmall),
-        titleLarge = tune(base.titleLarge),
-        titleMedium = tune(base.titleMedium),
-        titleSmall = tune(base.titleSmall),
-        bodyLarge = tune(base.bodyLarge),
-        bodyMedium = tune(base.bodyMedium),
-        bodySmall = tune(base.bodySmall),
-        labelLarge = tune(base.labelLarge),
-        labelMedium = tune(base.labelMedium),
-        labelSmall = tune(base.labelSmall)
-    )
-}
+)
 
 @Composable
 fun NexoTheme(content: @Composable () -> Unit) {
