@@ -375,6 +375,12 @@ fun NexoFamilyApp(activity: MainActivity, vm: NexoViewModel = viewModel()) {
             }
 
             AppGate.MAIN -> {
+                // Системная кнопка «Назад»: чат → список, профиль и вкладки → «Чаты»
+                androidx.activity.compose.BackHandler(enabled = state.selectedChatId != null) { vm.closeChat() }
+                androidx.activity.compose.BackHandler(enabled = state.selectedChatId == null && state.showProfile) { vm.closeProfile() }
+                androidx.activity.compose.BackHandler(
+                    enabled = state.selectedChatId == null && !state.showProfile && state.currentTab != NexoTab.CHATS
+                ) { vm.selectTab(NexoTab.CHATS) }
                 val activeChat = state.selectedChatId?.let { id ->
                     state.chats.firstOrNull { it.id == id }
                 }
