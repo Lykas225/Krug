@@ -40,7 +40,7 @@ import java.net.URL
 
 /**
  * Экран «Вызываем…» / «Соединяем…» в стиле Telegram. Через секунду открывается окно разговора
- * (CallActivity на базе Jitsi). Когда вы кладёте трубку и возвращаетесь в NEXO Family,
+ * (CallActivity на базе Jitsi). Когда вы кладёте трубку и возвращаетесь в Круг,
  * звонок завершается автоматически. Запасной вариант: кнопка «Браузер».
  */
 @Composable
@@ -213,7 +213,7 @@ fun CallScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                if (isVideo) "NEXO Family • видеозвонок" else "NEXO Family • аудиозвонок",
+                if (isVideo) "Круг • видеозвонок" else "Круг • аудиозвонок",
                 color = Color.White.copy(alpha = 0.65f),
                 fontSize = 13.sp,
                 letterSpacing = 0.6.sp

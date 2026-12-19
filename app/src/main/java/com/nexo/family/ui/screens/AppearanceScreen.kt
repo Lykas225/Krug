@@ -254,8 +254,10 @@ fun AppearanceScreen(onBack: () -> Unit) {
 
             item { SectionLabel("Цветовая палитра") }
             item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                    ThemeManager.presets.forEach { preset ->
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    ThemeManager.presets.chunked(6).forEach { rowPresets ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                    rowPresets.forEach { preset ->
                         val swatch = preset.configFor(ThemeManager.activePalette).accent
                         val selected = ThemeManager.config.presetId == preset.id
                         Box(
@@ -270,6 +272,8 @@ fun AppearanceScreen(onBack: () -> Unit) {
                         }
                     }
                 }
+                    }
+                    }
             }
             item {
                 Button(

@@ -2731,7 +2731,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             if (manual) {
-                showInfoDialog("Обновления NEXO Family", "Установлена актуальная релизная версия v1.0.0.")
+                showInfoDialog("Обновления Круга", "Установлена актуальная релизная версия v1.0.0.")
             }
         }
     }
@@ -2775,7 +2775,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
             aiMessages = listOf(
                 AiChatItem(
                     "ai_welcome",
-                    "Привет! Я NEXO AI — помощник вашей семьи. Помогу собрать список покупок, сверить задачи и спланировать встречу.",
+                    "Привет! Я помощник Круга — помогу вашей семье. Помогу собрать список покупок, сверить задачи и спланировать встречу.",
                     false,
                     "Сегодня"
                 )

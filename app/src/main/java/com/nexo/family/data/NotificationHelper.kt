@@ -41,7 +41,7 @@ class NotificationHelper(private val context: Context) {
         try {
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Сообщения NEXO Family",
+            "Сообщения Круга",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
             description = "Уведомления о новых сообщениях в семейных и личных чатах"
@@ -65,7 +65,7 @@ class NotificationHelper(private val context: Context) {
                 "Входящие звонки",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Звонки и видеозвонки NEXO Family"
+                description = "Звонки и видеозвонки Круга"
                 setSound(ringtone, attrs)
                 enableVibration(true)
                 vibrationPattern = longArrayOf(0, 700, 900, 700, 900)

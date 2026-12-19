@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.toArgb
 import java.time.LocalTime
 
 enum class ThemeMode { SCHEDULED, DAY_ONLY, NIGHT_ONLY }
-enum class ThemeStyle { STANDARD, IOS_MATTE, GLASS }
+enum class ThemeStyle { STANDARD, IOS_MATTE }
 enum class ThemePalette { DAY, NIGHT }
 
 /** Цветовая основа одного времени суток. Дневная и ночная палитры хранятся отдельно. */
@@ -55,12 +55,24 @@ object ThemeManager {
     ) = NexoPreset(
         id = id,
         title = when (id) {
-            "nexo" -> "NEXO Blue"
+            "nexo" -> "Синий"
             "ocean" -> "Океан"
             "indigo" -> "Индиго"
             "violet" -> "Фиолетовый"
             "emerald" -> "Изумруд"
             "coral" -> "Коралловый"
+            "ios-blue" -> "Лазурный"
+            "ios-indigo" -> "Индиго iOS"
+            "ios-purple" -> "Пурпурный"
+            "ios-pink" -> "Розовый"
+            "ios-red" -> "Красный"
+            "ios-orange" -> "Оранжевый"
+            "ios-yellow" -> "Жёлтый"
+            "ios-green" -> "Зелёный"
+            "ios-mint" -> "Мятный"
+            "ios-teal" -> "Бирюзовый"
+            "ios-brown" -> "Коричневый"
+            "ios-graphite" -> "Графит"
             else -> "Индиго"
         },
         dayConfig = NexoThemeConfig(
@@ -104,6 +116,66 @@ object ThemeManager {
             "coral", 0xFFEA6A75, 0xFFFFA18B,
             0xFFFFF4F2, 0xFFFFFFFF, 0xFF47252B,
             0xFF211216, 0xFF382027, 0xFFFFF4F5
+        ),
+        palette(
+            "ios-blue", 0xFF0A84FF, 0xFF64D2FF,
+            0xFFF2F2F7, 0xFFFFFFFF, 0xFF1C1C1E,
+            0xFF000000, 0xFF1C1C1E, 0xFFFFFFFF
+        ),
+        palette(
+            "ios-indigo", 0xFF5E5CE6, 0xFF9B9AF2,
+            0xFFF2F2F7, 0xFFFFFFFF, 0xFF1C1C1E,
+            0xFF000000, 0xFF1C1C1E, 0xFFFFFFFF
+        ),
+        palette(
+            "ios-purple", 0xFFBF5AF2, 0xFFDA8FFF,
+            0xFFF2F2F7, 0xFFFFFFFF, 0xFF1C1C1E,
+            0xFF000000, 0xFF1C1C1E, 0xFFFFFFFF
+        ),
+        palette(
+            "ios-pink", 0xFFFF375F, 0xFFFF8FA3,
+            0xFFF2F2F7, 0xFFFFFFFF, 0xFF1C1C1E,
+            0xFF000000, 0xFF1C1C1E, 0xFFFFFFFF
+        ),
+        palette(
+            "ios-red", 0xFFFF453A, 0xFFFF8A80,
+            0xFFF2F2F7, 0xFFFFFFFF, 0xFF1C1C1E,
+            0xFF000000, 0xFF1C1C1E, 0xFFFFFFFF
+        ),
+        palette(
+            "ios-orange", 0xFFFF9F0A, 0xFFFFC15E,
+            0xFFF2F2F7, 0xFFFFFFFF, 0xFF1C1C1E,
+            0xFF000000, 0xFF1C1C1E, 0xFFFFFFFF
+        ),
+        palette(
+            "ios-yellow", 0xFFFFD60A, 0xFFFFE580,
+            0xFFF2F2F7, 0xFFFFFFFF, 0xFF1C1C1E,
+            0xFF000000, 0xFF1C1C1E, 0xFFFFFFFF
+        ),
+        palette(
+            "ios-green", 0xFF30D158, 0xFF8BE5A3,
+            0xFFF2F2F7, 0xFFFFFFFF, 0xFF1C1C1E,
+            0xFF000000, 0xFF1C1C1E, 0xFFFFFFFF
+        ),
+        palette(
+            "ios-mint", 0xFF00C7BE, 0xFF7FE6E0,
+            0xFFF2F2F7, 0xFFFFFFFF, 0xFF1C1C1E,
+            0xFF000000, 0xFF1C1C1E, 0xFFFFFFFF
+        ),
+        palette(
+            "ios-teal", 0xFF40C8E0, 0xFF8BE3F0,
+            0xFFF2F2F7, 0xFFFFFFFF, 0xFF1C1C1E,
+            0xFF000000, 0xFF1C1C1E, 0xFFFFFFFF
+        ),
+        palette(
+            "ios-brown", 0xFFA2845E, 0xFFC9B08A,
+            0xFFF2F2F7, 0xFFFFFFFF, 0xFF1C1C1E,
+            0xFF000000, 0xFF1C1C1E, 0xFFFFFFFF
+        ),
+        palette(
+            "ios-graphite", 0xFF8E8E93, 0xFFC7C7CC,
+            0xFFF2F2F7, 0xFFFFFFFF, 0xFF1C1C1E,
+            0xFF000000, 0xFF1C1C1E, 0xFFFFFFFF
         )
     )
 
@@ -170,7 +242,7 @@ object ThemeManager {
             ?.let { saved -> ThemeMode.values().firstOrNull { it.name == saved } }
             ?: ThemeMode.SCHEDULED
         style = p.getString("appearance_style", null)
-            ?.let { saved -> if (saved == ThemeStyle.GLASS.name) ThemeStyle.IOS_MATTE else ThemeStyle.values().firstOrNull { it.name == saved } }
+            ?.let { saved -> if (saved == "GLASS") ThemeStyle.IOS_MATTE else ThemeStyle.values().firstOrNull { it.name == saved } }
             ?: ThemeStyle.IOS_MATTE
         glassTransparency = p.getInt("glass_transparency", 18).coerceIn(8, 40)
         fontFamilyId = p.getString("font_family", "system") ?: "system"
@@ -326,7 +398,7 @@ object ThemeManager {
     }
 
     fun updatePalette(target: ThemePalette, newConfig: NexoThemeConfig) {
-        val normalized = newConfig.copy(glass = style == ThemeStyle.GLASS)
+        val normalized = newConfig.copy(glass = false)
         if (target == ThemePalette.DAY) dayConfig = normalized else nightConfig = normalized
         savePalette(target, normalized)
         if (activePalette == target) applyConfig(normalized)

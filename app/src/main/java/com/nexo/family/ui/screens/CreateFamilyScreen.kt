@@ -34,7 +34,7 @@ fun CreateFamilyScreen(
     onSignOut: () -> Unit
 ) {
     var displayName by remember { mutableStateOf("") }
-    var familyName by remember { mutableStateOf("NEXO Family") }
+    var familyName by remember { mutableStateOf("Круг") }
     var inviteCode by remember { mutableStateOf("") }
     var joinDisplayName by remember { mutableStateOf("") }
 
@@ -225,7 +225,7 @@ fun CreateFamilyScreen(
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Название семьи") },
-                    placeholder = { Text("NEXO Family", color = NexoColors.TextSecondary) },
+                    placeholder = { Text("Круг", color = NexoColors.TextSecondary) },
                     singleLine = true,
                     shape = RoundedCornerShape(15.dp)
                 )

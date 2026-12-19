@@ -27,7 +27,7 @@ class NexoFirebaseService : FirebaseMessagingService() {
         if (pushChatId.isNotEmpty() && data["kind"] != "call" &&
             com.nexo.family.ui.theme.ChatPrefs.isChatMuted(pushChatId)
         ) return
-        val title = data["title"].orEmpty().ifBlank { "NEXO Family" }
+        val title = data["title"].orEmpty().ifBlank { "Круг" }
         val body = data["body"].orEmpty().ifBlank { "Новое сообщение" }
         if (data["kind"] == "call") {
             NotificationHelper(this).showIncomingCallNotification(title, body)

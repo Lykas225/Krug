@@ -234,7 +234,7 @@ data class NexoUiState(
     val selectedChatId: String? = null,
     val searchQuery: String = "",
     val familyId: String? = null,
-    val familyName: String = "NEXO Family",
+    val familyName: String = "Круг",
     val memberLimit: Int = 20,
     val chats: List<ChatPreview> = emptyList(),
     val messagesByChat: Map<String, List<ChatMessage>> = emptyMap(),

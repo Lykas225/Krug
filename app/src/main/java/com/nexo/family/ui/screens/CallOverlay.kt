@@ -127,7 +127,7 @@ fun CallOverlay(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    "NEXO Family • аудиозвонок",
+                    "Круг • аудиозвонок",
                     color = Color.White.copy(alpha = 0.65f),
                     fontSize = 13.sp,
                     letterSpacing = 0.6.sp

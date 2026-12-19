@@ -129,7 +129,7 @@ fun IncomingCallScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                if (isVideo) "NEXO Family • видеозвонок" else "NEXO Family • аудиозвонок",
+                if (isVideo) "Круг • видеозвонок" else "Круг • аудиозвонок",
                 color = Color.White.copy(alpha = 0.65f),
                 fontSize = 13.sp,
                 letterSpacing = 0.6.sp

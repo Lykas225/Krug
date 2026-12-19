@@ -1061,7 +1061,7 @@ class SupabaseClient {
                 .get()
                 .build()
 
-            var familyName = "NEXO Family"
+            var familyName = "Круг"
             var memberLimit = 20
             http.newCall(familyReq).execute().use { resp ->
                 val raw = resp.body?.string().orEmpty()
@@ -1071,7 +1071,7 @@ class SupabaseClient {
                 val arr = JSONArray(raw)
                 if (arr.length() > 0) {
                     val f = arr.getJSONObject(0)
-                    familyName = f.optString("name", "NEXO Family")
+                    familyName = f.optString("name", "Круг")
                     memberLimit = f.optInt("member_limit", 20)
                 }
             }
@@ -2289,14 +2289,14 @@ class SupabaseClient {
             http.newCall(req).execute().use { resp ->
                 val raw = resp.body?.string().orEmpty()
                 if (!resp.isSuccessful) {
-                    return@withContext ApiResult.Error(parseError(raw, "Ошибка ответа NEXO AI (${resp.code})"), resp.code)
+                    return@withContext ApiResult.Error(parseError(raw, "Ошибка ответа ИИ (${resp.code})"), resp.code)
                 }
                 val obj = JSONObject(raw)
                 val reply = obj.optString("reply", "").trim()
-                if (reply.isEmpty()) ApiResult.Error("Пустой ответ от NEXO AI") else ApiResult.Success(reply)
+                if (reply.isEmpty()) ApiResult.Error("Пустой ответ от ИИ") else ApiResult.Success(reply)
             }
         } catch (e: Exception) {
-            ApiResult.Error("Ошибка связи с NEXO AI: ${e.localizedMessage ?: "нет связи"}")
+            ApiResult.Error("Ошибка связи с ИИ: ${e.localizedMessage ?: "нет связи"}")
         }
     }
 
