@@ -964,7 +964,7 @@ fun ChatDetailScreen(
                                 ) {
                                     Box(
                                         Modifier.fillMaxSize().pointerInput(draft) {
-                                            androidx.compose.foundation.gestures.detectTapGestures(
+                                            detectTapGestures(
                                                 onTap = {
                                                     val quoted = replyTo?.let { MessagePayload.Reply(it.id, it.senderName, replySnippet(it)) }
                                                     onSendMessage(draft, quoted)
