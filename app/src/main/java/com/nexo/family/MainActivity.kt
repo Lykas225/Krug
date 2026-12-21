@@ -57,6 +57,9 @@ class MainActivity : FragmentActivity() {
     override fun onStart() {
         super.onStart()
         com.nexo.family.data.NotificationHelper.appInForeground = true
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            com.nexo.family.data.DeviceRegistry.register(applicationContext)
+        }
     }
 
     override fun onResume() {
@@ -128,7 +131,9 @@ class MainActivity : FragmentActivity() {
         )
         setContent {
             NexoTheme {
-                NexoFamilyApp(activity = this)
+                com.nexo.family.ui.screens.SimpleModeProvider {
+                    NexoFamilyApp(activity = this)
+                }
             }
         }
     }

@@ -123,7 +123,7 @@ fun NexoBottomBar(currentTab: NexoTab, onTabSelected: (NexoTab) -> Unit) {
                     NexoTab.MEDIA to Icons.Rounded.PhotoLibrary,
                     NexoTab.GAMES to Icons.Rounded.SportsEsports,
                     NexoTab.SETTINGS to Icons.Rounded.Person
-                )
+                ).filter { !com.nexo.family.data.SimplePrefs.enabled || it.first in setOf(NexoTab.CHATS, NexoTab.FAMILY, NexoTab.SETTINGS) }
                 items.forEach { (tab, icon) ->
                     val activeTab = when (currentTab) {
                         NexoTab.EVENTS -> NexoTab.FAMILY

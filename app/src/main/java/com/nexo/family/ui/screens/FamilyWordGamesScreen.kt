@@ -128,7 +128,7 @@ private fun FamilyWordLaunchCard(title: String, description: String, button: Str
     }
 }
 
-private data class FamilyClue(val id: String, val number: Int, val direction: String, val row: Int, val col: Int, val length: Int, val text: String)
+internal data class FamilyClue(val id: String, val number: Int, val direction: String, val row: Int, val col: Int, val length: Int, val text: String)
 
 @Composable
 private fun FamilyWordRoomScreen(
@@ -216,23 +216,16 @@ private fun FamilyWordRoomScreen(
                 }
             }
         } else {
-            FamilyWordGrid(puzzle, clues, answers)
-            Text("Открыто " + clues.count { answers.has(it.id) } + " из " + clues.size + " слов", color = NexoColors.Turquoise, fontWeight = FontWeight.Bold)
-            clues.forEach { clue ->
-                val solved = answers.has(clue.id)
-                NexoCard(onClick = { if (!solved && room.status == "active") { selectedId = clue.id; answer = "" } }) {
-                    Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(clue.number.toString() + ". " + if (clue.direction == "down") "По вертикали" else "По горизонтали", color = NexoColors.Turquoise, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        Text(clue.text, color = NexoColors.TextPrimary, fontSize = 13.sp)
-                        if (solved) Text("Ответ: " + answers.optString(clue.id), color = NexoColors.TextSecondary, fontSize = 12.sp)
-                        else if (selectedId == clue.id) Text("Выбрана подсказка", color = NexoColors.Turquoise, fontSize = 11.sp)
-                    }
-                }
-            }
-            if (room.status == "active" && selected != null) {
-                OutlinedTextField(answer, { answer = it }, label = { Text("Ответ №" + selected.number) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Button(onClick = { onSubmitAnswer(room.id, selected.id, answer); answer = "" }, enabled = answer.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("Проверить ответ") }
-            }
+            CrosswordBoard(
+                roomId = room.id,
+                rows = puzzle.optInt("rows", 5).coerceIn(1, 15),
+                cols = puzzle.optInt("cols", 5).coerceIn(1, 15),
+                clues = clues,
+                answers = answers,
+                active = room.status == "active",
+                error = error,
+                onSubmit = { id, text -> onSubmitAnswer(room.id, id, text) }
+            )
         }
         Text("Очки участников", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold)
         memberIds.forEachIndexed { i, id ->

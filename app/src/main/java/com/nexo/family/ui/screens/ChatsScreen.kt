@@ -165,6 +165,7 @@ fun ChatsScreen(
                 Text("Избранное", color = NexoColors.TextPrimary, fontWeight = FontWeight.Bold)
             }
         }
+        item { SosCard(compact = true) }
         item {
             OutlinedTextField(
                 value = searchQuery,

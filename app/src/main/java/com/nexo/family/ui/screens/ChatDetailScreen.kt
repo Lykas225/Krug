@@ -164,6 +164,9 @@ fun ChatDetailScreen(
     var showInfo by remember { mutableStateOf(false) }
     var showChatActionsMenu by remember { mutableStateOf(false) }
     var showGameInviteDialog by remember { mutableStateOf(false) }
+    var showTtlDialog by remember { mutableStateOf(false) }
+    var showScheduleDialog by remember { mutableStateOf(false) }
+    val scheduleVm: com.nexo.family.viewmodel.NexoViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
     var showPinnedDialog by remember { mutableStateOf(false) }
     var showEmoji by remember { mutableStateOf(false) }
     var showMediaPanel by remember { mutableStateOf(false) }
@@ -532,6 +535,11 @@ fun ChatDetailScreen(
                                     text = { Text("Общие медиа") },
                                     leadingIcon = { Icon(Icons.Rounded.PhotoLibrary, contentDescription = null) },
                                     onClick = { showChatActionsMenu = false; showMediaPanel = true }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Исчезающие сообщения") },
+                                    leadingIcon = { Icon(Icons.Rounded.Timer, contentDescription = null) },
+                                    onClick = { showChatActionsMenu = false; showTtlDialog = true }
                                 )
                                 HorizontalDivider()
                                 DropdownMenuItem(
@@ -954,15 +962,24 @@ fun ChatDetailScreen(
                                         .background(NexoColors.Turquoise),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    IconButton(onClick = {
-                                        val quoted = replyTo?.let { MessagePayload.Reply(it.id, it.senderName, replySnippet(it)) }
-                                        onSendMessage(draft, quoted)
-                                        draft = ""
-                                        replyTo = null
-                                    }) {
+                                    Box(
+                                        Modifier.fillMaxSize().pointerInput(draft) {
+                                            androidx.compose.foundation.gestures.detectTapGestures(
+                                                onTap = {
+                                                    val quoted = replyTo?.let { MessagePayload.Reply(it.id, it.senderName, replySnippet(it)) }
+                                                    onSendMessage(draft, quoted)
+                                                    draft = ""
+                                                    replyTo = null
+                                                },
+                                                // долгое нажатие — отправить позже
+                                                onLongPress = { if (draft.isNotBlank()) showScheduleDialog = true }
+                                            )
+                                        },
+                                        contentAlignment = Alignment.Center
+                                    ) {
                                         Icon(
                                             imageVector = Icons.AutoMirrored.Rounded.Send,
-                                            contentDescription = "Отправить",
+                                            contentDescription = "Отправить (удерживайте, чтобы отправить позже)",
                                             tint = NexoColors.OnAccent
                                         )
                                     }
@@ -973,6 +990,66 @@ fun ChatDetailScreen(
                 }
             }
         }
+    }
+
+    if (showTtlDialog) {
+        var current by remember { mutableStateOf(com.nexo.family.data.ChatTtlPrefs.seconds(chat.id)) }
+        AlertDialog(
+            onDismissRequest = { showTtlDialog = false },
+            title = { Text("Исчезающие сообщения") },
+            text = {
+                Column {
+                    Text("Сообщения, которые вы отправите в этот чат, будут удаляться через выбранное время. Действует на ваши сообщения.", fontSize = 13.sp)
+                    Spacer(Modifier.height(8.dp))
+                    listOf("Выключено" to 0, "Через 1 час" to 3600, "Через 24 часа" to 86400, "Через 7 дней" to 604800).forEach { (label, seconds) ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { current = seconds; com.nexo.family.data.ChatTtlPrefs.set(chat.id, seconds) }.padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(selected = current == seconds, onClick = { current = seconds; com.nexo.family.data.ChatTtlPrefs.set(chat.id, seconds) })
+                            Text(label)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showTtlDialog = false }) { Text("Готово") } }
+        )
+    }
+
+    if (showScheduleDialog) {
+        fun at(hour: Int, plusDays: Long = 0): java.time.Instant {
+            val zone = java.time.ZoneId.systemDefault()
+            var moment = java.time.ZonedDateTime.now(zone).withHour(hour).withMinute(0).withSecond(0).withNano(0).plusDays(plusDays)
+            if (moment.isBefore(java.time.ZonedDateTime.now(zone).plusMinutes(1))) moment = moment.plusDays(1)
+            return moment.toInstant()
+        }
+        val now = java.time.Instant.now()
+        AlertDialog(
+            onDismissRequest = { showScheduleDialog = false },
+            title = { Text("Отправить позже") },
+            text = {
+                Column {
+                    listOf(
+                        "Через 15 минут" to now.plusSeconds(900),
+                        "Через час" to now.plusSeconds(3600),
+                        "Сегодня в 20:00" to at(20),
+                        "Завтра в 9:00" to at(9, 1)
+                    ).forEach { (label, moment) ->
+                        Text(
+                            label,
+                            Modifier.fillMaxWidth().clickable {
+                                val quoted = replyTo?.let { MessagePayload.Reply(it.id, it.senderName, replySnippet(it)) }
+                                scheduleVm.scheduleMessage(chat.id, draft, quoted, moment)
+                                draft = ""
+                                replyTo = null
+                                showScheduleDialog = false
+                            }.padding(vertical = 12.dp)
+                        )
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showScheduleDialog = false }) { Text("Отмена") } }
+        )
     }
 
     if (showGameInviteDialog) {
@@ -1726,7 +1803,9 @@ private fun MessageBubbleItem(
                         }
                     }
 
-                    MessageKind.TEXT -> {
+                    MessageKind.TEXT -> if (isPollText(msg.text)) {
+                        PollBubble(msg.text, msg.reactions, onReact)
+                    } else {
                         TextWithQuoteAndMeta(
                             msg = msg,
                             quoteAccent = quoteAccent,
@@ -1754,7 +1833,7 @@ private fun MessageBubbleItem(
                 }
                 }
 
-                if (msg.reactions.isNotEmpty()) {
+                if (msg.reactions.isNotEmpty() && !isPollText(msg.text)) {
                     ReactionChips(msg.reactions, onReact)
                 }
 

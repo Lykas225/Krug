@@ -269,10 +269,11 @@ class SupabaseClient {
             }
         }
 
-    suspend fun signOut(config: ServerConfig, accessToken: String) = withContext(Dispatchers.IO) {
+    /** everywhere = true завершает сессии на всех устройствах, иначе только на этом. */
+    suspend fun signOut(config: ServerConfig, accessToken: String, everywhere: Boolean = false) = withContext(Dispatchers.IO) {
         try {
             val req = Request.Builder()
-                .url("${config.url}/auth/v1/logout")
+                .url("${config.url}/auth/v1/logout?scope=" + if (everywhere) "global" else "local")
                 .addHeader("apikey", config.anonKey)
                 .addHeader("Authorization", "Bearer $accessToken")
                 .post("{}".toRequestBody(jsonMediaType))
@@ -988,6 +989,35 @@ class SupabaseClient {
         }
     }
 
+    suspend fun scheduleChatMessage(
+        config: ServerConfig,
+        accessToken: String,
+        chatId: String,
+        ciphertext: String,
+        sendAtIso: String
+    ): ApiResult<Boolean> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject()
+                .put("chat_id", chatId)
+                .put("ciphertext", ciphertext)
+                .put("message_type", "text")
+                .put("send_at", sendAtIso)
+            val req = Request.Builder()
+                .url("${config.url}/rest/v1/scheduled_messages")
+                .addHeader("apikey", config.anonKey)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Prefer", "return=minimal")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            http.newCall(req).execute().use { response ->
+                if (response.isSuccessful) ApiResult.Success(true) else ApiResult.Error("Не удалось запланировать сообщение")
+            }
+        } catch (e: Exception) {
+            ApiResult.Error("Нет связи с сервером")
+        }
+    }
+
     suspend fun sendChatMessage(
         config: ServerConfig,
         accessToken: String,
@@ -1002,6 +1032,8 @@ class SupabaseClient {
                 .put("sender_id", senderId)
                 .put("ciphertext", text.trim())
                 .put("message_type", messageType)
+            val ttl = ChatTtlPrefs.seconds(chatId)
+            if (ttl > 0) payload.put("expires_at", java.time.Instant.now().plusSeconds(ttl.toLong()).toString())
             val req = Request.Builder()
                 .url("${config.url}/rest/v1/messages")
                 .addHeader("apikey", config.anonKey)

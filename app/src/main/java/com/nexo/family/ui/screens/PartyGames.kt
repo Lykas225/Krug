@@ -39,7 +39,7 @@ private fun PartyHeader(title: String, onBack: () -> Unit) {
 }
 
 @Composable
-private fun RuKeyboard(
+internal fun RuKeyboard(
     colors: Map<Char, Color>,
     onKey: (Char) -> Unit,
     onDelete: (() -> Unit)? = null,

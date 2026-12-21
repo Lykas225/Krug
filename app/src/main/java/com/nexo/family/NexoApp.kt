@@ -10,6 +10,9 @@ class NexoApp : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashReporter.install(this)
+        com.nexo.family.data.SimplePrefs.init(this)
+        com.nexo.family.data.ChatTtlPrefs.init(this)
+        com.nexo.family.data.FamilyKeyStore.init(this)
         AuthRefresher.init(this)
         ThemeManager.init(this)
         com.nexo.family.data.MediaPrefs.init(this)

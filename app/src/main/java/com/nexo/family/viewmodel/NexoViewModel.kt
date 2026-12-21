@@ -92,6 +92,15 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
     val uiState: StateFlow<NexoUiState> = _uiState.asStateFlow()
 
     init {
+        registerNetworkRetry()
+        // Ключ шифрования семьи: получаем, создаём и передаём новым устройствам
+        viewModelScope.launch {
+            while (true) {
+                val family = _uiState.value.familyId
+                if (!family.isNullOrBlank() && storage.getSession() != null) com.nexo.family.data.FamilyKeyStore.sync(family)
+                delay(if (family != null && com.nexo.family.data.FamilyKeyStore.key(family) != null) 60_000L else 8_000L)
+            }
+        }
         restoreSessionOnStart()
     }
 
@@ -398,7 +407,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun signOut() {
+    fun signOut(everywhere: Boolean = false) {
         chatPollingJob?.cancel()
         listPollingJob?.cancel()
         // Stop game/history requests before clearing the authenticated session.
@@ -419,7 +428,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             if (config.isConfigured && session != null) {
                 PushHelper.savedToken(getApplication<Application>())?.let { client.unregisterDeviceToken(config, session.accessToken, it) }
-                client.signOut(config, session.accessToken)
+                client.signOut(config, session.accessToken, everywhere)
             }
             storage.clearSession()
             _uiState.update {
@@ -1256,17 +1265,52 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         val config = storage.getServerConfig()
         val session = storage.getSession() ?: return
         chatPollingJob = viewModelScope.launch {
-            while (isActive) {
-                val foreground = com.nexo.family.data.NotificationHelper.appInForeground
-                // Чат считается прочитанным, только пока приложение открыто
-                if (foreground) client.markChatRead(config, session.accessToken, chatId)
-                loadMessagesOnce(config, session, chatId)
-                var waited = 0
-                while (isActive && waited < (if (com.nexo.family.data.NotificationHelper.appInForeground) 3000 else 15000)) {
-                    delay(1000)
-                    waited += 1000
+            // Новые сообщения приходят по Realtime, а опрос остаётся запасным вариантом
+            val nudge = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
+            val realtime = com.nexo.family.data.ChatRealtime(config, chatId, { storage.getSession()?.accessToken }) { nudge.trySend(Unit) }
+            val socketJob = launch { realtime.run() }
+            try {
+                while (isActive) {
+                    val foreground = com.nexo.family.data.NotificationHelper.appInForeground
+                    // Чат считается прочитанным, только пока приложение открыто
+                    if (foreground) client.markChatRead(config, session.accessToken, chatId)
+                    loadMessagesOnce(config, session, chatId)
+                    var waited = 0
+                    while (isActive) {
+                        val limit = when {
+                            !com.nexo.family.data.NotificationHelper.appInForeground -> 15000
+                            realtime.connected -> 6000
+                            else -> 3000
+                        }
+                        if (waited >= limit) break
+                        delay(500)
+                        waited += 500
+                        if (nudge.tryReceive().isSuccess) break
+                    }
                 }
+            } finally {
+                socketJob.cancel()
             }
+        }
+    }
+
+    /** Автоматически повторяет неотправленные сообщения, когда появляется сеть. */
+    private fun registerNetworkRetry() {
+        runCatching {
+            val manager = getApplication<Application>().getSystemService(android.content.Context.CONNECTIVITY_SERVICE)
+                as android.net.ConnectivityManager
+            manager.registerDefaultNetworkCallback(object : android.net.ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: android.net.Network) {
+                    viewModelScope.launch { retryAllFailed() }
+                }
+            })
+        }
+    }
+
+    private fun retryAllFailed() {
+        _uiState.value.messagesByChat.forEach { (chatId, list) ->
+            list.filter { it.id.startsWith("temp_") && it.deliveryStatus == com.nexo.family.model.MessageDeliveryStatus.FAILED }
+                .forEach { retryMessage(chatId, it.id) }
         }
     }
 
@@ -1491,11 +1535,17 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                     fileName = it
                     type = "video/mp4"
                 }
-                val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
-                if (bytes == null || bytes.isEmpty()) {
+                val rawBytes = resolver.openInputStream(uri)?.use { it.readBytes() }
+                if (rawBytes == null || rawBytes.isEmpty()) {
                     _uiState.update { it.copy(isUploadingMedia = false) }
                     showInfoDialog("Ошибка файла", "Не удалось прочитать выбранный файл.")
                     return@launch
+                }
+                val shrunk = if (isPhoto) com.nexo.family.data.ImageCompressor.shrink(rawBytes, type) else null
+                val bytes = shrunk ?: rawBytes
+                if (shrunk != null && type != "image/jpeg") {
+                    type = "image/jpeg"
+                    fileName = fileName.substringBeforeLast('.') + ".jpg"
                 }
                 if (bytes.size > 25 * 1024 * 1024) {
                     _uiState.update { it.copy(isUploadingMedia = false) }
@@ -2107,7 +2157,7 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                 lastMessage = preview,
                 time = com.nexo.family.data.TimeFormat.listTime(c.lastMessageAt).ifEmpty { "Сейчас" },
                 unreadCount = unreadCounts[c.id] ?: 0,
-                initials = if (isFam) "NF" else c.title.trim().take(2).uppercase().ifEmpty { "Ч" },
+                initials = if (isFam) "КР" else c.title.trim().take(2).uppercase().ifEmpty { "Ч" },
                 accentColor = if (isFam) NexoColors.Turquoise else palette[(idx + 1) % palette.size],
                 isFamilyChat = isFam,
                 isPinned = isFam,
@@ -2254,13 +2304,89 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Собирает архив переписки: по одному текстовому файлу на каждый месяц. */
+    fun exportChatArchive(chatId: String, onDone: (ByteArray?) -> Unit) {
+        val config = storage.getServerConfig()
+        val session = storage.getSession()
+        if (session == null) { onDone(null); return }
+        viewModelScope.launch {
+            val archive = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    val all = LinkedHashMap<String, RemoteMessage>()
+                    var beforeAt: String? = null
+                    var beforeId: String? = null
+                    var pages = 0
+                    while (pages < 200) {
+                        pages++
+                        val page = (client.listChatMessages(config, session.accessToken, chatId, beforeAt, beforeId) as? ApiResult.Success)?.data ?: break
+                        val fresh = page.filter { it.id !in all }
+                        if (fresh.isEmpty()) break
+                        fresh.forEach { all[it.id] = it }
+                        val oldest = page.minByOrNull { it.createdAt } ?: break
+                        beforeAt = oldest.createdAt
+                        beforeId = oldest.id
+                    }
+                    val key = encryptionKeyForChat(chatId)
+                    val zone = java.time.ZoneId.systemDefault()
+                    val byMonth = java.util.TreeMap<String, StringBuilder>()
+                    all.values.sortedBy { it.createdAt }.forEach { m ->
+                        val time = runCatching { java.time.OffsetDateTime.parse(m.createdAt).atZoneSameInstant(zone) }.getOrNull()
+                        val month = time?.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM")) ?: m.createdAt.take(7)
+                        val stamp = time?.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")) ?: m.createdAt
+                        val raw = CryptoHelper.decryptText(key, m.ciphertext)
+                        val text = if (m.messageType == "text") com.nexo.family.data.MessagePayload.parse(raw).text else {
+                            val name = runCatching { JSONObject(raw).optString("name") }.getOrDefault("")
+                            when (m.messageType) { "photo" -> "[Фото] $name"; "voice" -> "[Голосовое сообщение]"; else -> "[Файл] $name" }
+                        }
+                        byMonth.getOrPut(month) { StringBuilder() }.append("[$stamp] ${m.senderName}: $text\n")
+                    }
+                    val buffer = java.io.ByteArrayOutputStream()
+                    java.util.zip.ZipOutputStream(buffer).use { zip ->
+                        byMonth.forEach { (month, text) ->
+                            zip.putNextEntry(java.util.zip.ZipEntry("$month.txt"))
+                            zip.write(text.toString().toByteArray())
+                            zip.closeEntry()
+                        }
+                    }
+                    buffer.toByteArray()
+                }.getOrNull()
+            }
+            onDone(archive)
+        }
+    }
+
+    /** Планирует отправку сообщения на заданное время (отправит сервер). */
+    fun scheduleMessage(chatId: String, rawText: String, reply: com.nexo.family.data.MessagePayload.Reply?, sendAt: java.time.Instant) {
+        val text = rawText.trim()
+        if (text.isEmpty()) return
+        val config = storage.getServerConfig()
+        val session = storage.getSession() ?: return
+        viewModelScope.launch {
+            val encrypted = CryptoHelper.encryptText(encryptionKeyForChat(chatId), com.nexo.family.data.MessagePayload.wrap(text, reply))
+            when (val res = client.scheduleChatMessage(config, session.accessToken, chatId, encrypted, sendAt.toString())) {
+                is ApiResult.Success -> showInfoDialog("Сообщение запланировано", "Оно отправится само, даже если приложение будет закрыто.")
+                is ApiResult.Error -> showInfoDialog("Не удалось запланировать", res.message)
+            }
+        }
+    }
+
+    /** Отправляет в семейный чат сигнал SOS. */
+    fun sendSos(text: String) {
+        val chat = _uiState.value.chats.firstOrNull { it.isFamilyChat } ?: return
+        sendMessage(chat.id, text)
+    }
+
     fun toggleTask(taskId: String) {
         val current = _uiState.value.tasks.firstOrNull { it.id == taskId } ?: return
         val config = storage.getServerConfig()
         val session = storage.getSession() ?: return
         viewModelScope.launch {
             when (val res = client.updateFamilyTaskRemote(config, session.accessToken, taskId, !current.isDone)) {
-                is ApiResult.Success -> refreshFamilyHubData()
+                is ApiResult.Success -> {
+                    // Повторяющаяся задача после выполнения появляется снова
+                    if (!current.isDone && current.deadline.startsWith("Кажд")) addTask(current.title, current.assignee, current.deadline)
+                    else refreshFamilyHubData()
+                }
                 is ApiResult.Error -> showInfoDialog("Задачи", res.message)
             }
         }
@@ -2358,12 +2484,18 @@ class NexoViewModel(application: Application) : AndroidViewModel(application) {
                         return@launch
                     }
                 }
-                val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
-                if (bytes == null || bytes.isEmpty()) {
+                val rawBytes = resolver.openInputStream(uri)?.use { it.readBytes() }
+                if (rawBytes == null || rawBytes.isEmpty()) {
                     showInfoDialog("Галерея", "Не удалось прочитать выбранный файл.")
                     return@launch
                 }
-                when (val up = client.uploadGalleryPhotoBytes(config, session.accessToken, famId, fileName, mime, bytes)) {
+                val shrunk = if (mime.startsWith("image/")) com.nexo.family.data.ImageCompressor.shrink(rawBytes, mime) else null
+                val bytes = shrunk ?: rawBytes
+                val uploadMime = if (shrunk != null) "image/jpeg" else mime
+                if (shrunk != null && !fileName.endsWith(".jpg", true) && !fileName.endsWith(".jpeg", true)) {
+                    fileName = fileName.substringBeforeLast('.') + ".jpg"
+                }
+                when (val up = client.uploadGalleryPhotoBytes(config, session.accessToken, famId, fileName, uploadMime, bytes)) {
                     is ApiResult.Success -> {
                         val path = up.data
                         _uiState.update { st ->

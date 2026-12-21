@@ -1,5 +1,7 @@
 package com.nexo.family.ui.screens
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -54,6 +56,7 @@ fun EventsScreen(
     var activeSubTab by remember { mutableStateOf(EventsSubTab.CALENDAR) }
     var newProductText by remember { mutableStateOf("") }
     var newTaskText by remember { mutableStateOf("") }
+    var newTaskRepeat by remember { mutableStateOf("На этой неделе") }
     var showAddEventDialog by remember { mutableStateOf(false) }
     var isRefreshing by remember { mutableStateOf(false) }
     var shoppingFilter by remember { mutableStateOf("Все") }
@@ -333,6 +336,13 @@ fun EventsScreen(
                         }
                     }
                 }
+                item {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("Разово" to "На этой неделе", "Каждый день" to "Каждый день", "Каждую неделю" to "Каждую неделю", "Каждый месяц" to "Каждый месяц").forEach { (label, value) ->
+                            FilterChip(selected = newTaskRepeat == value, onClick = { newTaskRepeat = value }, label = { Text(label) })
+                        }
+                    }
+                }
                 item { SectionLabel("Общий список покупок", "${shoppingList.count { !it.isBought }} осталось") }
                 item {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -440,7 +450,7 @@ fun EventsScreen(
                         Spacer(Modifier.width(8.dp))
                         FilledIconButton(
                             onClick = {
-                                onAddTask(newTaskText.trim(), "Семья", "На этой неделе")
+                                onAddTask(newTaskText.trim(), "Семья", newTaskRepeat)
                                 newTaskText = ""
                             },
                             enabled = newTaskText.isNotBlank(),

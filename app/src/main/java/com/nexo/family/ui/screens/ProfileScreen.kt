@@ -194,6 +194,18 @@ fun ProfileScreen(
                 }
             }
 
+            item { SectionLabel("Безопасность семьи") }
+
+            item { EncryptionCard() }
+
+            item { SosCard() }
+
+            item { CallHistoryCard() }
+
+            item { DevicesCard() }
+
+            item { SimpleModeCard() }
+
             item { SectionLabel("Чаты") }
 
             item { ChatSettingsCard() }
@@ -201,6 +213,8 @@ fun ProfileScreen(
             item { SectionLabel("Данные и память") }
 
             item { DataSettingsCard() }
+
+            item { ArchiveCard() }
 
             item { SectionLabel("Безопасность и вход") }
 
